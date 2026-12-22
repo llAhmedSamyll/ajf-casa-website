@@ -1,6 +1,6 @@
 # AJF CASA Website — instructions for Claude Code
 
-Read `docs/BRIEF.md` first, then `docs/CLAUDE-CODE-PROMPT.md` for the full build prompt.
+Read `docs/BRIEF.md` first, then `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/SECURITY.md`, `docs/DEPLOYMENT.md`, and `docs/CLAUDE-CODE-PROMPT.md`. Research basis: `docs/CLAUDE-OPINION-2026-12-22.md` and `docs/CHATGPT-OPINION-2026-12-22.md` — follow their decisions.
 
 ## Hard rules
 - Never publish or commit personal data from the association's internal documents: no national ID numbers, birth dates, home addresses, parents' names, marital status, or personal phone numbers. Team page = names + roles only.
@@ -15,3 +15,6 @@ Read `docs/BRIEF.md` first, then `docs/CLAUDE-CODE-PROMPT.md` for the full build
 - Ahmed approves design direction before full build.
 - Muse (project manager) reviews each stage: content accuracy, both languages, mobile, forms, SEO.
 - Small commits with clear messages; do not commit secrets or `.env` files.
+
+- Build in phases (architecture, CMS, frontend, forms, SEO/security, testing/deployment); no giant one-shot build. Performance targets: LCP < 2.5s, INP < 200ms, CLS < 0.1, Lighthouse 90+.
+- Admin must hide technical fields from non-technical editors; preview before publish.
