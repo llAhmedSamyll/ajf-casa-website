@@ -79,3 +79,9 @@ The PDFs Ahmed received contain sensitive personal data: national ID numbers, da
 - Option A (Ahmed's stack): Next.js bilingual AR (RTL) / FR (LTR) + a headless CMS with a friendly admin (e.g. Payload or Sanity) for news/projects/gallery; forms stored + emailed; SEO metadata per language.
 - Option B (easiest for a non-technical association): WordPress + Polylang, cheap shared hosting in Morocco, admin they can learn in an hour.
 - Decision depends on: who maintains it after handover, hosting budget, and Ahmed's preference since he will build/support it.
+
+## Content sources received
+- Drive folder «TANDIF LMASSEJID 11.07.2026» (mosque cleaning activity, 11 July 2026)
+  shared by Ahmed 2026-12-22, owner abdelmounaim.saissi.maroc: ~100 photos/videos.
+  First real activity media for gallery/projects. Check consent for identifiable
+  faces, especially minors, before publishing; select best shots, compress to WebP/AVIF.
