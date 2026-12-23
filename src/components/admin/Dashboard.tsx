@@ -217,7 +217,8 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
     activity = lists.flat().sort((a, b) => b.when.localeCompare(a.when)).slice(0, 8)
   }
 
-  const userName = user && 'email' in user ? String(user.email).split('@')[0] : ''
+  const u = user as { name?: string | null; email?: string | null } | undefined
+  const userName = u?.name?.trim() || (u?.email ? String(u.email).split('@')[0] : '')
   return (
     <Gutter>
       <section className="ajf-dash" dir={lang === 'ar' ? 'rtl' : 'ltr'}>

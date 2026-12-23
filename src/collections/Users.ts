@@ -14,7 +14,7 @@ export const Users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 4,
     cookies: { secure: process.env.NODE_ENV === 'production', sameSite: 'Lax' },
   },
-  admin: { group: groups.admin, useAsTitle: 'email', defaultColumns: ['email', 'role'] },
+  admin: { group: groups.admin, useAsTitle: 'email', defaultColumns: ['name', 'email', 'role'] },
   access: { create: adminOnly, delete: adminOnly, read: selfOrAdmin, update: selfOrAdmin },
   hooks: {
     beforeChange: [
@@ -26,6 +26,11 @@ export const Users: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      name: 'name', type: 'text', saveToJWT: true,
+      label: { ar: 'الاسم', fr: 'Nom' },
+      admin: { description: { ar: 'يظهر في الترحيب بلوحة التحكم وفي قائمة المستخدمين.', fr: 'Affiché dans l’accueil du tableau de bord et la liste des utilisateurs.' } },
+    },
     {
       name: 'role', type: 'select', required: true, defaultValue: 'editor', saveToJWT: true,
       label: { ar: 'الدور', fr: 'Rôle' },

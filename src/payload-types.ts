@@ -554,6 +554,10 @@ export interface Application {
  */
 export interface User {
   id: number;
+  /**
+   * يظهر في الترحيب بلوحة التحكم وفي قائمة المستخدمين.
+   */
+  name?: string | null;
   role: 'admin' | 'editor' | 'volunteerManager';
   updatedAt: string;
   createdAt: string;
@@ -1017,6 +1021,7 @@ export interface PrivateFilesSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
   role?: T;
   updatedAt?: T;
   createdAt?: T;

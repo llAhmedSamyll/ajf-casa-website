@@ -7,6 +7,7 @@ import * as migration_20261223_160539_mission_domain_timezone from './20261223_1
 import * as migration_20261223_161353_membership_file_video from './20261223_161353_membership_file_video';
 import * as migration_20261223_162703_form_lock_dropdowns from './20261223_162703_form_lock_dropdowns';
 import * as migration_20261223_163121_membership_review from './20261223_163121_membership_review';
+import * as migration_20261223_171708_users_name from './20261223_171708_users_name';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261223_163121_membership_review.up,
     down: migration_20261223_163121_membership_review.down,
-    name: '20261223_163121_membership_review'
+    name: '20261223_163121_membership_review',
+  },
+  {
+    up: migration_20261223_171708_users_name.up,
+    down: migration_20261223_171708_users_name.down,
+    name: '20261223_171708_users_name'
   },
 ];
