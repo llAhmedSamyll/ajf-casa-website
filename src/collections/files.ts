@@ -1,11 +1,19 @@
 import type { CollectionConfig } from 'payload'
-import { adminOnly } from './Users.ts'
+import { compressUpload } from '../hooks/compressUpload.ts'
+import { adminOnly, signedIn } from '../lib/access.ts'
 
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: { ar: 'صورة', fr: 'Image' }, plural: { ar: 'مكتبة الصور', fr: 'Médiathèque' } },
-  access: { read: () => true, create: ({ req }) => Boolean(req.user), update: ({ req }) => Boolean(req.user), delete: adminOnly },
-  upload: { staticDir: 'storage/media', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'] },
+  access: { read: () => true, create: signedIn, update: signedIn, delete: adminOnly },
+  hooks: { beforeOperation: [compressUpload] },
+  upload: {
+    staticDir: 'storage/media',
+    mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    crop: false,
+    imageSizes: [{ name: 'card', width: 720, withoutEnlargement: true, formatOptions: { format: 'webp', options: { quality: 78 } } }],
+    adminThumbnail: 'card',
+  },
   fields: [{ name: 'alt', type: 'text', localized: true, label: { ar: 'وصف الصورة', fr: 'Texte alternatif' } }],
 }
 

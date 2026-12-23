@@ -7,8 +7,11 @@ import { fileURLToPath } from 'node:url'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
+import { News, Opportunities, Pages, Partners, Projects } from './collections/content.ts'
 import { Media, PrivateFiles } from './collections/files.ts'
 import { Users } from './collections/Users.ts'
+import { DonationSettings } from './globals/DonationSettings.ts'
+import { SiteSettings } from './globals/SiteSettings.ts'
 import { readEnv } from './lib/env.ts'
 import { storagePlugins } from './lib/storage.ts'
 
@@ -25,7 +28,8 @@ export default buildConfig({
     defaultLocale: 'ar',
     fallback: false,
   },
-  collections: [Users, Media, PrivateFiles],
+  collections: [Pages, Projects, Opportunities, News, Partners, Media, PrivateFiles, Users],
+  globals: [SiteSettings, DonationSettings],
   editor: lexicalEditor(),
   db: postgresAdapter({
     pool: {
@@ -42,5 +46,5 @@ export default buildConfig({
   sharp,
   graphQL: { disable: true },
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
-  upload: { limits: { fileSize: 8_000_000 } },
+  upload: { limits: { fileSize: 15_000_000 } },
 })

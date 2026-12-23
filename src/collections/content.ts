@@ -1,0 +1,108 @@
+import type { CollectionConfig } from 'payload'
+import { requireBothLanguages } from '../hooks/publishing.ts'
+import { adminOnly, contentTeam, opportunityTeam, publishedOrSignedIn } from '../lib/access.ts'
+import { body, cover, labels, location, order, published, slug, summary, title } from './fields.ts'
+
+const access = { read: publishedOrSignedIn, create: contentTeam, update: contentTeam, delete: adminOnly }
+const hooks = { beforeChange: [requireBothLanguages('title')] }
+
+export const Pages: CollectionConfig = {
+  slug: 'pages', labels: labels('صفحة', 'الصفحات', 'Page', 'Pages'),
+  admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug', 'published'] },
+  access, hooks, fields: [title, slug, body, cover, published],
+}
+
+export const Projects: CollectionConfig = {
+  slug: 'projects', labels: labels('مشروع', 'المشاريع', 'Projet', 'Projets'),
+  admin: { useAsTitle: 'title', defaultColumns: ['title', 'domain', 'date', 'published'] },
+  access, hooks, defaultSort: '-date',
+  fields: [
+    title, slug, summary, body,
+    {
+      name: 'domain', type: 'select', label: { ar: 'المجال', fr: 'Domaine' },
+      options: [
+        { value: 'solidarity', label: { ar: 'التضامن', fr: 'Solidarité' } },
+        { value: 'health', label: { ar: 'الصحة', fr: 'Santé' } },
+        { value: 'education', label: { ar: 'التعليم', fr: 'Éducation' } },
+        { value: 'environment', label: { ar: 'البيئة', fr: 'Environnement' } },
+        { value: 'social', label: { ar: 'العمل الاجتماعي', fr: 'Action sociale' } },
+      ],
+    },
+    { name: 'date', type: 'date', label: { ar: 'التاريخ', fr: 'Date' } },
+    location,
+    {
+      name: 'state', type: 'select', defaultValue: 'completed', label: { ar: 'الحالة', fr: 'État' },
+      options: [{ value: 'ongoing', label: { ar: 'جارٍ', fr: 'En cours' } }, { value: 'completed', label: { ar: 'منجز', fr: 'Réalisé' } }],
+    },
+    cover,
+    { name: 'photos', type: 'upload', relationTo: 'media', hasMany: true, label: { ar: 'صور المشروع', fr: 'Photos' } },
+    published,
+  ],
+}
+
+export const Opportunities: CollectionConfig = {
+  slug: 'opportunities', labels: labels('فرصة تطوع', 'فرص التطوع', 'Mission', 'Missions bénévoles'),
+  admin: { useAsTitle: 'title', defaultColumns: ['title', 'startsAt', 'state', 'published'] },
+  access: { ...access, create: opportunityTeam, update: opportunityTeam },
+  hooks, defaultSort: 'startsAt',
+  fields: [
+    title, slug, summary, body, location,
+    { name: 'startsAt', type: 'date', required: true, label: { ar: 'البداية', fr: 'Début' }, admin: { date: { pickerAppearance: 'dayAndTime' } } },
+    {
+      name: 'endsAt', type: 'date', required: true, label: { ar: 'النهاية', fr: 'Fin' }, admin: { date: { pickerAppearance: 'dayAndTime' } },
+      validate: (value: unknown, { siblingData }: { siblingData: unknown }) => {
+        const start = (siblingData as { startsAt?: string }).startsAt
+        if (!value) return 'وقت النهاية مطلوب / La fin est obligatoire'
+        return !start || new Date(value as string) > new Date(start) || 'النهاية يجب أن تكون بعد البداية / La fin doit suivre le début'
+      },
+    },
+    {
+      name: 'hours', type: 'number', required: true, min: 0.5, max: 24, label: { ar: 'عدد ساعات النشاط', fr: 'Heures de l’activité' },
+      admin: { description: 'تُمنح كاملة لكل من سُجل حضوره بمسح QR. / Accordées en entier à chaque présence scannée.' },
+    },
+    { name: 'capacity', type: 'number', required: true, min: 1, label: { ar: 'العدد المطلوب', fr: 'Places' } },
+    { name: 'skills', type: 'array', label: { ar: 'المهارات المطلوبة', fr: 'Compétences' }, fields: [{ name: 'name', type: 'text', localized: true, label: { ar: 'المهارة', fr: 'Compétence' } }] },
+    {
+      name: 'state', type: 'select', required: true, defaultValue: 'open', label: { ar: 'حالة التسجيل', fr: 'Inscriptions' },
+      options: [
+        { value: 'open', label: { ar: 'مفتوح', fr: 'Ouvertes' } },
+        { value: 'closed', label: { ar: 'مغلق', fr: 'Fermées' } },
+        { value: 'finished', label: { ar: 'نشاط منتهٍ', fr: 'Terminée' } },
+      ],
+    },
+    cover, published,
+  ],
+}
+
+export const News: CollectionConfig = {
+  slug: 'news', labels: labels('خبر', 'الأخبار', 'Actualité', 'Actualités'),
+  admin: { useAsTitle: 'title', defaultColumns: ['title', 'publishedAt', 'published'] },
+  access, hooks, defaultSort: '-publishedAt',
+  fields: [
+    title, slug, summary, body,
+    { name: 'publishedAt', type: 'date', required: true, defaultValue: () => new Date().toISOString(), label: { ar: 'تاريخ النشر', fr: 'Date de publication' } },
+    cover, published,
+  ],
+}
+
+export const Partners: CollectionConfig = {
+  slug: 'partners', labels: labels('شريك', 'الشركاء', 'Partenaire', 'Partenaires'),
+  admin: { useAsTitle: 'name', defaultColumns: ['name', 'published'] },
+  access, hooks: { beforeChange: [requireBothLanguages('name')] }, defaultSort: 'order',
+  fields: [
+    { name: 'name', type: 'text', localized: true, required: true, label: { ar: 'الاسم', fr: 'Nom' } },
+    {
+      name: 'url', type: 'text', label: { ar: 'الموقع', fr: 'Site web' },
+      validate: (v: unknown) => !v || /^https?:\/\//.test(String(v)) || 'https://…',
+    },
+    { name: 'logo', type: 'upload', relationTo: 'media', label: { ar: 'الشعار', fr: 'Logo' } },
+    {
+      name: 'logoAllowed', type: 'checkbox', label: { ar: 'حصلنا على إذن نشر الشعار', fr: 'Autorisation de publier le logo obtenue' },
+      validate: (v: unknown, { data }: { data: unknown }) => {
+        const d = data as { logo?: unknown; published?: boolean }
+        return !d.logo || !d.published || Boolean(v) || 'أكّد إذن نشر الشعار أولًا / Confirmez l’autorisation du logo'
+      },
+    },
+    order, published,
+  ],
+}

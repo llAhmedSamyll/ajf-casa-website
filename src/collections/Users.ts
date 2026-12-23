@@ -1,10 +1,7 @@
-import type { Access, CollectionConfig, FieldAccess } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
+import { adminField, adminOnly, hasRole } from '../lib/access.ts'
 
-type WithRole = { role?: string } | null | undefined
-export const isAdminUser = (user: unknown) => (user as WithRole)?.role === 'admin'
-export const adminOnly: Access = ({ req }) => isAdminUser(req.user)
-const adminField: FieldAccess = ({ req }) => isAdminUser(req.user)
-const selfOrAdmin: Access = ({ req }) => (isAdminUser(req.user) ? true : req.user ? { id: { equals: req.user.id } } : false)
+const selfOrAdmin: Access = ({ req }) => (hasRole(req.user, 'admin') ? true : req.user ? { id: { equals: req.user.id } } : false)
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -15,7 +12,7 @@ export const Users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 4,
     cookies: { secure: process.env.NODE_ENV === 'production', sameSite: 'Lax' },
   },
-  admin: { useAsTitle: 'email' },
+  admin: { useAsTitle: 'email', defaultColumns: ['email', 'role'] },
   access: { create: adminOnly, delete: adminOnly, read: selfOrAdmin, update: selfOrAdmin },
   hooks: {
     beforeChange: [
@@ -34,6 +31,7 @@ export const Users: CollectionConfig = {
       options: [
         { value: 'admin', label: { ar: 'مدير', fr: 'Administrateur' } },
         { value: 'editor', label: { ar: 'محرر المحتوى', fr: 'Éditeur' } },
+        { value: 'volunteerManager', label: { ar: 'مسؤول التطوع', fr: 'Responsable bénévoles' } },
       ],
     },
   ],

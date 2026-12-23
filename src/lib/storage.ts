@@ -5,9 +5,9 @@
 import { s3Storage } from '@payloadcms/storage-s3'
 import type { Plugin } from 'payload'
 
-export function storagePlugins(enabled: boolean): Plugin[] {
+export function s3ClientConfig() {
   const e = process.env
-  const config = {
+  return {
     endpoint: e.S3_ENDPOINT,
     region: e.S3_REGION || 'auto',
     forcePathStyle: true,
@@ -16,6 +16,11 @@ export function storagePlugins(enabled: boolean): Plugin[] {
     requestChecksumCalculation: 'WHEN_REQUIRED' as const,
     responseChecksumValidation: 'WHEN_REQUIRED' as const,
   }
+}
+
+export function storagePlugins(enabled: boolean): Plugin[] {
+  const e = process.env
+  const config = s3ClientConfig()
   return [
     // Website images: served straight from the public bucket. Browser uploads avoid serverless body limits.
     s3Storage({
