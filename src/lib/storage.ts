@@ -7,7 +7,7 @@ import type { Config, Plugin } from 'payload'
 
 import { MEDIA_UPLOAD_PATH, mediaUploadEndpoint } from '../endpoints/mediaUpload.ts'
 import { storageCheckEndpoint } from '../endpoints/storageCheck.ts'
-import { s3ClientConfig } from './s3Client.ts'
+import { s3ClientConfig, storageEnv } from './s3Client.ts'
 
 const S3_BROWSER_HANDLER = '@payloadcms/storage-s3/client#S3ClientUploadHandler'
 const SERVER_HANDLER = '/components/admin/MediaUploadHandler#MediaUploadHandler'
@@ -34,13 +34,13 @@ const routeMediaUploadsThroughServer: Plugin = (config: Config) => {
 }
 
 export function storagePlugins(enabled: boolean): Plugin[] {
-  const e = process.env
+  const e = storageEnv()
   const config = s3ClientConfig()
-  const publicBase = (e.S3_PUBLIC_URL || '').replace(/\/+$/, '')
+  const publicBase = e.publicUrl
   return [
     // Website images: served straight from the public bucket.
     s3Storage({
-      enabled, config, bucket: e.S3_PUBLIC_BUCKET || '', alwaysInsertFields: true, clientUploads: true,
+      enabled, config, bucket: e.publicBucket, alwaysInsertFields: true, clientUploads: true,
       collections: {
         media: {
           disablePayloadAccessControl: true,
@@ -51,7 +51,7 @@ export function storagePlugins(enabled: boolean): Plugin[] {
     }),
     // Private documents: no public URL; every download passes Payload's access check first.
     s3Storage({
-      enabled, config, bucket: e.S3_PRIVATE_BUCKET || '', alwaysInsertFields: true,
+      enabled, config, bucket: e.privateBucket, alwaysInsertFields: true,
       collections: { 'private-files': true },
     }),
     ...(enabled ? [routeMediaUploadsThroughServer] : []),

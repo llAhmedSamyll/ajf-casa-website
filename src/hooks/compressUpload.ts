@@ -4,13 +4,13 @@ import path from 'node:path'
 import type { CollectionBeforeOperationHook, PayloadRequest } from 'payload'
 
 import { compressImage, MAX_IMAGE_BYTES } from '../lib/compressImage.ts'
-import { s3ClientConfig } from '../lib/s3Client.ts'
+import { s3ClientConfig, storageEnv } from '../lib/s3Client.ts'
 
 type ClientContext = { prefix?: string; _objectKey?: string }
 
 /** Removes an unprocessed object that reached the public bucket some other way. */
 async function deleteRawUpload(req: PayloadRequest, context: ClientContext, filename: string) {
-  const bucket = process.env.S3_PUBLIC_BUCKET
+  const bucket = storageEnv().publicBucket
   if (!bucket) return
   const Key = [context.prefix, context._objectKey, filename].filter(Boolean).join('/')
   try {
