@@ -64,3 +64,23 @@ export const whatsappLink = (phone: string | null | undefined, text?: string) =>
   const n = whatsappNumber(phone)
   return n ? `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ''}` : null
 }
+
+/**
+ * Accepted volunteers per mission, for the "places filled" bar. Counts only (no names); read with
+ * system rights because applications themselves are private.
+ */
+export const getAcceptedCounts = cache(async (ids: number[]): Promise<Record<number, number>> => {
+  if (!ids.length) return {}
+  const payload = await payloadClient()
+  const res = await payload.find({
+    collection: 'applications', overrideAccess: true, depth: 0, limit: 0, pagination: false,
+    where: { and: [{ opportunity: { in: ids } }, { status: { equals: 'accepted' } }] },
+    select: { opportunity: true },
+  })
+  const out: Record<number, number> = {}
+  for (const a of res.docs as { opportunity?: number | { id: number } | null }[]) {
+    const id = typeof a.opportunity === 'object' ? a.opportunity?.id : a.opportunity
+    if (id) out[id] = (out[id] ?? 0) + 1
+  }
+  return out
+})

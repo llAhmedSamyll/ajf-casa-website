@@ -1,9 +1,10 @@
-import { APIError, type Access, type CollectionConfig, type Field, type FieldAccess } from 'payload'
+import { APIError, type Access, type CollectionConfig, type Field, type FieldAccess, type PayloadRequest } from 'payload'
 
 import { audit } from '../lib/audit.ts'
 import { decrypt, encrypt, encryptionAvailable, isEncrypted, mask } from '../lib/crypto.ts'
 import { bilingualHtml, sendMailSafe, siteUrl } from '../lib/mail.ts'
 import {
+  FORM_LOCKED_STATUSES, LOCKED_PROFILE_FIELDS, educationLevelOptions, idDocTypeOptions,
   committeeOptions, CONSENT_VERSION, labelsFor, languageOptions, maritalStatusOptions, missingProfileFields, skillOptions, yesNoOptions,
 } from '../lib/officialForm.ts'
 import { formatPhone, normalizePhone } from '../lib/phone.ts'
@@ -32,10 +33,70 @@ const ageOn = (birth: string, now = new Date()) => {
   return age
 }
 
+const norm = (f: string, v: unknown): unknown => {
+  if (v === undefined || v === '' || v === null) return null
+  if (Array.isArray(v)) return v.length ? [...v].map(String).sort() : null
+  if (typeof v === 'object' && v && 'id' in v) return (v as { id: unknown }).id
+  if (f === 'birthDate') return new Date(String(v)).toISOString().slice(0, 10)
+  if (f === 'email') return String(v).trim().toLowerCase()
+  if (f === 'username') return normalizePhone(String(v)) ?? v
+  return v
+}
+/** Locked fields whose value in this update differs from what is stored. */
+function changedLockedFields(data: Record<string, unknown>, original: Record<string, unknown>) {
+  return LOCKED_PROFILE_FIELDS.filter((f) => {
+    if (!(f in data)) return false
+    if (f === 'nationalId' && String(data[f] ?? '').includes('•')) return false // masked value sent back unchanged
+    return JSON.stringify(norm(f, data[f])) !== JSON.stringify(norm(f, original[f]))
+  })
+}
+
+/** Audit and e-mails when the membership state changes (submitted, approved, returned for correction). */
+async function membershipChanged(req: PayloadRequest, doc: Record<string, unknown>, from: string) {
+  const to = String(doc.memberStatus)
+  const action = to === 'pending' ? 'membership.submitted' : to === 'member' ? 'membership.approved' : to === 'rejected' ? 'membership.returned' : 'membership.changed'
+  await audit(req, { action, targetCollection: 'volunteers', targetId: doc.id as number, summary: `${from} → ${to}` })
+  const email = doc.email as string | undefined
+  if (to === 'pending') {
+    const rules = await getVolunteerRules(req.payload)
+    const team = rules.notifyEmail || process.env.ADMIN_NOTIFY_EMAIL
+    if (team) await sendMailSafe(req.payload.logger, {
+      to: team,
+      subject: `طلب انخراط جديد / Nouvelle demande d’adhésion — ${doc.fullName ?? ''}`,
+      html: bilingualHtml(
+        { title: 'طلب انخراط جديد', lines: [`${doc.fullName ?? ''} أرسل استمارة الانخراط. يُقبل بعد أداء 100 درهم بالمقر.`] },
+        { title: 'Nouvelle demande d’adhésion', lines: [`${doc.fullName ?? ''} a envoyé son formulaire. À valider après paiement de 100 MAD au siège.`] },
+        { url: `${siteUrl()}/admin/membership`, ar: 'طلبات الانخراط', fr: 'Demandes d’adhésion' },
+      ),
+    })
+    if (email) await sendMailSafe(req.payload.logger, {
+      to: email,
+      subject: 'توصلنا باستمارة انخراطك / Formulaire d’adhésion reçu',
+      html: bilingualHtml(
+        { title: 'توصلنا باستمارتك', lines: ['الخطوة التالية: أداء واجب الانخراط السنوي (100 درهم) بمقر الجمعية. بعد مراجعة الاستمارة والموافقة عليها يمكنك التقديم على فرص التطوع.'] },
+        { title: 'Formulaire reçu', lines: ['Étape suivante : régler la cotisation annuelle (100 MAD) au siège de l’association. Après validation, vous pourrez postuler aux missions.'] },
+        { url: `${siteUrl()}/ar/account`, ar: 'حسابي', fr: 'Mon espace' },
+      ),
+    })
+  }
+  if ((to === 'member' || to === 'rejected') && email) {
+    const ok = to === 'member'
+    await sendMailSafe(req.payload.logger, {
+      to: email,
+      subject: ok ? 'تم قبول انخراطك / Adhésion validée' : 'استمارتك بحاجة إلى تصحيح / Formulaire à corriger',
+      html: bilingualHtml(
+        { title: ok ? 'مرحبًا بك عضوًا في الجمعية' : 'استمارتك بحاجة إلى تصحيح', lines: [ok ? 'يمكنك الآن التقديم على فرص التطوع. بطاقة عضويتك (رمز QR) في حسابك.' : String(doc.membershipNote ?? 'افتح ملفك لمعرفة ما يجب تصحيحه.')] },
+        { title: ok ? 'Bienvenue parmi les membres' : 'Formulaire à corriger', lines: [ok ? 'Vous pouvez désormais postuler aux missions. Votre carte de membre (code QR) est dans votre espace.' : String(doc.membershipNote ?? 'Ouvrez votre profil pour voir quoi corriger.')] },
+        { url: `${siteUrl()}/ar/account`, ar: 'حسابي', fr: 'Mon espace' },
+      ),
+    })
+  }
+}
+
 /** Official-form fields that are personal data: names of changed ones go to the audit log, never values. */
 const TRACKED = ['familyName', 'firstName', 'educationLevel', 'specialization', 'profession', 'nationalId', 'address', 'email', 'username',
   'maritalStatus', 'priorMembership', 'priorMembershipWhen', 'priorMembershipName', 'languages', 'skills', 'otherSkills', 'committees',
-  'photo', 'idCopy', 'birthDate', 'memberStatus', 'feePaidYear', 'accountStatus']
+  'photo', 'photo2', 'idDocType', 'idCopy', 'idCopyBack', 'birthDate', 'memberStatus', 'feePaidYear', 'filePhotos', 'fileIdCopy', 'fileForm', 'accountStatus']
 
 export const Volunteers: CollectionConfig = {
   slug: 'volunteers',
@@ -61,7 +122,7 @@ export const Volunteers: CollectionConfig = {
   admin: {
     group: groups.volunteers,
     useAsTitle: 'fullName',
-    defaultColumns: ['fullName', 'username', 'profileComplete', 'memberStatus', 'totalHours', 'createdAt'],
+    defaultColumns: ['fullName', 'username', 'memberStatus', 'profileComplete', 'editStatus', 'totalHours', 'createdAt'],
     listSearchableFields: ['fullName', 'email', 'username'],
     description: { ar: 'بيانات شخصية: الاطلاع للمدير ومسؤول التطوع فقط. «اسم المستخدم» هو رقم الهاتف بصيغة دولية (2126…) ويُستعمل للدخول.', fr: 'Données personnelles : administrateurs et responsables bénévoles uniquement. « Nom d’utilisateur » = téléphone au format international (2126…), sert à se connecter.' },
   },
@@ -93,15 +154,55 @@ export const Volunteers: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data, originalDoc }) => {
+      async ({ data, originalDoc, operation, req }) => {
+        if (operation !== 'update' || !originalDoc) return data
+        const status = String(originalDoc.memberStatus ?? 'applicant')
+        const changed = changedLockedFields(data, originalDoc)
+        // Volunteer side: once submitted (pending, member, former) the form is read-only until the team approves one edit.
+        if (isVolunteer(req.user) && changed.length && FORM_LOCKED_STATUSES.includes(status) && originalDoc.editStatus !== 'approved')
+          throw new APIError('استمارة الانخراط مقفلة. اطلب التعديل من صفحة ملفك. / Le formulaire d’adhésion est verrouillé. Demandez une modification depuis votre profil.', 403)
+        if (isVolunteer(req.user) && data.submitForm) {
+          // The approved edit is used up when the volunteer saves the form: it locks again.
+          if (originalDoc.editStatus === 'approved') { data.editStatus = 'locked'; data.editRequestNote = null }
+          // First submission (or after a correction request): the form goes to the review queue.
+          if (status === 'applicant' || status === 'rejected') {
+            const rules = await getVolunteerRules(req.payload)
+            const merged = { ...originalDoc, ...data } as Record<string, unknown>
+            if (merged.birthDate) merged.isMinor = ageOn(String(merged.birthDate)) < 18
+            if (missingProfileFields(merged, { requireId: rules.collectNationalId }).length === 0) {
+              data.memberStatus = 'pending'
+              data.membershipSubmittedAt = new Date().toISOString()
+              data.membershipNote = null
+            }
+          }
+        }
+        if (isStaff(req.user)) {
+          // Team decisions on the edit request and on the membership.
+          if (data.editStatus && data.editStatus !== originalDoc.editStatus) {
+            if (data.editStatus === 'approved') { data.editApprovedAt = new Date().toISOString(); data.editApprovedBy = (req.user as { email?: string }).email ?? null }
+            if (data.editStatus === 'locked') data.editRequestNote = null
+          }
+          if (data.memberStatus && data.memberStatus !== status) {
+            data.membershipDecidedAt = new Date().toISOString()
+            data.membershipDecidedBy = (req.user as { email?: string }).email ?? null
+            // Approval = the 100 MAD fee was paid at the centre: record the year if nobody did.
+            if (data.memberStatus === 'member' && !(data.feePaidYear ?? originalDoc.feePaidYear)) data.feePaidYear = new Date().getFullYear()
+            if (data.memberStatus === 'member') data.membershipNote = null
+          }
+        }
+        delete data.submitForm
+        return data
+      },
+      async ({ data, originalDoc, req }) => {
         const merged = { ...(originalDoc ?? {}), ...data } as Record<string, unknown>
+        const rules = await getVolunteerRules(req.payload)
         data.fullName = [merged.firstName, merged.familyName].filter(Boolean).join(' ').trim() || undefined
         if (data.formConsent === true && !originalDoc?.formConsent) {
           data.formConsentAt = new Date().toISOString()
           data.formConsentVersion = CONSENT_VERSION
         }
         if (merged.birthDate) data.isMinor = ageOn(String(merged.birthDate)) < 18
-        data.profileComplete = missingProfileFields({ ...merged, isMinor: data.isMinor ?? merged.isMinor }).length === 0
+        data.profileComplete = missingProfileFields({ ...merged, isMinor: data.isMinor ?? merged.isMinor }, { requireId: rules.collectNationalId }).length === 0
         return data
       },
     ],
@@ -124,6 +225,27 @@ export const Volunteers: CollectionConfig = {
         }
         const changed = TRACKED.filter((f) => JSON.stringify(doc[f] ?? null) !== JSON.stringify(previousDoc?.[f] ?? null))
         if (changed.length) await audit(req, { action: 'volunteer.updated', targetCollection: 'volunteers', targetId: doc.id, summary: `fields: ${changed.join(', ')}` })
+        if (doc.memberStatus !== previousDoc?.memberStatus) await membershipChanged(req, doc as Record<string, unknown>, String(previousDoc?.memberStatus ?? 'applicant'))
+        if (doc.editStatus !== previousDoc?.editStatus) {
+          const from = previousDoc?.editStatus ?? 'locked'
+          const action = doc.editStatus === 'approved' ? 'volunteer.editApproved'
+            : doc.editStatus === 'requested' ? 'volunteer.editRequested'
+            : from === 'approved' && isVolunteer(req.user) ? 'volunteer.editUsed'
+            : from === 'requested' ? 'volunteer.editRefused' : 'volunteer.editLocked'
+          await audit(req, { action, targetCollection: 'volunteers', targetId: doc.id })
+          if (doc.email && (action === 'volunteer.editApproved' || action === 'volunteer.editRefused')) {
+            const approved = action === 'volunteer.editApproved'
+            await sendMailSafe(req.payload.logger, {
+              to: doc.email,
+              subject: approved ? 'يمكنك الآن تعديل استمارتك / Vous pouvez modifier votre formulaire' : 'طلب تعديل الاستمارة / Demande de modification',
+              html: bilingualHtml(
+                { title: approved ? 'تمت الموافقة على طلب التعديل' : 'لم تتم الموافقة على طلب التعديل', lines: [approved ? 'يمكنك تعديل استمارة الانخراط مرة واحدة. بعد الحفظ تُقفل من جديد.' : 'تواصل مع الجمعية لمزيد من التوضيح.'] },
+                { title: approved ? 'Modification autorisée' : 'Modification non autorisée', lines: [approved ? 'Vous pouvez modifier votre formulaire une fois. Il se verrouille à nouveau après l’enregistrement.' : 'Contactez l’association pour plus d’informations.'] },
+                approved ? { url: `${siteUrl()}/ar/account/profile`, ar: 'تعديل الاستمارة', fr: 'Modifier le formulaire' } : undefined,
+              ),
+            })
+          }
+        }
         return doc
       },
     ],
@@ -148,15 +270,24 @@ export const Volunteers: CollectionConfig = {
           label: t('استمارة الانخراط الرسمية', 'Formulaire officiel d’adhésion'),
           description: t('الحقول بنفس ترتيب الاستمارة الرسمية 2025-2026.', 'Champs dans l’ordre du formulaire officiel 2025-2026.'),
           fields: [
-            { name: 'photo', type: 'upload', relationTo: 'volunteer-files', label: t('الصورة', 'Photo'), access: { read: selfOrTeamField, update: selfOrTeamField } },
+            {
+              type: 'row',
+              fields: [
+                { name: 'photo', type: 'upload', relationTo: 'volunteer-files', label: t('الصورة 1', 'Photo 1'), access: { read: selfOrTeamField, update: selfOrTeamField } },
+                { name: 'photo2', type: 'upload', relationTo: 'volunteer-files', label: t('الصورة 2', 'Photo 2'), access: { read: selfOrTeamField, update: selfOrTeamField } },
+              ],
+            },
             { type: 'row', fields: [text('familyName', 'الاسم العائلي', 'Nom de famille'), text('firstName', 'الاسم الشخصي', 'Prénom')] },
-            { type: 'row', fields: [text('educationLevel', 'المستوى الدراسي', 'Niveau d’études'), text('specialization', 'التخصص الدراسي', 'Spécialité')] },
+            { type: 'row', fields: [
+              { name: 'educationLevel', type: 'select', options: educationLevelOptions, label: t('المستوى الدراسي', 'Niveau d’études'), access: { read: selfOrTeamField, update: selfOrTeamField } },
+              text('specialization', 'التخصص الدراسي', 'Spécialité'),
+            ] },
             text('profession', 'المهنة', 'Profession'),
             {
               name: 'nationalId', type: 'text',
               label: t('رقم البطاقة الوطنية', 'N° de la carte nationale (CIN)'),
-              admin: { description: t('مشفّر في قاعدة البيانات. يظهر كاملًا للمدير فقط.', 'Chiffré en base. Visible en entier par l’administrateur seulement.') },
-              access: { read: adminOrSelfField, update: adminOrSelfField, create: adminOrSelfField },
+              admin: { description: t('مشفّر في قاعدة البيانات. يظهر كاملًا للمدير ومسؤول التطوع فقط، وكل اطلاع يُسجَّل.', 'Chiffré en base. Visible en entier par l’administrateur et le responsable bénévoles uniquement ; chaque consultation est journalisée.') },
+              access: { read: selfOrTeamField, update: adminOrSelfField, create: adminOrSelfField },
               hooks: {
                 beforeChange: [
                   async ({ value, originalDoc, req }) => {
@@ -170,6 +301,11 @@ export const Volunteers: CollectionConfig = {
                       const raw = (await req.payload.db.findOne({ collection: 'volunteers', where: { id: { equals: originalDoc.id } }, req })) as { nationalId?: string | null } | null
                       return raw?.nationalId ?? null
                     }
+                    // Unchanged number (a team member re-saving the record sees it in clear): keep the stored ciphertext.
+                    if (originalDoc?.id) {
+                      const stored = (await req.payload.db.findOne({ collection: 'volunteers', where: { id: { equals: originalDoc.id } }, req })) as { nationalId?: string | null } | null
+                      if (stored?.nationalId && isEncrypted(stored.nationalId) && decrypt(stored.nationalId) === plain) return stored.nationalId
+                    }
                     if (!encryptionAvailable() || !(await getVolunteerRules(req.payload)).collectNationalId) throw new APIError('جمع رقم البطاقة الوطنية غير مفعّل. / La collecte du numéro de CIN n’est pas activée.', 400)
                     if (!/^[A-Z]{1,2}\d{3,8}$/.test(plain)) throw new APIError('رقم بطاقة وطنية غير صالح. / Numéro de CIN invalide.', 400)
                     return encrypt(plain)
@@ -181,7 +317,7 @@ export const Volunteers: CollectionConfig = {
                     if (!req.user) return value // internal system reads keep the ciphertext
                     const plain = decrypt(String(value))
                     if (!plain) return null
-                    if (hasRole(req.user, 'admin')) {
+                    if (hasRole(req.user, 'admin', 'volunteerManager')) {
                       if (!findMany) void audit(req, { action: 'volunteer.nationalIdViewed', targetCollection: 'volunteers', targetId: originalDoc?.id })
                       return plain
                     }
@@ -209,9 +345,24 @@ export const Volunteers: CollectionConfig = {
             text('otherSkills', 'مهارات أخرى', 'Autres compétences'),
             { name: 'committees', type: 'select', hasMany: true, label: t('اللجان التي ترى نفسك فيها', 'Commissions souhaitées'), options: labelsFor(committeeOptions), access: { read: selfOrTeamField, update: selfOrTeamField } },
             {
-              name: 'idCopy', type: 'upload', relationTo: 'volunteer-files',
-              label: t('نسخة من بطاقة التعريف الوطنية', 'Copie de la carte nationale'),
-              access: { read: adminOrSelfField, update: adminOrSelfField },
+              name: 'idDocType', type: 'select', options: labelsFor(idDocTypeOptions), label: t('وثيقة إثبات الهوية', 'Pièce d’identité'),
+              access: { read: selfOrTeamField, update: selfOrTeamField },
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'idCopy', type: 'upload', relationTo: 'volunteer-files',
+                  label: t('نسخة الوثيقة (الوجه الأمامي / صفحة الجواز)', 'Copie (recto / page du passeport)'),
+                  access: { read: selfOrTeamField, update: selfOrTeamField },
+                },
+                {
+                  name: 'idCopyBack', type: 'upload', relationTo: 'volunteer-files',
+                  label: t('الوجه الخلفي للبطاقة الوطنية', 'Verso de la CIN'),
+                  admin: { condition: (d) => d?.idDocType !== 'passport' },
+                  access: { read: selfOrTeamField, update: selfOrTeamField },
+                },
+              ],
             },
             {
               name: 'formConsent', type: 'checkbox',
@@ -253,6 +404,31 @@ export const Volunteers: CollectionConfig = {
           label: t('متابعة الجمعية', 'Suivi association'),
           fields: [
             {
+              type: 'collapsible', label: t('تعديل الاستمارة', 'Modification du formulaire'),
+              admin: { description: t('بعد اكتمال الاستمارة تُقفل. إذا طلب المتطوع تعديلًا، اختر «مسموح بتعديل واحد» ثم احفظ؛ تُقفل تلقائيًا بعد أن يحفظ تعديله. لرفض الطلب اختر «مقفلة».', 'Une fois complet, le formulaire est verrouillé. Si le bénévole demande une modification, choisissez « Une modification autorisée » puis enregistrez ; il se reverrouille après son enregistrement. Pour refuser, choisissez « Verrouillé ».') },
+              fields: [
+                {
+                  name: 'editStatus', type: 'select', defaultValue: 'locked', index: true, label: t('حالة الاستمارة', 'État du formulaire'),
+                  options: [
+                    { value: 'locked', label: t('مقفلة', 'Verrouillé') },
+                    { value: 'requested', label: t('طلب تعديل قيد الانتظار', 'Demande de modification en attente') },
+                    { value: 'approved', label: t('مسموح بتعديل واحد', 'Une modification autorisée') },
+                  ],
+                  admin: { components: { Cell: '/components/admin/StatusCell#StatusCell' } },
+                  access: { read: selfOrTeamField, update: volunteerTeamField, create: () => false },
+                },
+                { name: 'editRequestNote', type: 'textarea', label: t('سبب طلب التعديل (من المتطوع)', 'Motif de la demande (du bénévole)'), admin: { readOnly: true }, access: { read: selfOrTeamField, update: () => false, create: () => false } },
+                {
+                  type: 'row', fields: [
+                    { name: 'editRequestedAt', type: 'date', label: t('تاريخ الطلب', 'Demandé le'), admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } }, access: { read: selfOrTeamField, update: () => false, create: () => false } },
+                    { name: 'editApprovedAt', type: 'date', label: t('تاريخ الموافقة', 'Autorisé le'), admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } }, access: { read: volunteerTeamField, update: () => false, create: () => false } },
+                    { name: 'editApprovedBy', type: 'text', label: t('وافق عليه', 'Autorisé par'), admin: { readOnly: true }, access: { read: volunteerTeamField, update: () => false, create: () => false } },
+                  ],
+                },
+              ],
+            },
+            { name: 'submitForm', type: 'checkbox', virtual: true, admin: { hidden: true }, access: { read: () => false, update: selfOrTeamField } },
+            {
               name: 'accountStatus', type: 'select', defaultValue: 'active', label: t('حالة الحساب', 'Compte'),
               options: [
                 { value: 'active', label: t('نشط', 'Actif') },
@@ -261,16 +437,44 @@ export const Volunteers: CollectionConfig = {
               access: { read: selfOrTeamField, update: volunteerTeamField, create: volunteerTeamField },
             },
             {
-              name: 'memberStatus', type: 'select', defaultValue: 'applicant', label: t('العضوية', 'Adhésion'),
+              name: 'memberStatus', type: 'select', defaultValue: 'applicant', index: true, label: t('حالة الانخراط', 'Adhésion'),
               options: [
-                { value: 'applicant', label: t('طلب انخراط', 'Demande d’adhésion') },
+                { value: 'applicant', label: t('لم تُرسل الاستمارة بعد', 'Formulaire non envoyé') },
+                { value: 'pending', label: t('في انتظار الموافقة', 'En attente de validation') },
                 { value: 'member', label: t('عضو منخرط', 'Membre adhérent') },
+                { value: 'rejected', label: t('أُعيدت للتصحيح', 'Renvoyé pour correction') },
                 { value: 'former', label: t('عضو سابق', 'Ancien membre') },
               ],
+              admin: {
+                components: { Cell: '/components/admin/StatusCell#StatusCell' },
+                description: t('المتطوع لا يستطيع التقديم على الفرص إلا بعد «عضو منخرط». الموافقة من صفحة «طلبات الانخراط» بعد أداء 100 درهم بالمقر.', 'Le bénévole ne peut postuler qu’une fois « Membre adhérent ». Validation depuis « Demandes d’adhésion », après paiement de 100 MAD au siège.'),
+              },
               access: { read: selfOrTeamField, update: volunteerTeamField, create: volunteerTeamField },
             },
             {
-              name: 'feePaidYear', type: 'number', label: t('سنة أداء واجب الانخراط (50 درهم)', 'Cotisation (50 MAD) payée pour l’année'),
+              name: 'membershipNote', type: 'textarea', label: t('ملاحظة للمتطوع (سبب الإرجاع للتصحيح)', 'Message au bénévole (motif du renvoi)'),
+              admin: { condition: (d) => d?.memberStatus === 'rejected' },
+              access: { read: selfOrTeamField, update: volunteerTeamField, create: volunteerTeamField },
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'membershipSubmittedAt', type: 'date', label: t('أُرسلت الاستمارة في', 'Formulaire envoyé le'), admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } }, access: { read: selfOrTeamField, update: () => false, create: () => false } },
+                { name: 'membershipDecidedAt', type: 'date', label: t('تاريخ القرار', 'Décision le'), admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } }, access: { read: selfOrTeamField, update: () => false, create: () => false } },
+                { name: 'membershipDecidedBy', type: 'text', label: t('صاحب القرار', 'Décidé par'), admin: { readOnly: true }, access: { read: volunteerTeamField, update: () => false, create: () => false } },
+              ],
+            },
+            {
+              type: 'collapsible', label: t('ملف الانخراط الورقي', 'Dossier d’adhésion papier'),
+              fields: [{ type: 'row', fields: [
+                { name: 'filePhotos', type: 'checkbox', label: t('تسلّمنا صورتين شمسيتين', '2 photos d’identité reçues'), access: { read: selfOrTeamField, update: volunteerTeamField, create: volunteerTeamField } },
+                { name: 'fileIdCopy', type: 'checkbox', label: t('تسلّمنا نسخة البطاقة الوطنية', 'Copie de la CIN reçue'), access: { read: selfOrTeamField, update: volunteerTeamField, create: volunteerTeamField } },
+                { name: 'fileForm', type: 'checkbox', label: t('تسلّمنا الاستمارة موقعة', 'Formulaire signé reçu'), access: { read: selfOrTeamField, update: volunteerTeamField, create: volunteerTeamField } },
+              ] }],
+              admin: { description: t('ملف الانخراط الورقي: صورتان، نسخة البطاقة، الاستمارة الموقعة، وواجب 100 درهم. يظهر للمتطوع في حسابه ما تم تسليمه.', 'Dossier papier : 2 photos, copie CIN, formulaire signé, cotisation de 100 MAD. Le bénévole voit dans son espace ce qui a été reçu.') },
+            },
+            {
+              name: 'feePaidYear', type: 'number', label: t('سنة أداء واجب الانخراط (100 درهم)', 'Cotisation (100 MAD) payée pour l’année'),
               access: { read: selfOrTeamField, update: volunteerTeamField, create: volunteerTeamField },
             },
             {

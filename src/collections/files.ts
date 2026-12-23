@@ -11,7 +11,13 @@ import { groups } from './fields.ts'
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: { ar: 'صورة', fr: 'Image' }, plural: { ar: 'مكتبة الصور', fr: 'Médiathèque' } },
-  admin: { group: groups.files },
+  admin: {
+    group: groups.files,
+    description: {
+      ar: 'لاختيار الجزء الذي يبقى ظاهرًا عند قصّ الصورة في البطاقات والواجهة: افتح الصورة ← زر «تعديل الصورة» (القلم) ← اسحب نقطة التركيز إلى الوجوه أو موضوع الصورة ← تطبيق ← حفظ.',
+      fr: 'Pour choisir la partie visible quand la photo est recadrée (cartes, bandeaux) : ouvrez la photo > « Modifier l’image » (crayon) > placez le point focal sur les visages ou le sujet > Appliquer > Enregistrer.',
+    },
+  },
   access: { read: () => true, create: signedIn, update: signedIn, delete: adminOnly },
   hooks: { beforeOperation: [compressUpload], afterChange: [revalidateDoc], afterDelete: [revalidateDeleted] },
   upload: {
@@ -55,12 +61,11 @@ export const PrivateFiles: CollectionConfig = {
 export const VolunteerFiles: CollectionConfig = {
   slug: 'volunteer-files',
   labels: { singular: { ar: 'ملف متطوع', fr: 'Fichier bénévole' }, plural: { ar: 'ملفات المتطوعين', fr: 'Fichiers bénévoles' } },
-  admin: { group: groups.volunteers, defaultColumns: ['filename', 'kind', 'owner', 'createdAt'], hidden: ({ user }) => !hasRole(user, 'admin') },
+  admin: { group: groups.volunteers, defaultColumns: ['filename', 'kind', 'owner', 'createdAt'], hidden: ({ user }) => !hasRole(user, 'admin', 'volunteerManager') },
   access: {
     create: ({ req }) => isVolunteer(req.user) || hasRole(req.user, 'admin', 'volunteerManager'),
     read: ({ req }): boolean | Where => {
-      if (hasRole(req.user, 'admin')) return true
-      if (hasRole(req.user, 'volunteerManager')) return { kind: { equals: 'photo' } }
+      if (hasRole(req.user, 'admin', 'volunteerManager')) return true
       if (isVolunteer(req.user)) return { owner: { equals: (req.user as { id: number }).id } }
       return false
     },

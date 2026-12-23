@@ -4,20 +4,26 @@ import { notFound, redirect } from 'next/navigation'
 import QRCode from 'qrcode'
 
 import { DeleteAccount, LogoutButton, WithdrawButton } from '@/site/components/account'
+import { MembershipFile } from '@/site/components/MembershipFile'
 import { Icon } from '@/site/components/Icons'
 import { ta } from '@/site/accountDictionary'
 import { payloadClient } from '@/site/data'
 import { formatDate, formatNumber, href, isLang } from '@/site/i18n'
-import type { PageProps } from '@/site/seo'
 import { currentVolunteer } from '@/site/volunteer'
 import { attendanceToken, qrVisible } from '@/lib/attendance'
 import { missingProfileFields } from '@/lib/officialForm'
+import { memberUrl } from '@/lib/memberCard'
+import { getVolunteerRules } from '@/globals/VolunteerSettings'
 
 export const metadata: Metadata = { robots: { index: false } }
 export const dynamic = 'force-dynamic'
 
-export default async function Account({ params }: PageProps) {
+type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? ''
+
+export default async function Account({ params, searchParams }: Props) {
   const { lang } = await params
+  const q = await searchParams
   if (!isLang(lang)) notFound()
   const me = await currentVolunteer()
   if (!me) redirect(`${href(lang, 'account', 'login')}?next=${encodeURIComponent(href(lang, 'account'))}`)
@@ -27,9 +33,34 @@ export default async function Account({ params }: PageProps) {
     collection: 'applications', overrideAccess: true, depth: 1, limit: 100, sort: '-createdAt', locale: lang,
     where: { volunteer: { equals: me.id } },
   })
-  const missing = missingProfileFields(me as never)
+  const rules = await getVolunteerRules(payload)
+  const missing = missingProfileFields(me as never, { requireId: rules.collectNationalId })
+  const status = String(me.memberStatus ?? 'applicant')
+  const submittedOrMore = ['pending', 'member', 'former'].includes(status)
+  const isMember = status === 'member'
   const labels = t.profile as unknown as Record<string, string>
   const certificates = apps.filter((a) => a.certificateCode)
+  const notice = one(q.notice)
+  const ref = one(q.ref)
+  const nextRaw = one(q.next)
+  const back = nextRaw.startsWith(`/${lang}/`) && !nextRaw.startsWith('//') ? nextRaw : ''
+  const attendedAny = apps.some((a) => a.attendedAt)
+  const steps = [
+    { label: t.flow.step1, done: submittedOrMore },
+    { label: t.flow.step2, done: isMember || status === 'former' },
+    { label: t.flow.step3, done: apps.length > 0 },
+    { label: t.flow.step4, done: attendedAny },
+  ]
+  const current = steps.findIndex((s) => !s.done)
+  const profileHref = `${href(lang, 'account', 'profile')}${back ? `?next=${encodeURIComponent(back)}` : ''}`
+  const cta = status === 'applicant' ? { href: profileHref, label: t.flow.fill }
+    : status === 'rejected' ? { href: profileHref, label: t.flow.fix }
+    : isMember ? (back ? { href: back, label: t.flow.back } : { href: href(lang, 'volunteer'), label: t.flow.browse })
+    : null
+  // Member card: a signed link to the member file, opened only by the association team.
+  const memberQr = isMember
+    ? await QRCode.toString(memberUrl(me.id), { type: 'svg', margin: 1, errorCorrectionLevel: 'Q', color: { dark: '#0F3D24', light: '#FFFFFF' } })
+    : null
   const title = (a: (typeof apps)[number]) => (lang === 'fr' ? a.opportunityTitle?.fr : a.opportunityTitle?.ar) || a.reference
 
   const rows = await Promise.all(apps.map(async (a) => {
@@ -47,7 +78,7 @@ export default async function Account({ params }: PageProps) {
           <div>
             <h1>{t.dash.hello(me.firstName || me.fullName || '')}</h1>
             <p className="muted">
-              <span className="chip">{t.dash.member[me.memberStatus ?? 'applicant']}</span>
+              <span className="chip">{t.dash.member[status] ?? status}</span>
             </p>
           </div>
           <LogoutButton lang={lang} />
@@ -62,22 +93,64 @@ export default async function Account({ params }: PageProps) {
             <li className="stat"><span className="stat-value">{formatNumber(lang, certificates.length)}</span><span className="stat-label">{t.dash.certificates}</span></li>
           </ul>
 
-          <div className={`notice ${me.profileComplete ? 'notice-info' : ''}`} style={{ marginBottom: 28 }}>
-            <Icon name={me.profileComplete ? 'check' : 'users'} />
-            <div>
-              <p><strong>{me.profileComplete ? t.dash.completeDone : t.dash.completeTitle}</strong></p>
-              {!me.profileComplete && <p>{t.dash.completeText} {missing.length > 0 && <>{t.dash.missing} {missing.map((m) => labels[m === 'formConsent' ? 'consent' : m === 'guardianConsent' ? 'guardian' : m === 'priorMembershipName' ? 'which' : m] ?? m).join('، ')}</>}</p>}
-              <p style={{ marginTop: 10 }}><Link className="btn btn-primary btn-sm" href={href(lang, 'account', 'profile')}>{t.dash.profile}</Link></p>
-            </div>
-          </div>
+          {notice && (
+            <p className="flow-banner" role="status">
+              <Icon name="check" size={20} />
+              <span>{notice === 'welcome' ? t.flow.welcome : notice === 'saved' ? t.flow.saved : notice === 'submitted' ? t.flow.submitted : notice === 'applied' ? t.flow.applied(ref) : ''}</span>
+            </p>
+          )}
 
-          <h2>{t.dash.myApplications}</h2>
+          {isMember && memberQr ? (
+            <section className="member-card" aria-labelledby="member-card-title">
+              <div className="member-card-qr" role="img" aria-label={t.flow.memberTitle} dangerouslySetInnerHTML={{ __html: memberQr }} />
+              <div className="member-card-info">
+                <span className="member-card-badge"><Icon name="check" size={16} />{t.dash.member.member}</span>
+                <h2 id="member-card-title">{t.flow.memberTitle}</h2>
+                <p className="member-card-name">{me.fullName}</p>
+                {me.membershipDecidedAt && <p className="muted">{t.flow.memberSince} {formatDate(lang, me.membershipDecidedAt)}{me.feePaidYear ? ` · ${me.feePaidYear}` : ''}</p>}
+                <p>{t.flow.memberText}</p>
+              </div>
+            </section>
+          ) : (
+            <section className={`membership-state is-${status}`} aria-labelledby="membership-state-title">
+              <Icon name={status === 'pending' ? 'clock' : status === 'rejected' ? 'close' : 'shield'} size={26} />
+              <div>
+                <h2 id="membership-state-title">{status === 'pending' ? t.flow.pendingTitle : status === 'rejected' ? t.flow.rejectedTitle : t.flow.applicantTitle}</h2>
+                <p>{status === 'pending' ? t.flow.pendingText : status === 'rejected' ? t.flow.rejectedText : t.flow.applicantText}</p>
+                {status === 'rejected' && me.membershipNote && <p className="membership-note">{me.membershipNote}</p>}
+                {status === 'applicant' && missing.length > 0 && (
+                  <p className="muted next-missing">{t.dash.missing} {missing.map((m) => labels[m === 'formConsent' ? 'consent' : m === 'guardianConsent' ? 'guardian' : m === 'priorMembershipName' ? 'which' : m === 'idDocType' ? 'idDocTypeL' : m] ?? m).join(lang === 'ar' ? '، ' : ', ')}</p>
+                )}
+                {cta && <p style={{ marginTop: 12 }}><Link className="btn btn-primary" href={cta.href}>{cta.label}</Link></p>}
+              </div>
+            </section>
+          )}
+
+          <section className="next-steps" aria-labelledby="next-steps-title">
+            <h2 id="next-steps-title">{t.flow.nextTitle}</h2>
+            <ol>
+              {steps.map((s, i) => (
+                <li key={s.label} className={s.done ? 'is-done' : i === current ? 'is-current' : ''} aria-current={i === current ? 'step' : undefined}>
+                  <span className="step-dot" aria-hidden="true">{s.done ? <Icon name="check" size={16} /> : formatNumber(lang, i + 1)}</span>
+                  <span>{s.label}{s.done && <span className="sr-only"> ({t.flow.done})</span>}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="next-actions">
+              {isMember && cta && <Link className="btn btn-primary" href={cta.href}>{cta.label}</Link>}
+              <Link className="btn btn-ghost" href={href(lang, 'account', 'profile')}>{t.dash.profile}</Link>
+            </div>
+          </section>
+
+          <MembershipFile lang={lang} status={{ filePhotos: me.filePhotos, fileIdCopy: me.fileIdCopy, fileForm: me.fileForm, feePaidYear: me.feePaidYear }} compact />
+
+          <h2 id="applications" style={{ marginTop: 40 }}>{t.dash.myApplications}</h2>
           {rows.length === 0 ? (
             <p className="empty">{t.dash.none} <Link href={href(lang, 'volunteer')}>{t.dash.browse}</Link></p>
           ) : (
             <ul className="app-list">
               {rows.map(({ a, opp, qr, canWithdraw }) => (
-                <li key={a.id} className="app-card">
+                <li key={a.id} className={`app-card ${ref && a.reference === ref ? 'is-new' : ''}`}>
                   <div className="app-main">
                     <h3>{opp?.slug ? <Link href={href(lang, 'volunteer', opp.slug)}>{title(a)}</Link> : title(a)}</h3>
                     <ul className="meta">

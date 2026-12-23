@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import type { News, Opportunity, Partner, Project, SiteSetting } from '../../payload-types.ts'
 import { asMedia, whatsappLink } from '../data.ts'
 import { domainLabels, t } from '../dictionary.ts'
-import { formatDate, formatNumber, href, type Lang } from '../i18n.ts'
-import { CountUp } from './client.tsx'
+import { formatDate, formatDateRange, formatNumber, formatTimeRange, href, type Lang } from '../i18n.ts'
+import { CountUp, ShareButton } from './client.tsx'
 import { Icon, PlatformIcon, platforms } from './Icons.tsx'
 import { Img } from './Media.tsx'
 import { socialLinks } from './Shell.tsx'
@@ -72,16 +72,39 @@ export function ProjectCard({ lang, project, priority }: { lang: Lang; project: 
   )
 }
 
-export function OpportunityCard({ lang, item }: { lang: Lang; item: Opportunity }) {
-  const d = t(lang).volunteer
-  const start = item.startsAt ? new Date(item.startsAt) : null
-  const stateLabel = item.state === 'open' ? d.open : item.state === 'closed' ? d.closed : d.finished
+/** Places filled: accepted volunteers out of the number needed, as a bar with the percentage. */
+export function FillBar({ lang, accepted, capacity }: { lang: Lang; accepted: number; capacity: number }) {
+  const v = t(lang).volunteer
+  const cap = Math.max(1, capacity)
+  const pct = Math.min(100, Math.round((accepted / cap) * 100))
+  const left = Math.max(0, cap - accepted)
   return (
-    <article className="card opp-card tone-solidarity">
+    <div className={`fill ${left === 0 ? 'fill-full' : ''}`}>
+      <div className="fill-head">
+        <span>{v.accepted}: <strong>{formatNumber(lang, accepted)}</strong> {v.of} {formatNumber(lang, cap)}</span>
+        <strong className="fill-pct">{formatNumber(lang, pct)}%</strong>
+      </div>
+      <div className="fill-bar" role="progressbar" aria-label={v.fillLabel} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={Math.min(accepted, cap)} aria-valuetext={`${pct}%`}>
+        <span style={{ inlineSize: `${pct}%` }} />
+      </div>
+      <p className="fill-foot">{left === 0 ? v.full : v.remaining(formatNumber(lang, left))}</p>
+    </div>
+  )
+}
+
+export function OpportunityCard({ lang, item, accepted = 0 }: { lang: Lang; item: Opportunity; accepted?: number }) {
+  const d = t(lang)
+  const v = d.volunteer
+  const stateLabel = item.state === 'open' ? v.open : item.state === 'closed' ? v.closed : v.finished
+  const domain = item.domain ?? 'social'
+  const link = href(lang, 'volunteer', item.slug ?? '')
+  return (
+    <article className={`card opp-card tone-${domain}`}>
       <div className="card-media">
-        <Img media={asMedia(item.cover)} fallback="social" />
+        <Img media={asMedia(item.cover)} fallback={domain} />
         <span className={`chip ${item.state === 'open' ? 'chip-open' : 'chip-closed'}`}>{stateLabel}</span>
-        {start && (
+        <ShareButton title={item.title} label={d.cta.share} done={d.cta.copied} path={link} iconOnly />
+        {item.startsAt && (
           <span className="date-badge" aria-hidden="true">
             <strong>{formatDate(lang, item.startsAt, { day: 'numeric' })}</strong>
             <span>{formatDate(lang, item.startsAt, { month: 'short' })}</span>
@@ -89,14 +112,17 @@ export function OpportunityCard({ lang, item }: { lang: Lang; item: Opportunity 
         )}
       </div>
       <div className="card-body">
-        <h3><Link className="card-link" href={href(lang, 'volunteer', item.slug ?? '')}>{item.title}</Link></h3>
-        {item.summary && <p>{item.summary}</p>}
-        <ul className="opp-facts">
-          <li><Icon name="calendar" size={18} /><strong>{formatDate(lang, item.startsAt, { day: 'numeric', month: 'long', year: 'numeric' })}</strong></li>
-          {item.location && <li><Icon name="pin" size={18} /><strong>{item.location}</strong></li>}
-          <li><Icon name="clock" size={18} /><strong>{d.hoursUnit(formatNumber(lang, item.hours))}</strong></li>
-          <li><Icon name="users" size={18} /><strong>{d.placesUnit(formatNumber(lang, item.capacity))}</strong></li>
+        <div className="opp-chips">
+          {item.domain && <span className="chip chip-tone">{domainLabels[item.domain]?.[lang]}</span>}
+          {item.location && <span className="chip chip-plain"><Icon name="pin" size={15} />{item.location}</span>}
+        </div>
+        <h3><Link className="card-link" href={link}>{item.title}</Link></h3>
+        <ul className="opp-rows">
+          <li><Icon name="calendar" size={18} /><span><time dateTime={item.startsAt}>{formatDateRange(lang, item.startsAt, item.endsAt)}</time></span></li>
+          <li><Icon name="clock" size={18} /><span>{formatTimeRange(lang, item.startsAt, item.endsAt)}</span></li>
+          <li><Icon name="check" size={18} /><span>{v.hoursUnit(formatNumber(lang, item.hours))}</span></li>
         </ul>
+        <FillBar lang={lang} accepted={accepted} capacity={item.capacity} />
       </div>
     </article>
   )
@@ -226,7 +252,7 @@ export function PartnerGrid({ lang, partners }: { lang: Lang; partners: Partner[
         const logo = p.logoAllowed ? asMedia(p.logo) : null
         const inner = (
           <>
-            {logo && <Img media={logo} alt={p.name} sizes="240px" />}
+            {logo && <Img media={logo} alt={p.name} sizes="240px" whole />}
             <strong>{p.name}</strong>
           </>
         )
@@ -241,5 +267,68 @@ export function PartnerGrid({ lang, partners }: { lang: Lang; partners: Partner[
         )
       })}
     </ul>
+  )
+}
+
+/** Frame ratio for a cover photo: its own shape, kept between 4:5 and 3:2 so the crop stays mild. */
+function frameRatio(m: { width?: number | null; height?: number | null }) {
+  const r = m.width && m.height ? m.width / m.height : 4 / 3
+  return Math.min(1.5, Math.max(0.8, r)).toFixed(3)
+}
+
+/**
+ * Header of a project, news or volunteer page: the cover photo shown beside the title on a dark band
+ * made from the same photo (blurred). The photo is never squeezed into a fixed wide frame, so tall
+ * phone photos keep the people in view. Without a photo the band keeps the domain colour.
+ */
+export function DetailHero({ title, lead, crumbs, chips, cover, tone = 'solidarity', children }: {
+  title: string; lead?: string | null; crumbs: { href: string; label: string }[]
+  chips?: ReactNode; cover?: ReturnType<typeof asMedia>; tone?: string; children?: ReactNode
+}) {
+  const backdrop = cover?.sizes?.card?.url ?? cover?.url
+  return (
+    <header className={`dh tone-${tone} ${cover ? 'dh-has-cover' : 'dh-no-cover'}`}>
+      <div className="dh-backdrop" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {backdrop ? <img src={backdrop} alt="" /> : <Icon name={tone} size={420} />}
+      </div>
+      <div className="container dh-grid">
+        <div className="dh-text">
+          <nav aria-label="breadcrumb">
+            <ol className="breadcrumb">{crumbs.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}</ol>
+          </nav>
+          {chips && <div className="dh-chips">{chips}</div>}
+          <h1>{title}</h1>
+          {lead && <p className="dh-lead">{lead}</p>}
+          {children}
+        </div>
+        {cover && (
+          <figure className="dh-media" style={{ '--ar': frameRatio(cover) } as CSSProperties}>
+            <Img media={cover} priority sizes="(max-width: 900px) 100vw, 600px" />
+          </figure>
+        )}
+      </div>
+    </header>
+  )
+}
+
+/** Key facts under a detail header (date, place, status...), with an optional action at the end. */
+export function FactsBar({ items, action, label }: { items: { icon: string; label: string; value: ReactNode }[]; action?: ReactNode; label: string }) {
+  if (!items.length && !action) return null
+  return (
+    <div className="container">
+      <section className="facts-bar" aria-label={label}>
+        <dl>
+          {items.map((f) => (
+            <div key={f.label}>
+              <span className="facts-icon" aria-hidden="true"><Icon name={f.icon} size={20} /></span>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {action && <div className="facts-action">{action}</div>}
+      </section>
+    </div>
   )
 }

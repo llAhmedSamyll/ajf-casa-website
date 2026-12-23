@@ -18,7 +18,7 @@ import { SiteSettings } from './globals/SiteSettings.ts'
 import { VolunteerSettings } from './globals/VolunteerSettings.ts'
 import {
   applyEndpoint, attendanceCloseEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, dailyJobEndpoint,
-  deleteAccountEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
+  deleteAccountEndpoint, membershipDecisionEndpoint, requestEditEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
 } from './endpoints/volunteer.ts'
 import { resendAdapter } from './lib/mail.ts'
 import { readEnv } from './lib/env.ts'
@@ -35,8 +35,11 @@ export default buildConfig({
     importMap: { baseDir: dirname },
     meta: { titleSuffix: ' | AJF CASA' },
     components: {
-      beforeDashboard: ['/components/admin/Dashboard#Dashboard'],
-      views: { scan: { Component: '/components/admin/ScanView#ScanView', path: '/scan' } },
+      views: {
+        dashboard: { Component: '/components/admin/Dashboard#Dashboard' },
+        scan: { Component: '/components/admin/ScanView#ScanView', path: '/scan' },
+        membership: { Component: '/components/admin/MembershipView#MembershipView', path: '/membership' },
+      },
       afterNavLinks: ['/components/admin/ScanNavLink#ScanNavLink'],
     },
   },
@@ -48,7 +51,7 @@ export default buildConfig({
   },
   collections: [
     Pages, Projects, Opportunities, News, Partners,
-    { ...Volunteers, endpoints: [deleteAccountEndpoint] },
+    { ...Volunteers, endpoints: [deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint] },
     { ...Applications, endpoints: [applyEndpoint, withdrawEndpoint] },
     Media, VolunteerFiles, PrivateFiles, Users, AuditLogs,
   ],

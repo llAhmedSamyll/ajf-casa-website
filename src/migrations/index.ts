@@ -2,6 +2,11 @@ import * as migration_20261223_102912_initial from './20261223_102912_initial';
 import * as migration_20261223_112003_phase2_content from './20261223_112003_phase2_content';
 import * as migration_20261223_135701_phase3_site from './20261223_135701_phase3_site';
 import * as migration_20261223_152120_phase4_volunteers from './20261223_152120_phase4_volunteers';
+import * as migration_20261223_160113_design_hero_carousel from './20261223_160113_design_hero_carousel';
+import * as migration_20261223_160539_mission_domain_timezone from './20261223_160539_mission_domain_timezone';
+import * as migration_20261223_161353_membership_file_video from './20261223_161353_membership_file_video';
+import * as migration_20261223_162703_form_lock_dropdowns from './20261223_162703_form_lock_dropdowns';
+import * as migration_20261223_163121_membership_review from './20261223_163121_membership_review';
 
 export const migrations = [
   {
@@ -22,6 +27,31 @@ export const migrations = [
   {
     up: migration_20261223_152120_phase4_volunteers.up,
     down: migration_20261223_152120_phase4_volunteers.down,
-    name: '20261223_152120_phase4_volunteers'
+    name: '20261223_152120_phase4_volunteers',
+  },
+  {
+    up: migration_20261223_160113_design_hero_carousel.up,
+    down: migration_20261223_160113_design_hero_carousel.down,
+    name: '20261223_160113_design_hero_carousel',
+  },
+  {
+    up: migration_20261223_160539_mission_domain_timezone.up,
+    down: migration_20261223_160539_mission_domain_timezone.down,
+    name: '20261223_160539_mission_domain_timezone',
+  },
+  {
+    up: migration_20261223_161353_membership_file_video.up,
+    down: migration_20261223_161353_membership_file_video.down,
+    name: '20261223_161353_membership_file_video',
+  },
+  {
+    up: migration_20261223_162703_form_lock_dropdowns.up,
+    down: migration_20261223_162703_form_lock_dropdowns.down,
+    name: '20261223_162703_form_lock_dropdowns',
+  },
+  {
+    up: migration_20261223_163121_membership_review.up,
+    down: migration_20261223_163121_membership_review.down,
+    name: '20261223_163121_membership_review'
   },
 ];

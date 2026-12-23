@@ -8,6 +8,9 @@ const labels: Record<string, [string, string, string]> = {
   waitlisted: ['انتظار', 'Attente', 'is-warn'],
   rejected: ['غير مقبول', 'Non retenue', 'is-off'],
   withdrawn: ['ملغى', 'Retirée', 'is-off'],
+  locked: ['مقفلة', 'Verrouillé', 'is-off'],
+  requested: ['طلب تعديل', 'Demande de modif.', 'is-new'],
+  approved: ['تعديل مسموح', 'Modif. autorisée', 'is-warn'],
 }
 
 /** Application status as a coloured badge in the review list. */

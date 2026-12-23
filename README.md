@@ -4,8 +4,9 @@ Bilingual Arabic/French website for جمعية شباب المستقبل (AJF CA
 Next.js 16 + Payload CMS 3 + PostgreSQL + S3-compatible storage.
 
 Built in phases: 1 foundation, 2 bilingual CMS, 3 public site + admin dashboard (`docs/PHASE-3.md`),
-4 volunteer platform: accounts, official-form profile, applications, QR attendance, certificates (`docs/PHASE-4.md`).
-Public site: `/ar` (default, RTL) and `/fr` (LTR). Volunteer area: `/ar/account`. Admin: `/admin`, attendance scanner `/admin/scan`.
+4 volunteer platform: accounts, official-form profile, applications, QR attendance, certificates (`docs/PHASE-4.md`),
+then design + membership approval + member card update (`docs/UPDATE-DESIGN-MEMBERSHIP.md`).
+Public site: `/ar` (default, RTL) and `/fr` (LTR). Volunteer area: `/ar/account`. Admin: `/admin`, membership queue `/admin/membership`, QR scanner `/admin/scan`.
 
 ## Project documents
 `docs/BRIEF.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/SECURITY.md`, `CLAUDE.md`.

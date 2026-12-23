@@ -209,6 +209,8 @@ export interface Page {
   createdAt: string;
 }
 /**
+ * لاختيار الجزء الذي يبقى ظاهرًا عند قصّ الصورة في البطاقات والواجهة: افتح الصورة ← زر «تعديل الصورة» (القلم) ← اسحب نقطة التركيز إلى الوجوه أو موضوع الصورة ← تطبيق ← حفظ.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -298,14 +300,18 @@ export interface Opportunity {
     [k: string]: unknown;
   } | null;
   location?: string | null;
+  domain?: ('solidarity' | 'health' | 'education' | 'environment' | 'social') | null;
   startsAt: string;
+  startsAt_tz: 'Africa/Casablanca';
   endsAt: string;
+  endsAt_tz: 'Africa/Casablanca';
   /**
    * تُمنح كاملة لكل من سُجل حضوره بمسح QR. / Accordées en entier à chaque présence scannée.
    */
   hours: number;
   capacity: number;
   applyUntil?: string | null;
+  applyUntil_tz?: 'Africa/Casablanca' | null;
   /**
    * تلقائيًا عند احتساب الساعات في نهاية اليوم.
    */
@@ -368,7 +374,7 @@ export interface Partner {
   createdAt: string;
 }
 /**
- * بيانات شخصية: الاطلاع للمدير ومسؤول التطوع فقط. / Données personnelles : administrateurs et responsables bénévoles uniquement.
+ * بيانات شخصية: الاطلاع للمدير ومسؤول التطوع فقط. «اسم المستخدم» هو رقم الهاتف بصيغة دولية (2126…) ويُستعمل للدخول.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "volunteers".
@@ -377,13 +383,15 @@ export interface Volunteer {
   id: number;
   fullName?: string | null;
   photo?: (number | null) | VolunteerFile;
+  photo2?: (number | null) | VolunteerFile;
   familyName?: string | null;
   firstName?: string | null;
-  educationLevel?: string | null;
+  educationLevel?:
+    ('none' | 'primary' | 'middle' | 'secondary' | 'bac' | 'vocational' | 'bachelor' | 'master' | 'doctorate') | null;
   specialization?: string | null;
   profession?: string | null;
   /**
-   * مشفّر في قاعدة البيانات. يظهر كاملًا للمدير فقط.
+   * مشفّر في قاعدة البيانات. يظهر كاملًا للمدير ومسؤول التطوع فقط، وكل اطلاع يُسجَّل.
    */
   nationalId?: string | null;
   address?: string | null;
@@ -424,7 +432,9 @@ export interface Volunteer {
         | 'environment'
       )[]
     | null;
+  idDocType?: ('cin' | 'passport') | null;
   idCopy?: (number | null) | VolunteerFile;
+  idCopyBack?: (number | null) | VolunteerFile;
   formConsent?: boolean | null;
   formConsentAt?: string | null;
   formConsentVersion?: string | null;
@@ -433,8 +443,24 @@ export interface Volunteer {
   guardianConsent?: boolean | null;
   privacyConsent?: boolean | null;
   privacyConsentAt?: string | null;
+  editStatus?: ('locked' | 'requested' | 'approved') | null;
+  editRequestNote?: string | null;
+  editRequestedAt?: string | null;
+  editApprovedAt?: string | null;
+  editApprovedBy?: string | null;
+  submitForm?: boolean | null;
   accountStatus?: ('active' | 'suspended') | null;
-  memberStatus?: ('applicant' | 'member' | 'former') | null;
+  /**
+   * المتطوع لا يستطيع التقديم على الفرص إلا بعد «عضو منخرط». الموافقة من صفحة «طلبات الانخراط» بعد أداء 100 درهم بالمقر.
+   */
+  memberStatus?: ('applicant' | 'pending' | 'member' | 'rejected' | 'former') | null;
+  membershipNote?: string | null;
+  membershipSubmittedAt?: string | null;
+  membershipDecidedAt?: string | null;
+  membershipDecidedBy?: string | null;
+  filePhotos?: boolean | null;
+  fileIdCopy?: boolean | null;
+  fileForm?: boolean | null;
   feePaidYear?: number | null;
   profileComplete?: boolean | null;
   totalHours?: number | null;
@@ -755,11 +781,15 @@ export interface OpportunitiesSelect<T extends boolean = true> {
   summary?: T;
   body?: T;
   location?: T;
+  domain?: T;
   startsAt?: T;
+  startsAt_tz?: T;
   endsAt?: T;
+  endsAt_tz?: T;
   hours?: T;
   capacity?: T;
   applyUntil?: T;
+  applyUntil_tz?: T;
   archivedAt?: T;
   skills?:
     | T
@@ -809,6 +839,7 @@ export interface PartnersSelect<T extends boolean = true> {
 export interface VolunteersSelect<T extends boolean = true> {
   fullName?: T;
   photo?: T;
+  photo2?: T;
   familyName?: T;
   firstName?: T;
   educationLevel?: T;
@@ -824,7 +855,9 @@ export interface VolunteersSelect<T extends boolean = true> {
   skills?: T;
   otherSkills?: T;
   committees?: T;
+  idDocType?: T;
   idCopy?: T;
+  idCopyBack?: T;
   formConsent?: T;
   formConsentAt?: T;
   formConsentVersion?: T;
@@ -833,8 +866,21 @@ export interface VolunteersSelect<T extends boolean = true> {
   guardianConsent?: T;
   privacyConsent?: T;
   privacyConsentAt?: T;
+  editStatus?: T;
+  editRequestNote?: T;
+  editRequestedAt?: T;
+  editApprovedAt?: T;
+  editApprovedBy?: T;
+  submitForm?: T;
   accountStatus?: T;
   memberStatus?: T;
+  membershipNote?: T;
+  membershipSubmittedAt?: T;
+  membershipDecidedAt?: T;
+  membershipDecidedBy?: T;
+  filePhotos?: T;
+  fileIdCopy?: T;
+  fileForm?: T;
   feePaidYear?: T;
   profileComplete?: T;
   totalHours?: T;
@@ -1054,8 +1100,37 @@ export interface SiteSetting {
   siteName?: string | null;
   slogan?: string | null;
   intro?: string | null;
+  /**
+   * تظهر عند مشاركة رابط الموقع. تُستعمل أيضًا في الواجهة إن لم تُضف صور أدناه.
+   */
   heroImage?: (number | null) | Media;
+  /**
+   * من 3 إلى 6 صور أفقية من أنشطة الجمعية. إذا تُركت فارغة، تُعرض تلقائيًا أغلفة أحدث المشاريع. لاختيار ما يبقى ظاهرًا من كل صورة: نقطة التركيز في مكتبة الصور.
+   */
+  heroSlides?:
+    | {
+        image?: (number | null) | Media;
+        caption?: string | null;
+        project?: (number | null) | Project;
+        id?: string | null;
+      }[]
+    | null;
   footerText?: string | null;
+  /**
+   * مثلًا فيديو القافلة 10. ضع رابط يوتيوب، أو رابط ملف MP4 مرفوع في مخزن الصور العمومي. لا يُحمَّل الفيديو إلا عند الضغط على زر التشغيل.
+   */
+  video?: {
+    show?: boolean | null;
+    title?: string | null;
+    text?: string | null;
+    /**
+     * https://www.youtube.com/watch?v=…  ·  https://youtu.be/…  ·  https://…/video.mp4
+     */
+    url?: string | null;
+    poster?: (number | null) | Media;
+    duration?: string | null;
+    project?: (number | null) | Project;
+  };
   contactEmail?: string | null;
   /**
    * يُستعمل أيضًا لزر واتساب. / Sert aussi pour le bouton WhatsApp.
@@ -1173,7 +1248,26 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   slogan?: T;
   intro?: T;
   heroImage?: T;
+  heroSlides?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        project?: T;
+        id?: T;
+      };
   footerText?: T;
+  video?:
+    | T
+    | {
+        show?: T;
+        title?: T;
+        text?: T;
+        url?: T;
+        poster?: T;
+        duration?: T;
+        project?: T;
+      };
   contactEmail?: T;
   contactPhone?: T;
   headquarters?: T;

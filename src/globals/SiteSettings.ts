@@ -28,8 +28,46 @@ export const SiteSettings: GlobalConfig = {
             { name: 'siteName', type: 'text', localized: true, label: { ar: 'اسم الجمعية', fr: 'Nom de l’association' } },
             { name: 'slogan', type: 'text', localized: true, label: { ar: 'العبارة الشعارية', fr: 'Slogan' } },
             { name: 'intro', type: 'textarea', localized: true, label: { ar: 'تقديم قصير', fr: 'Présentation courte' } },
-            { name: 'heroImage', type: 'upload', relationTo: 'media', label: { ar: 'صورة الواجهة', fr: 'Image d’accueil' } },
+            { name: 'heroImage', type: 'upload', relationTo: 'media', label: { ar: 'صورة المشاركة (روابط واتساب وفيسبوك)', fr: 'Image de partage (liens WhatsApp, Facebook)' }, admin: { description: { ar: 'تظهر عند مشاركة رابط الموقع. تُستعمل أيضًا في الواجهة إن لم تُضف صور أدناه.', fr: 'Affichée quand le lien du site est partagé. Sert aussi au bandeau si aucune image n’est ajoutée ci-dessous.' } } },
+            {
+              name: 'heroSlides', type: 'array', maxRows: 8,
+              label: { ar: 'صور واجهة الصفحة الرئيسية (تتناوب تلقائيًا)', fr: 'Images du bandeau d’accueil (défilent automatiquement)' },
+              labels: { singular: { ar: 'صورة', fr: 'Image' }, plural: { ar: 'صور', fr: 'Images' } },
+              admin: {
+                description: {
+                  ar: 'من 3 إلى 6 صور أفقية من أنشطة الجمعية. إذا تُركت فارغة، تُعرض تلقائيًا أغلفة أحدث المشاريع. لاختيار ما يبقى ظاهرًا من كل صورة: نقطة التركيز في مكتبة الصور.',
+                  fr: '3 à 6 photos horizontales des actions. Si la liste est vide, les couvertures des derniers projets sont utilisées. Pour la partie visible de chaque photo : point focal dans la médiathèque.',
+                },
+              },
+              fields: [
+                { name: 'image', type: 'upload', relationTo: 'media', label: { ar: 'الصورة', fr: 'Image' } },
+                { name: 'caption', type: 'text', localized: true, label: { ar: 'تعليق قصير (اختياري)', fr: 'Légende courte (facultatif)' } },
+                { name: 'project', type: 'relationship', relationTo: 'projects', label: { ar: 'رابط إلى مشروع (اختياري)', fr: 'Lien vers un projet (facultatif)' } },
+              ],
+            },
             { name: 'footerText', type: 'textarea', localized: true, label: { ar: 'نص أسفل الصفحة', fr: 'Texte du pied de page' } },
+            {
+              name: 'video', type: 'group', label: { ar: 'فيديو الصفحة الرئيسية', fr: 'Vidéo de la page d’accueil' },
+              admin: {
+                description: {
+                  ar: 'مثلًا فيديو القافلة 10. ضع رابط يوتيوب، أو رابط ملف MP4 مرفوع في مخزن الصور العمومي. لا يُحمَّل الفيديو إلا عند الضغط على زر التشغيل.',
+                  fr: 'Par exemple la vidéo de la caravane 10. Lien YouTube, ou lien d’un fichier MP4 déposé dans le stockage public. La vidéo ne se charge qu’au clic sur lecture.',
+                },
+              },
+              fields: [
+                { name: 'show', type: 'checkbox', label: { ar: 'إظهار القسم', fr: 'Afficher la section' } },
+                { name: 'title', type: 'text', localized: true, label: { ar: 'العنوان', fr: 'Titre' } },
+                { name: 'text', type: 'textarea', localized: true, label: { ar: 'نص قصير', fr: 'Texte court' } },
+                {
+                  name: 'url', type: 'text', label: { ar: 'رابط الفيديو', fr: 'Lien de la vidéo' },
+                  admin: { description: 'https://www.youtube.com/watch?v=…  ·  https://youtu.be/…  ·  https://…/video.mp4' },
+                  validate: (v: unknown) => !v || /^https:\/\/\S+$/.test(String(v)) || 'https://…',
+                },
+                { name: 'poster', type: 'upload', relationTo: 'media', label: { ar: 'صورة الغلاف (قبل التشغيل)', fr: 'Image de couverture (avant lecture)' } },
+                { name: 'duration', type: 'text', label: { ar: 'المدة (اختياري، مثل 2:45)', fr: 'Durée (facultatif, ex. 2:45)' } },
+                { name: 'project', type: 'relationship', relationTo: 'projects', label: { ar: 'المشروع المرتبط (اختياري)', fr: 'Projet lié (facultatif)' } },
+              ],
+            },
           ],
         },
         {

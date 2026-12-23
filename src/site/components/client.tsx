@@ -6,14 +6,26 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LANG_COOKIE, switchPath, type Lang } from '../i18n.ts'
 import { Icon } from './Icons.tsx'
 
-/** Adds data-scrolled to <html> so the sticky header can shrink and blur. */
+/**
+ * Adds data-scrolled to <html> so the sticky header shows its shadow. Two thresholds (on past 24px,
+ * off below 4px) so tiny scroll movements near the top never toggle it back and forth, and at most
+ * one update per frame. The header's height never depends on it (see site.css).
+ */
 export function ScrollState() {
   useEffect(() => {
     const root = document.documentElement
-    const onScroll = () => root.toggleAttribute('data-scrolled', window.scrollY > 12)
-    onScroll()
+    let on = false
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const y = window.scrollY
+      const next = on ? y > 4 : y > 24
+      if (next !== on) { on = next; root.toggleAttribute('data-scrolled', on) }
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => { window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame) }
   }, [])
   return null
 }
@@ -140,14 +152,16 @@ export function CopyButton({ text, label, done, className = 'btn btn-ghost btn-s
   )
 }
 
-export function ShareButton({ title, label, done }: { title: string; label: string; done: string }) {
+export function ShareButton({ title, label, done, path, iconOnly }: { title: string; label: string; done: string; path?: string; iconOnly?: boolean }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-sm"
+      className={iconOnly ? 'icon-share' : 'btn btn-ghost btn-sm'}
+      aria-label={iconOnly ? (copied ? done : label) : undefined}
+      title={iconOnly ? label : undefined}
       onClick={async () => {
-        const url = window.location.href
+        const url = path ? new URL(path, window.location.origin).href : window.location.href
         if (navigator.share) {
           try { await navigator.share({ title, url }) } catch {}
           return
@@ -156,7 +170,7 @@ export function ShareButton({ title, label, done }: { title: string; label: stri
       }}
     >
       <Icon name={copied ? 'check' : 'share'} size={18} />
-      <span aria-live="polite">{copied ? done : label}</span>
+      {iconOnly ? <span className="sr-only" aria-live="polite">{copied ? done : ''}</span> : <span aria-live="polite">{copied ? done : label}</span>}
     </button>
   )
 }

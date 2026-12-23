@@ -51,7 +51,7 @@ specialisation, profession, national ID, address, e-mail, marital status (single
 prior association membership (yes/no + when + which), languages (Arabic, French, English, Amazigh, Spanish),
 13 skills + other, 10 committees, CIN copy, the form's declaration. **Extra admin fields, not on the form:**
 phone and birth date (under-18 → guardian consent required). Association tab: member status,
-fee year paid (50 MAD), notes, total hours.
+fee year paid (100 MAD since the December update), notes, total hours.
 
 **Applications** — one per volunteer per activity (enforced in the database). States: new → under review →
 accepted / waiting list / rejected; the volunteer can withdraw until attendance is recorded.

@@ -55,23 +55,72 @@ export const committeeOptions: Option[] = [
   { value: 'environment', label: { ar: 'اللجنة البيئية', fr: 'Commission environnement' } },
 ]
 
-export const ANNUAL_FEE_MAD = 50
+export const educationLevelOptions: Option[] = [
+  { value: 'none', label: { ar: 'بدون مستوى دراسي', fr: 'Sans niveau scolaire' } },
+  { value: 'primary', label: { ar: 'ابتدائي', fr: 'Primaire' } },
+  { value: 'middle', label: { ar: 'إعدادي', fr: 'Collège' } },
+  { value: 'secondary', label: { ar: 'ثانوي', fr: 'Lycée' } },
+  { value: 'bac', label: { ar: 'باكالوريا', fr: 'Baccalauréat' } },
+  { value: 'vocational', label: { ar: 'تكوين مهني / تقني', fr: 'Formation professionnelle / technicien' } },
+  { value: 'bachelor', label: { ar: 'إجازة (باك+3)', fr: 'Licence (Bac+3)' } },
+  { value: 'master', label: { ar: 'ماستر (باك+5)', fr: 'Master (Bac+5)' } },
+  { value: 'doctorate', label: { ar: 'دكتوراه', fr: 'Doctorat' } },
+]
+
+/**
+ * Official-form fields a volunteer can no longer change once the form is complete, unless the team
+ * approves one edit (editStatus = approved). Internal fields (status, hours, notes) are not here.
+ */
+export const LOCKED_PROFILE_FIELDS = ['familyName', 'firstName', 'educationLevel', 'specialization', 'profession', 'nationalId', 'address', 'email', 'username',
+  'maritalStatus', 'priorMembership', 'priorMembershipWhen', 'priorMembershipName', 'languages', 'skills', 'otherSkills', 'committees',
+  'photo', 'photo2', 'idDocType', 'idCopy', 'idCopyBack', 'birthDate', 'formConsent', 'guardianConsent'] as const
+
+export const ANNUAL_FEE_MAD = 100
+
+/** The paper membership file handed to the association (client decision, December 2026). */
+export const MEMBERSHIP_FILE = [
+  { key: 'filePhotos', ar: 'صورتان شمسيتان حديثتان', fr: 'Deux photos d’identité récentes' },
+  { key: 'fileIdCopy', ar: 'نسخة من البطاقة الوطنية للتعريف', fr: 'Copie de la carte nationale d’identité (CIN)' },
+  { key: 'fileForm', ar: 'استمارة الانخراط الرسمية معبأة وموقعة', fr: 'Formulaire officiel d’adhésion rempli et signé' },
+  { key: 'feePaidYear', ar: `واجب الانخراط السنوي: ${ANNUAL_FEE_MAD} درهم`, fr: `Cotisation annuelle : ${ANNUAL_FEE_MAD} MAD` },
+] as const
 export const CONSENT_TEXT: L = {
   ar: 'أوافق على القانون الأساسي والداخلي للجمعية وأحترم قرارات المكتب المسير وألتزم بها',
   fr: 'J’approuve les statuts et le règlement intérieur de l’association, et je respecte et m’engage à suivre les décisions du bureau dirigeant',
 }
 export const CONSENT_VERSION = '2025-2026'
 
-/** Official-form fields a volunteer must fill before applying (the national ID only when collection is enabled). */
-export const REQUIRED_PROFILE_FIELDS = ['familyName', 'firstName', 'educationLevel', 'profession', 'address', 'maritalStatus', 'priorMembership', 'languages', 'committees', 'birthDate'] as const
+/** Official-form fields a volunteer must fill before submitting the membership form. */
+export const REQUIRED_PROFILE_FIELDS = ['photo', 'familyName', 'firstName', 'educationLevel', 'profession', 'address', 'maritalStatus', 'priorMembership', 'languages', 'committees', 'birthDate'] as const
+
+/** Identity proof: national ID card (both sides) or passport (photo page). */
+export const idDocTypeOptions: Option[] = [
+  { value: 'cin', label: { ar: 'البطاقة الوطنية للتعريف', fr: 'Carte nationale d’identité (CIN)' } },
+  { value: 'passport', label: { ar: 'جواز السفر', fr: 'Passeport' } },
+]
+
+/** Membership states. Only "member" may apply to missions. */
+export const MEMBER_STATUSES = ['applicant', 'pending', 'member', 'rejected', 'former'] as const
+export type MemberStatus = (typeof MEMBER_STATUSES)[number]
+/** States in which the volunteer can no longer change the form without an approved edit. */
+export const FORM_LOCKED_STATUSES: string[] = ['pending', 'member', 'former']
 
 type ProfileLike = Record<string, unknown> & { formConsent?: boolean | null; isMinor?: boolean | null; guardianConsent?: boolean | null }
-export function missingProfileFields(v: ProfileLike) {
-  const missing: string[] = REQUIRED_PROFILE_FIELDS.filter((f) => {
-    const x = v[f]
-    return x === undefined || x === null || x === '' || (Array.isArray(x) && x.length === 0)
-  })
+const empty = (x: unknown) => x === undefined || x === null || x === '' || (Array.isArray(x) && x.length === 0)
+/**
+ * What is still missing before the form can be submitted. Identity proof (document type, copy,
+ * CIN back side, CIN number) is required only when identity collection is switched on in
+ * Volunteer settings (after the CNDP declaration, law 09-08).
+ */
+export function missingProfileFields(v: ProfileLike, { requireId = false }: { requireId?: boolean } = {}) {
+  const missing: string[] = REQUIRED_PROFILE_FIELDS.filter((f) => empty(v[f]))
   if (v.priorMembership === 'yes' && !v.priorMembershipName) missing.push('priorMembershipName')
+  if (requireId) {
+    if (empty(v.idDocType)) missing.push('idDocType')
+    if (empty(v.idCopy)) missing.push('idCopy')
+    if (v.idDocType === 'cin' && empty(v.idCopyBack)) missing.push('idCopyBack')
+    if (empty(v.nationalId)) missing.push('nationalId')
+  }
   if (!v.formConsent) missing.push('formConsent')
   if (v.isMinor && !v.guardianConsent) missing.push('guardianConsent')
   return missing

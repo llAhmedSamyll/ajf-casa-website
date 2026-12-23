@@ -1,19 +1,23 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
+import { MembershipFile } from '@/site/components/MembershipFile'
 import { ProfileForm } from '@/site/components/account'
 import { ta } from '@/site/accountDictionary'
 import { payloadClient } from '@/site/data'
 import { href, isLang } from '@/site/i18n'
-import type { PageProps } from '@/site/seo'
+import { Icon } from '@/site/components/Icons'
 import { currentVolunteer } from '@/site/volunteer'
 import { getVolunteerRules } from '@/globals/VolunteerSettings'
 
 export const metadata: Metadata = { robots: { index: false } }
 export const dynamic = 'force-dynamic'
 
-export default async function Profile({ params }: PageProps) {
+type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }
+
+export default async function Profile({ params, searchParams }: Props) {
   const { lang } = await params
+  const notice = (await searchParams).notice
   if (!isLang(lang)) notFound()
   const me = await currentVolunteer()
   if (!me) redirect(`${href(lang, 'account', 'login')}?next=${encodeURIComponent(href(lang, 'account', 'profile'))}`)
@@ -30,7 +34,11 @@ export default async function Profile({ params }: PageProps) {
       </section>
       <section className="section-tight">
         <div className="container" style={{ maxWidth: 860 }}>
+          {notice === 'welcome' && <p className="flow-banner" role="status"><Icon name="check" size={20} /><span>{ta(lang).flow.welcome}</span></p>}
           <ProfileForm lang={lang} initial={me as never} collectNationalId={rules.collectNationalId} />
+          <div style={{ marginTop: 32 }}>
+            <MembershipFile lang={lang} status={{ filePhotos: me.filePhotos, fileIdCopy: me.fileIdCopy, fileForm: me.fileForm, feePaidYear: me.feePaidYear }} />
+          </div>
         </div>
       </section>
     </>

@@ -4,11 +4,12 @@ import { notFound } from 'next/navigation'
 
 import { Counters, Faq, MoreLink, NewsCard, OpportunityCard, PartnerGrid, ProjectCard, SectionHead, SocialHub, Timeline } from '@/site/components/Blocks'
 import { Icon } from '@/site/components/Icons'
-import { Img } from '@/site/components/Media'
+import { HeroCarousel, type Slide } from '@/site/components/HeroCarousel'
+import { VideoFeature } from '@/site/components/VideoFeature'
 import { socialLinks } from '@/site/components/Shell'
-import { asMedia, getNews, getOpportunities, getPartners, getProjects, getSettings } from '@/site/data'
+import { asMedia, getAcceptedCounts, getNews, getOpportunities, getPartners, getProjects, getSettings } from '@/site/data'
 import { t } from '@/site/dictionary'
-import { formatNumber, href, isLang } from '@/site/i18n'
+import { dirOf, formatNumber, href, isLang } from '@/site/i18n'
 import { pageMeta, type PageProps } from '@/site/seo'
 
 export const revalidate = 120
@@ -28,12 +29,30 @@ export default async function Home({ params }: PageProps) {
   const d = t(lang)
   const [s, projects, opps, news, partners] = await Promise.all([
     getSettings(lang),
-    getProjects(lang, { limit: 3 }),
+    getProjects(lang, { limit: 6 }),
     getOpportunities(lang, { limit: 3, where: { state: { equals: 'open' } } }),
     getNews(lang, { limit: 3 }),
     getPartners(lang),
   ])
-  const hero = asMedia(s.heroImage)
+  const latest = projects.docs.slice(0, 3)
+  const counts = await getAcceptedCounts(opps.docs.map((o) => o.id))
+  const video = s.video?.show && s.video.url ? s.video : null
+  const videoProject = video?.project && typeof video.project === 'object' ? video.project : null
+  // Carousel: the photos chosen in Site settings; otherwise the share image and the latest project covers.
+  const chosen: Slide[] = (s.heroSlides ?? []).flatMap((row, i) => {
+    const media = asMedia(row.image)
+    if (!media?.url) return []
+    const project = row.project && typeof row.project === 'object' ? row.project : null
+    return [{ id: row.id ?? `s${i}`, media, caption: row.caption ?? project?.title ?? null, href: project?.slug ? href(lang, 'projects', project.slug) : null }]
+  })
+  const fallback: Slide[] = [
+    ...(asMedia(s.heroImage)?.url ? [{ id: 'hero', media: asMedia(s.heroImage)!, caption: null, href: null }] : []),
+    ...projects.docs.flatMap((p) => {
+      const media = asMedia(p.cover)
+      return media?.url ? [{ id: `p${p.id}`, media, caption: p.title, href: href(lang, 'projects', p.slug ?? '') }] : []
+    }),
+  ]
+  const slides = (chosen.length ? chosen : fallback).slice(0, 8)
   const stat = s.counters?.find((c) => c.label)
   const name = s.siteName || (lang === 'ar' ? 'جمعية شباب المستقبل' : 'Association Jeunesse de Futur')
 
@@ -55,37 +74,36 @@ export default async function Home({ params }: PageProps) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
 
-      <section className="hero">
-        <div className="hero-bg" aria-hidden="true" />
-        <div className="container hero-grid">
+      <section className={`hero ${slides.length ? 'hero-photo' : 'hero-plain'}`} aria-labelledby="hero-title">
+        {slides.length > 0 ? (
+          <HeroCarousel
+            dir={dirOf(lang)}
+            slides={slides.map((x) => ({ ...x, media: { url: x.media.url, alt: x.media.alt, width: x.media.width, height: x.media.height, focalX: x.media.focalX, focalY: x.media.focalY, sizes: x.media.sizes } }))}
+            labels={{ ...d.carousel, goTo: d.carousel.goTo('{n}'), of: d.carousel.of('{a}', '{b}') }}
+          />
+        ) : (
+          <div className="hero-plain-art" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/mark.webp" alt="" width={480} height={352} />
+          </div>
+        )}
+        <div className="container hero-content">
           <div className="hero-copy">
-            <h1>{name}</h1>
+            <h1 id="hero-title">{name}</h1>
             {s.slogan && <p className="hero-slogan">{s.slogan}</p>}
             {s.intro && <p className="hero-intro">{s.intro}</p>}
             <div className="hero-actions">
               <Link href={href(lang, 'volunteer')} className="btn btn-primary btn-lg">{d.cta.volunteer}</Link>
               <Link href={href(lang, 'donate')} className="btn btn-accent btn-lg"><Icon name="heart" size={20} />{d.cta.donate}</Link>
-              <Link href={href(lang, 'projects')} className="btn btn-outline btn-lg">{d.cta.projects}</Link>
+              <Link href={href(lang, 'projects')} className="btn btn-glass btn-lg">{d.cta.projects}</Link>
             </div>
           </div>
-          <div className="hero-media">
-            <span className="hero-shape hero-shape-1" aria-hidden="true" />
-            <span className="hero-shape hero-shape-2" aria-hidden="true" />
-            <div className="hero-arch">
-              {hero ? (
-                <Img media={hero} priority sizes="(max-width: 900px) 90vw, 520px" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="hero-mark" src="/brand/mark.webp" alt="" width={480} height={352} fetchPriority="high" />
-              )}
+          {stat && (
+            <div className="hero-stat">
+              <strong>{formatNumber(lang, stat.value)}</strong>
+              <span>{stat.label}</span>
             </div>
-            {stat && (
-              <div className="hero-stat">
-                <strong>{formatNumber(lang, stat.value)}</strong>
-                <span>{stat.label}</span>
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </section>
 
@@ -127,7 +145,7 @@ export default async function Home({ params }: PageProps) {
           <div className="container">
             <SectionHead id="opps-title" eyebrow={d.nav.volunteer} title={d.home.opportunities} lead={d.home.opportunitiesLead} action={<MoreLink to={href(lang, 'volunteer')} label={d.cta.all} />} />
             <div className="grid grid-3">
-              {opps.docs.map((o) => <div key={o.id} data-reveal><OpportunityCard lang={lang} item={o} /></div>)}
+              {opps.docs.map((o) => <div key={o.id} data-reveal><OpportunityCard lang={lang} item={o} accepted={counts[o.id]} /></div>)}
             </div>
           </div>
         </section>
@@ -142,12 +160,28 @@ export default async function Home({ params }: PageProps) {
         </section>
       )}
 
-      {projects.docs.length > 0 && (
+      {video && (
+        <section className="section video-section" aria-labelledby="video-title">
+          <div className="container video-grid">
+            <div className="video-copy" data-reveal>
+              <span className="eyebrow">{d.video.eyebrow}</span>
+              <h2 id="video-title">{video.title || videoProject?.title || ''}</h2>
+              {video.text && <p>{video.text}</p>}
+              {videoProject?.slug && <MoreLink to={href(lang, 'projects', videoProject.slug)} label={d.video.project} />}
+            </div>
+            <div data-reveal>
+              <VideoFeature url={video.url!} poster={asMedia(video.poster) ?? asMedia(videoProject?.cover)} title={video.title || videoProject?.title || ''} duration={video.duration} playLabel={d.video.play} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {latest.length > 0 && (
         <section className="section section-alt" aria-labelledby="projects-title">
           <div className="container">
             <SectionHead id="projects-title" eyebrow={d.nav.projects} title={d.home.projects} action={<MoreLink to={href(lang, 'projects')} label={d.cta.all} />} />
             <div className="grid grid-3">
-              {projects.docs.map((p) => <div key={p.id} data-reveal><ProjectCard lang={lang} project={p} /></div>)}
+              {latest.map((p) => <div key={p.id} data-reveal><ProjectCard lang={lang} project={p} /></div>)}
             </div>
           </div>
         </section>

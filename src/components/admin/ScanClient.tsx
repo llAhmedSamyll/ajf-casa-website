@@ -7,21 +7,23 @@ type Result = { tone: 'ok' | 'warn' | 'err'; text: string }
 
 const copy = {
   ar: {
-    title: 'مسح الحضور', intro: 'امسح رمز المتطوع: المسح = تأكيد الحضور. تُحتسب الساعات كاملة في نهاية اليوم.',
+    title: 'مسح الحضور', intro: 'امسح رمز حضور النشاط (من «طلباتي» لدى المتطوع): المسح = تأكيد الحضور، وتُحتسب الساعات في نهاية اليوم. بطاقة العضو (QR الأخضر الكبير) تفتح ملف الانخراط.',
     none: 'لا يوجد نشاط جارٍ الآن. يظهر الماسح قبل بداية النشاط بثلاث ساعات ويختفي بعد إغلاقه.',
     event: 'النشاط', start: 'تشغيل الكاميرا', stop: 'إيقاف الكاميرا', manual: 'أو أدخل مرجع الطلب (AJF-…)', check: 'تأكيد',
     present: 'حاضر', of: 'من', accepted: 'مقبول', close: 'إغلاق النشاط واحتساب الساعات الآن',
     confirmClose: 'سيتم احتساب الساعات للحاضرين وإصدار الشهادات وأرشفة النشاط. متابعة؟', closed: (n: number, h: number) => `تم احتساب ${h} ساعة لـ ${n} متطوع وأُرشف النشاط.`,
     ok: (n: string) => `✓ ${n}: تم تسجيل الحضور`, already: (n: string) => `${n}: الحضور مسجل مسبقًا`, noCamera: 'تعذّر فتح الكاميرا. اسمح للمتصفح باستعمالها أو أدخل المرجع يدويًا.',
+    memberCard: 'بطاقة عضو: فتح ملف الانخراط…',
     reasons: { invalid: 'رمز غير صالح', notFound: 'طلب غير موجود', notAccepted: 'الطلب غير مقبول لهذا النشاط', wrongEvent: 'هذا الرمز لنشاط آخر', outsideWindow: 'خارج وقت النشاط', closed: 'النشاط مغلق' } as Record<string, string>,
   },
   fr: {
-    title: 'Scanner la présence', intro: 'Scannez le code du bénévole : le scan vaut validation de présence. Les heures sont créditées en entier en fin de journée.',
+    title: 'Scanner la présence', intro: 'Scannez le code de présence de la mission (dans « Mes candidatures ») : le scan vaut présence, heures créditées en fin de journée. La carte de membre (grand QR vert) ouvre le dossier d’adhésion.',
     none: 'Aucune mission en cours. Le scanner apparaît 3 h avant le début et disparaît après la clôture.',
     event: 'Mission', start: 'Ouvrir la caméra', stop: 'Fermer la caméra', manual: 'ou saisissez la référence (AJF-…)', check: 'Valider',
     present: 'présents', of: 'sur', accepted: 'acceptés', close: 'Clôturer et créditer les heures maintenant',
     confirmClose: 'Les heures seront créditées aux présents, les attestations émises et la mission archivée. Continuer ?', closed: (n: number, h: number) => `${h} h créditées à ${n} bénévole(s), mission archivée.`,
     ok: (n: string) => `✓ ${n} : présence enregistrée`, already: (n: string) => `${n} : présence déjà enregistrée`, noCamera: 'Caméra indisponible. Autorisez-la ou saisissez la référence.',
+    memberCard: 'Carte de membre : ouverture du dossier…',
     reasons: { invalid: 'Code invalide', notFound: 'Candidature introuvable', notAccepted: 'Candidature non acceptée', wrongEvent: 'Code d’une autre mission', outsideWindow: 'Hors horaires de la mission', closed: 'Mission clôturée' } as Record<string, string>,
   },
 }
@@ -50,6 +52,13 @@ export function ScanClient({ lang }: { lang: 'ar' | 'fr' }) {
   const push = (r: Result) => setResults((list) => [r, ...list].slice(0, 8))
 
   const submit = useCallback(async (code: string) => {
+    // Member card (not attendance): open the member's file instead of recording a presence.
+    const member = /\/member\/(AJFM1\.[\w.-]+)/.exec(code)?.[1] ?? (/^AJFM1\./.test(code) ? code : null)
+    if (member) {
+      push({ tone: 'warn', text: t.memberCard })
+      window.location.href = `/member/${encodeURIComponent(member)}`
+      return
+    }
     if (busy.current || !eventId) return
     busy.current = true
     try {

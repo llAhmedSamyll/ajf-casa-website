@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { PageHero } from '@/site/components/Blocks'
+import { DetailHero, NewsCard } from '@/site/components/Blocks'
 import { ShareButton } from '@/site/components/client'
-import { Img } from '@/site/components/Media'
+import { Icon } from '@/site/components/Icons'
 import { Rich } from '@/site/components/Rich'
-import { asMedia, getArticle } from '@/site/data'
+import { asMedia, getArticle, getNews } from '@/site/data'
 import { t } from '@/site/dictionary'
 import { formatDate, href, isLang } from '@/site/i18n'
 import { pageMeta, type PageProps } from '@/site/seo'
@@ -30,18 +30,31 @@ export default async function Article({ params }: Props) {
   if (!a) notFound()
   const d = t(lang)
   const cover = asMedia(a.cover)
+  const more = (await getNews(lang, { limit: 3, where: { id: { not_equals: a.id } } })).docs
   return (
-    <>
-      <PageHero title={a.title} lead={a.summary} crumbs={[{ href: href(lang), label: d.nav.home }, { href: href(lang, 'news'), label: d.nav.news }]}>
-        <p className="muted" style={{ marginTop: 12 }}>{d.news.published} <time dateTime={a.publishedAt}>{formatDate(lang, a.publishedAt)}</time></p>
-      </PageHero>
+    <article className="detail">
+      <DetailHero
+        title={a.title}
+        lead={a.summary}
+        cover={cover}
+        tone="education"
+        crumbs={[{ href: href(lang), label: d.nav.home }, { href: href(lang, 'news'), label: d.nav.news }]}
+        chips={<span className="chip chip-light"><Icon name="calendar" size={16} />{d.news.published} <time dateTime={a.publishedAt}>{formatDate(lang, a.publishedAt)}</time></span>}
+      />
       <section className="section-tight">
-        <div className="container" style={{ maxWidth: 860 }}>
-          {cover && <div className="detail-cover"><Img media={cover} priority sizes="(max-width: 900px) 100vw, 860px" /></div>}
+        <div className="container detail-narrow">
           <Rich data={a.body} />
-          <div style={{ marginTop: 32 }}><ShareButton title={a.title} label={d.cta.share} done={d.cta.copied} /></div>
+          <div className="detail-share"><ShareButton title={a.title} label={d.cta.share} done={d.cta.copied} /></div>
         </div>
       </section>
-    </>
+      {more.length > 0 && (
+        <section className="section section-alt" aria-labelledby="more-news">
+          <div className="container">
+            <div className="section-head"><div><h2 id="more-news">{d.news.more}</h2></div></div>
+            <div className="grid grid-3">{more.map((n) => <NewsCard key={n.id} lang={lang} item={n} />)}</div>
+          </div>
+        </section>
+      )}
+    </article>
   )
 }

@@ -47,7 +47,11 @@ export const applyEndpoint: Endpoint = {
 
     const volunteer = await req.payload.findByID({ collection: 'volunteers', id: vid, depth: 0, overrideAccess: true })
     if (volunteer.accountStatus === 'suspended') throw err('حسابك موقوف. تواصل مع الجمعية.', 'Votre compte est suspendu. Contactez l’association.', 403)
-    if (!volunteer.profileComplete) throw err('أكمل ملفك أولًا.', 'Complétez d’abord votre profil.', 409)
+    if (volunteer.memberStatus !== 'member') {
+      if (volunteer.memberStatus === 'pending')
+        throw err('استمارة انخراطك في انتظار موافقة الجمعية (بعد أداء 100 درهم بالمقر). يمكنك التقديم بعد الموافقة.', 'Votre adhésion attend la validation de l’association (après paiement de 100 MAD au siège). Vous pourrez postuler ensuite.', 403)
+      throw err('أرسل استمارة الانخراط أولًا. التقديم متاح للأعضاء المنخرطين.', 'Envoyez d’abord votre formulaire d’adhésion. Les candidatures sont réservées aux membres.', 403)
+    }
 
     const opp = (await req.payload.findByID({ collection: 'opportunities', id: oppId, depth: 0, overrideAccess: true, locale: 'all' }).catch(() => null)) as
       | { id: number; title: { ar?: string; fr?: string }; published?: boolean; state?: string; startsAt: string; endsAt: string; hours: number; applyUntil?: string | null }
@@ -129,6 +133,64 @@ export const deleteAccountEndpoint: Endpoint = {
     const res = Response.json({ ok: true })
     res.headers.append('Set-Cookie', 'payload-token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax')
     return res
+  },
+}
+
+/** POST /api/volunteers/request-edit — the volunteer asks to change their locked membership form. */
+export const requestEditEndpoint: Endpoint = {
+  path: '/request-edit',
+  method: 'post',
+  handler: async (req) => {
+    const vid = volunteerId(req)
+    if (!vid) throw err('سجّل الدخول.', 'Connectez-vous.', 401)
+    const note = String((await json(req)).note ?? '').trim().slice(0, 600)
+    const me = (await req.payload.findByID({ collection: 'volunteers', id: vid, depth: 0, overrideAccess: true })) as { editStatus?: string; fullName?: string; memberStatus?: string }
+    if (!['pending', 'member', 'former'].includes(me.memberStatus ?? '')) return Response.json({ editStatus: 'open' }) // not submitted yet: nothing to unlock
+    if (me.editStatus === 'approved') return Response.json({ editStatus: 'approved' })
+    await req.payload.update({
+      collection: 'volunteers', id: vid, overrideAccess: true,
+      data: { editStatus: 'requested', editRequestNote: note || null, editRequestedAt: new Date().toISOString() } as never,
+      req,
+    })
+    const rules = await getVolunteerRules(req.payload)
+    const to = rules.notifyEmail || process.env.ADMIN_NOTIFY_EMAIL
+    if (to) {
+      await sendMailSafe(req.payload.logger, {
+        to,
+        subject: `طلب تعديل استمارة / Demande de modification — ${me.fullName ?? vid}`,
+        html: bilingualHtml(
+          { title: 'طلب تعديل استمارة الانخراط', lines: [`${me.fullName ?? ''} يطلب تعديل استمارته.`, note ? `السبب: ${note}` : ''].filter(Boolean) },
+          { title: 'Demande de modification du formulaire', lines: [`${me.fullName ?? ''} demande à modifier son formulaire.`, note ? `Motif : ${note}` : ''].filter(Boolean) },
+          { url: `${siteUrl()}/admin/collections/volunteers/${vid}`, ar: 'فتح الملف', fr: 'Ouvrir la fiche' },
+        ),
+      })
+    }
+    return Response.json({ editStatus: 'requested' })
+  },
+}
+
+/**
+ * POST /api/volunteers/:id/membership — team decision on a submitted form:
+ * { decision: 'approve' | 'return', note?, feePaidYear? }. Runs through the normal update so the
+ * hooks stamp who decided, audit it and e-mail the volunteer.
+ */
+export const membershipDecisionEndpoint: Endpoint = {
+  path: '/:id/membership',
+  method: 'post',
+  handler: async (req) => {
+    if (!hasRole(req.user, 'admin', 'volunteerManager')) throw err('غير مسموح.', 'Non autorisé.', 403)
+    const id = Number(req.routeParams?.id)
+    const body = await json(req)
+    const decision = body.decision
+    if (!id || (decision !== 'approve' && decision !== 'return')) throw err('طلب غير صالح.', 'Requête invalide.')
+    const note = String(body.note ?? '').trim().slice(0, 600)
+    if (decision === 'return' && !note) throw err('اكتب ما يجب تصحيحه.', 'Indiquez ce qu’il faut corriger.')
+    const year = Number(body.feePaidYear) || new Date().getFullYear()
+    const doc = await req.payload.update({
+      collection: 'volunteers', id, req, overrideAccess: false,
+      data: (decision === 'approve' ? { memberStatus: 'member', feePaidYear: year } : { memberStatus: 'rejected', membershipNote: note }) as never,
+    })
+    return Response.json({ id: doc.id, memberStatus: (doc as { memberStatus?: string }).memberStatus })
   },
 }
 

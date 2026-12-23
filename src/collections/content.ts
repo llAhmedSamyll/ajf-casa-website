@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Field } from 'payload'
 import { requireBothLanguages } from '../hooks/publishing.ts'
 import { revalidateDeleted, revalidateDoc } from '../hooks/revalidate.ts'
 import { adminOnly, contentTeam, opportunityTeam, publishedOrSignedIn } from '../lib/access.ts'
@@ -31,22 +31,30 @@ export const Pages: CollectionConfig = {
   ],
 }
 
+const domainField: Field = {
+  name: 'domain', type: 'select', label: { ar: 'المجال', fr: 'Domaine' },
+  options: [
+    { value: 'solidarity', label: { ar: 'التضامن', fr: 'Solidarité' } },
+    { value: 'health', label: { ar: 'الصحة', fr: 'Santé' } },
+    { value: 'education', label: { ar: 'التعليم', fr: 'Éducation' } },
+    { value: 'environment', label: { ar: 'البيئة', fr: 'Environnement' } },
+    { value: 'social', label: { ar: 'العمل الاجتماعي', fr: 'Action sociale' } },
+  ],
+}
+
+/** Dates and times of a mission are entered and shown in Moroccan time, wherever the editor is. */
+const casablanca = {
+  defaultTimezone: 'Africa/Casablanca',
+  supportedTimezones: [{ label: 'الدار البيضاء / Casablanca', value: 'Africa/Casablanca' }],
+}
+
 export const Projects: CollectionConfig = {
   slug: 'projects', labels: labels('مشروع', 'المشاريع', 'Projet', 'Projets'),
   admin: { group: groups.content, useAsTitle: 'title', defaultColumns: ['title', 'domain', 'date', 'published'] },
   access, hooks, defaultSort: '-date',
   fields: [
     title, slug, summary, body,
-    {
-      name: 'domain', type: 'select', label: { ar: 'المجال', fr: 'Domaine' },
-      options: [
-        { value: 'solidarity', label: { ar: 'التضامن', fr: 'Solidarité' } },
-        { value: 'health', label: { ar: 'الصحة', fr: 'Santé' } },
-        { value: 'education', label: { ar: 'التعليم', fr: 'Éducation' } },
-        { value: 'environment', label: { ar: 'البيئة', fr: 'Environnement' } },
-        { value: 'social', label: { ar: 'العمل الاجتماعي', fr: 'Action sociale' } },
-      ],
-    },
+    domainField,
     { name: 'date', type: 'date', label: { ar: 'التاريخ', fr: 'Date' } },
     location,
     {
@@ -66,9 +74,10 @@ export const Opportunities: CollectionConfig = {
   hooks, defaultSort: 'startsAt',
   fields: [
     title, slug, summary, body, location,
-    { name: 'startsAt', type: 'date', required: true, label: { ar: 'البداية', fr: 'Début' }, admin: { date: { pickerAppearance: 'dayAndTime' } } },
+    domainField,
+    { name: 'startsAt', type: 'date', required: true, timezone: casablanca, label: { ar: 'البداية', fr: 'Début' }, admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } } },
     {
-      name: 'endsAt', type: 'date', required: true, label: { ar: 'النهاية', fr: 'Fin' }, admin: { date: { pickerAppearance: 'dayAndTime' } },
+      name: 'endsAt', type: 'date', required: true, timezone: casablanca, label: { ar: 'النهاية', fr: 'Fin' }, admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } },
       validate: (value: unknown, { siblingData }: { siblingData: unknown }) => {
         const start = (siblingData as { startsAt?: string }).startsAt
         if (!value) return 'وقت النهاية مطلوب / La fin est obligatoire'
@@ -81,8 +90,8 @@ export const Opportunities: CollectionConfig = {
     },
     { name: 'capacity', type: 'number', required: true, min: 1, label: { ar: 'العدد المطلوب', fr: 'Places' } },
     {
-      name: 'applyUntil', type: 'date', label: { ar: 'آخر أجل للتقديم (اختياري)', fr: 'Date limite de candidature (facultatif)' },
-      admin: { date: { pickerAppearance: 'dayAndTime' } },
+      name: 'applyUntil', type: 'date', timezone: casablanca, label: { ar: 'آخر أجل للتقديم (اختياري)', fr: 'Date limite de candidature (facultatif)' },
+      admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } },
     },
     {
       name: 'archivedAt', type: 'date', label: { ar: 'أُرشفت في', fr: 'Archivée le' },
