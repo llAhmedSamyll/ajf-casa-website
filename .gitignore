@@ -3,7 +3,12 @@ node_modules/
 .env
 .env.*
 !.env.example
+.vercel
 dist/
 build/
+storage/
+media/
+*.tsbuildinfo
+next-env.d.ts
 .DS_Store
 *.log
