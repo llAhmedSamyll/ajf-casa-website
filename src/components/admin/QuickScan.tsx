@@ -132,6 +132,13 @@ export function QuickScan({ lang }: { lang: Lang }) {
 
   return (
     <section className="ajf-qs" aria-labelledby="ajf-qs-title">
+      <button type="button" className="ajf-qs__go" onClick={() => void start()}>
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10" />
+        </svg>
+        <span>{t.scan}</span>
+      </button>
+
       <div className="ajf-qs__text">
         <h2 id="ajf-qs-title">{t.title}</h2>
         <p>{t.lead}</p>
@@ -141,12 +148,6 @@ export function QuickScan({ lang }: { lang: Lang }) {
         </form>
         {toast && !open && <p className={`ajf-qs__toast is-${toast.tone}`} role="status">{toast.text}</p>}
       </div>
-      <button type="button" className="ajf-qs__go" onClick={() => void start()}>
-        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10" />
-        </svg>
-        <span>{t.scan}</span>
-      </button>
 
       {open && (
         <div className="ajf-qs__overlay" role="dialog" aria-modal="true" aria-label={t.title}>

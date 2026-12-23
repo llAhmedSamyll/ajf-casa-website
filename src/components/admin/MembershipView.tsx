@@ -17,13 +17,13 @@ const T = {
   ar: {
     title: 'طلبات الانخراط', lead: 'منفصلة عن طلبات التطوع. اقبل الانخراط بعد مراجعة الاستمارة والوثائق وأداء 100 درهم بالمقر. يمكن للمتطوع بعدها التقديم على الفرص.',
     tabs: { pending: 'في انتظار الموافقة', rejected: 'أُعيدت للتصحيح', member: 'أعضاء منخرطون', applicant: 'لم تُرسل بعد' } as Record<string, string>,
-    none: 'لا توجد طلبات هنا.', submitted: 'أُرسلت', decided: 'القرار', fee: 'الواجب', notPaid: 'غير مسجل', file: 'الملف الكامل', photo: 'الصورة', paper: 'الملف الورقي',
+    none: 'لا توجد طلبات هنا.', submitted: 'أُرسلت', decided: 'القرار', fee: 'الواجب', notPaid: 'غير مسجل', file: 'الملف الكامل', form: 'الاستمارة الرسمية', photo: 'الصورة', paper: 'الملف الورقي',
     id: 'الهوية', ok: 'مرفوعة', missing: 'ناقصة', only: 'مخصص للمدير ومسؤول التطوع.',
   },
   fr: {
     title: 'Demandes d’adhésion', lead: 'Distinctes des candidatures aux missions. Validez l’adhésion après vérification du formulaire, des pièces et du paiement de 100 MAD au siège. Le bénévole peut ensuite postuler.',
     tabs: { pending: 'En attente', rejected: 'Renvoyées pour correction', member: 'Membres', applicant: 'Non envoyées' } as Record<string, string>,
-    none: 'Aucune demande ici.', submitted: 'Envoyée', decided: 'Décision', fee: 'Cotisation', notPaid: 'Non enregistrée', file: 'Dossier complet', photo: 'Photo', paper: 'Dossier papier',
+    none: 'Aucune demande ici.', submitted: 'Envoyée', decided: 'Décision', fee: 'Cotisation', notPaid: 'Non enregistrée', file: 'Dossier complet', form: 'Formulaire officiel', photo: 'Photo', paper: 'Dossier papier',
     id: 'Identité', ok: 'Envoyée', missing: 'Manquante', only: 'Réservé aux administrateurs et responsables bénévoles.',
   },
 }
@@ -83,6 +83,8 @@ export async function MembershipView({ initPageResult, params, searchParams }: A
                       </div>
                       <div className="ajf-member__actions">
                         <a className="ajf-btn" href={memberPath(v.id)}>{t.file}</a>
+                        <a className="ajf-btn" href={`${memberPath(v.id)}/form`} target="_blank" rel="noopener">{t.form}</a>
+                        <a className="ajf-btn" href={`${memberPath(v.id)}/form?print=1`} target="_blank" rel="noopener">PDF ⤓</a>
                         {photoUrl(v) && <a className="ajf-btn" href={photoUrl(v)!} download>{t.photo} ⤓</a>}
                         {(tab === 'pending' || tab === 'rejected') && <MembershipActions id={v.id} lang={lang} />}
                       </div>

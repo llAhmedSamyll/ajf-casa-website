@@ -34,6 +34,7 @@ const copy = {
       opportunities: 'فرص التطوع', applications: 'طلبات التطوع', scan: 'مسح الحضور', pages: 'الصفحات', projects: 'المشاريع', news: 'الأخبار', partners: 'الشركاء',
       siteSettings: 'إعدادات الموقع', media: 'مكتبة الصور', privateFiles: 'الملفات الخاصة', users: 'المستخدمون', audit: 'سجل العمليات', donation: 'إعدادات التبرع',
     },
+    form: 'الاستمارة', formView: 'عرض الاستمارة الرسمية', formPdf: 'تحميل الاستمارة الرسمية PDF',
     membershipQueue: 'آخر طلبات الانخراط', applicationsQueue: 'آخر طلبات التطوع', upcoming: 'الأنشطة القادمة', activity: 'آخر النشاط',
     empty: 'لا شيء هنا.', open: 'فتح', seeAll: 'عرض الكل', published: 'منشور', draft: 'غير منشور',
     types: { projects: 'مشروع', opportunities: 'فرصة', news: 'خبر', pages: 'صفحة' } as Record<string, string>,
@@ -71,6 +72,7 @@ const copy = {
       opportunities: 'Missions', applications: 'Candidatures', scan: 'Scanner la présence', pages: 'Pages', projects: 'Projets', news: 'Actualités', partners: 'Partenaires',
       siteSettings: 'Réglages du site', media: 'Médiathèque', privateFiles: 'Fichiers privés', users: 'Utilisateurs', audit: 'Journal d’audit', donation: 'Réglages des dons',
     },
+    form: 'Formulaire', formView: 'Voir le formulaire officiel', formPdf: 'Télécharger le formulaire officiel (PDF)',
     membershipQueue: 'Dernières demandes d’adhésion', applicationsQueue: 'Dernières candidatures', upcoming: 'Prochaines missions', activity: 'Activité récente',
     empty: 'Rien ici.', open: 'Ouvrir', seeAll: 'Tout voir', published: 'Publié', draft: 'Non publié',
     types: { projects: 'Projet', opportunities: 'Mission', news: 'Actualité', pages: 'Page' } as Record<string, string>,
@@ -219,29 +221,42 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
 
   const u = user as { name?: string | null; email?: string | null } | undefined
   const userName = u?.name?.trim() || (u?.email ? String(u.email).split('@')[0] : '')
+  const pendingQueues = queues.filter((q) => (q.value ?? 0) > 0)
+  const arrow = lang === 'ar' ? '←' : '→'
   return (
     <Gutter>
-      <section className="ajf-dash" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+      <div className="ajf-dash" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <header className="ajf-dash__head">
           <div>
+            <p className="ajf-dash__date">{today}</p>
             <h1>{t.hello}{userName ? `${lang === 'ar' ? '، ' : ', '}${userName}` : ''}</h1>
-            <p>{today}{role ? <> · <span className="ajf-dash__role">{t.roles[role]}</span></> : null}</p>
+            {role && <span className="ajf-dash__role">{t.roles[role]}</span>}
           </div>
-          <a className="ajf-btn" href={`/${lang}`} target="_blank" rel="noopener">↗ {t.a.site}</a>
+          <div className="ajf-dash__headside">
+            {queues.length > 0 && (
+              <p className={`ajf-dash__summary ${pendingTotal ? 'is-busy' : 'is-clear'}`}>
+                <strong>{fmt.format(pendingTotal)}</strong>
+                <span>{pendingTotal ? t.needs : t.allClear}</span>
+              </p>
+            )}
+            <a className="ajf-dash__site" href={`/${lang}`} target="_blank" rel="noopener">↗ {t.a.site}</a>
+          </div>
         </header>
 
         {people && <QuickScan lang={lang} />}
 
         {queues.length > 0 && (
-          <section className="ajf-dash__block" aria-labelledby="dash-needs">
-            <h2 id="dash-needs">{t.needs}{pendingTotal === 0 && <span className="ajf-dash__clear">✓ {t.allClear}</span>}</h2>
+          <section className="ajf-card ajf-card--alert" aria-labelledby="dash-needs">
+            <header className="ajf-card__head"><span aria-hidden="true">!</span><h2 id="dash-needs">{t.needs}</h2>
+              {pendingTotal === 0 && <span className="ajf-dash__clear">✓ {t.allClear}</span>}
+            </header>
             <ul className="ajf-dash__queues">
-              {queues.map((q) => (
+              {[...pendingQueues, ...queues.filter((q) => !(q.value ?? 0))].map((q) => (
                 <li key={q.key} className={`ajf-tone-${q.tone} ${q.value ? 'has-items' : 'is-empty'}`}>
                   <a href={q.href}>
                     <span className="ajf-dash__qcount">{q.value === null ? '—' : fmt.format(q.value)}</span>
                     <span className="ajf-dash__qlabel">{q.label}</span>
-                    <span className="ajf-dash__qnote">{q.value ? `${t.open} ${lang === 'ar' ? '←' : '→'}` : t.nothing}</span>
+                    <span className="ajf-dash__qnote">{q.value ? `${t.open} ${arrow}` : `✓ ${t.nothing}`}</span>
                   </a>
                 </li>
               ))}
@@ -249,75 +264,53 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
           </section>
         )}
 
-        <div className="ajf-dash__two">
-          <section className="ajf-dash__block" aria-labelledby="dash-figures">
-            <h2 id="dash-figures">{t.figures}</h2>
-            <ul className="ajf-dash__stats">
-              {figures.map((s) => {
-                const body = (
-                  <>
-                    <span className="ajf-dash__value">{s.value === null ? '—' : fmt.format(s.value)}</span>
-                    <span className="ajf-dash__label">{s.label}</span>
-                    {s.note && <span className="ajf-dash__note">{s.note}</span>}
-                  </>
-                )
-                return <li key={s.label} className={`ajf-dash__stat ajf-tone-${s.tone}`}>{s.href ? <a href={s.href}>{body}</a> : <div>{body}</div>}</li>
-              })}
-            </ul>
-          </section>
-          <section className="ajf-dash__block" aria-labelledby="dash-quick">
-            <h2 id="dash-quick">{t.quick}</h2>
-            <ul className="ajf-dash__actions">
-              {actions.map((a) => (
-                <li key={a.href}><a href={a.href} {...(a.external ? { target: '_blank', rel: 'noopener' } : {})}><span aria-hidden="true">{a.icon}</span>{a.label}</a></li>
-              ))}
-            </ul>
-          </section>
-        </div>
-
         {(people || missions) && (
-          <div className="ajf-dash__three">
+          <div className="ajf-dash__lists">
             {people && (
-              <section className="ajf-dash__panel" aria-labelledby="dash-mq">
-                <h2 id="dash-mq">{t.membershipQueue}<a href="/admin/membership">{t.seeAll}</a></h2>
+              <section className="ajf-card ajf-card--orange" aria-labelledby="dash-mq">
+                <header className="ajf-card__head"><span aria-hidden="true">✎</span><h2 id="dash-mq">{t.membershipQueue}</h2>
+                  {(pendingMembers ?? 0) > 0 && <span className="ajf-card__badge">{fmt.format(pendingMembers ?? 0)}</span>}
+                  <a href="/admin/membership">{t.seeAll} {arrow}</a></header>
                 {memberQueue.length ? (
                   <ul className="ajf-dash__recent">
                     {memberQueue.map((v) => (
-                      <li key={v.id}><a href={memberPath(v.id)}>
-                        <span className="ajf-status is-warn">{lang === 'ar' ? 'انتظار' : 'Attente'}</span>
+                      <li key={v.id} className="ajf-dash__mrow"><a href={memberPath(v.id)}>
                         <span className="ajf-dash__title">{v.fullName}</span>
                         {v.membershipSubmittedAt ? <time dateTime={v.membershipSubmittedAt}>{date.format(new Date(v.membershipSubmittedAt))}</time> : <span />}
-                      </a></li>
+                      </a>
+                        <a className="ajf-dash__chip" href={`/member/${v.id}/form`} target="_blank" rel="noopener" title={t.formView}>▤ {t.form}</a>
+                        <a className="ajf-dash__chip" href={`/member/${v.id}/form?print=1`} target="_blank" rel="noopener" title={t.formPdf}>PDF ⤓</a></li>
                     ))}
                   </ul>
-                ) : <p className="ajf-dash__empty">{t.empty}</p>}
+                ) : <p className="ajf-dash__empty">✓ {t.empty}</p>}
               </section>
             )}
             {people && (
-              <section className="ajf-dash__panel" aria-labelledby="dash-aq">
-                <h2 id="dash-aq">{t.applicationsQueue}<a href="/admin/collections/applications?where[status][in]=submitted,reviewing">{t.seeAll}</a></h2>
+              <section className="ajf-card ajf-card--blue" aria-labelledby="dash-aq">
+                <header className="ajf-card__head"><span aria-hidden="true">✓</span><h2 id="dash-aq">{t.applicationsQueue}</h2>
+                  {(pendingApps ?? 0) > 0 && <span className="ajf-card__badge">{fmt.format(pendingApps ?? 0)}</span>}
+                  <a href="/admin/collections/applications?where[status][in]=submitted,reviewing">{t.seeAll} {arrow}</a></header>
                 {appQueue.length ? (
                   <ul className="ajf-dash__recent">
                     {appQueue.map((a) => (
                       <li key={a.id}><a href={`/admin/collections/applications/${a.id}`}>
-                        <span className="ajf-status is-new" dir="ltr">{a.reference}</span>
-                        <span className="ajf-dash__title">{a.volunteerName} — {(lang === 'fr' ? a.opportunityTitle?.fr : a.opportunityTitle?.ar) ?? ''}</span>
+                        <span className="ajf-dash__title">{a.volunteerName}<small>{(lang === 'fr' ? a.opportunityTitle?.fr : a.opportunityTitle?.ar) ?? ''}</small></span>
                         <time dateTime={a.createdAt}>{date.format(new Date(a.createdAt))}</time>
                       </a></li>
                     ))}
                   </ul>
-                ) : <p className="ajf-dash__empty">{t.empty}</p>}
+                ) : <p className="ajf-dash__empty">✓ {t.empty}</p>}
               </section>
             )}
             {missions && (
-              <section className="ajf-dash__panel" aria-labelledby="dash-up">
-                <h2 id="dash-up">{t.upcoming}<a href="/admin/collections/opportunities">{t.seeAll}</a></h2>
+              <section className="ajf-card ajf-card--green" aria-labelledby="dash-up">
+                <header className="ajf-card__head"><span aria-hidden="true">📅</span><h2 id="dash-up">{t.upcoming}</h2>
+                  <a href="/admin/collections/opportunities">{t.seeAll} {arrow}</a></header>
                 {upcoming.length ? (
                   <ul className="ajf-dash__recent">
                     {upcoming.map((o) => (
                       <li key={o.id}><a href={`/admin/collections/opportunities/${o.id}`}>
-                        <span className={`ajf-status ${o.published ? 'is-on' : 'is-off'}`}>{o.published ? t.published : t.draft}</span>
-                        <span className="ajf-dash__title">{o.title}</span>
+                        <span className="ajf-dash__title">{o.title}{!o.published && <small className="is-draft">{t.draft}</small>}</span>
                         <time dateTime={o.startsAt}>{date.format(new Date(o.startsAt))}</time>
                       </a></li>
                     ))}
@@ -328,15 +321,41 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
           </div>
         )}
 
-        <section className="ajf-dash__block" aria-labelledby="dash-sections">
-          <h2 id="dash-sections">{t.sections}</h2>
+        <div className="ajf-dash__two">
+          <section className="ajf-card ajf-card--purple" aria-labelledby="dash-figures">
+            <header className="ajf-card__head"><span aria-hidden="true">▤</span><h2 id="dash-figures">{t.figures}</h2></header>
+            <ul className="ajf-dash__stats">
+              {figures.map((f) => {
+                const body = (
+                  <>
+                    <span className="ajf-dash__value">{f.value === null ? '—' : fmt.format(f.value)}</span>
+                    <span className="ajf-dash__label">{f.label}</span>
+                    {f.note && <span className="ajf-dash__note">{f.note}</span>}
+                  </>
+                )
+                return <li key={f.label} className={`ajf-dash__stat ajf-tone-${f.tone}`}>{f.href ? <a href={f.href}>{body}</a> : <div>{body}</div>}</li>
+              })}
+            </ul>
+          </section>
+          <section className="ajf-card ajf-card--slate" aria-labelledby="dash-quick">
+            <header className="ajf-card__head"><span aria-hidden="true">⚡</span><h2 id="dash-quick">{t.quick}</h2></header>
+            <ul className="ajf-dash__actions">
+              {actions.map((a) => (
+                <li key={a.href}><a href={a.href} {...(a.external ? { target: '_blank', rel: 'noopener' } : {})}><span aria-hidden="true">{a.icon}</span>{a.label}</a></li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <section className="ajf-card ajf-card--slate" aria-labelledby="dash-sections">
+          <header className="ajf-card__head"><span aria-hidden="true">▦</span><h2 id="dash-sections">{t.sections}</h2></header>
           <div className="ajf-dash__groups">
             {groups.map((g) => (
-              <article key={g.key} className="ajf-dash__group">
+              <article key={g.key} className={`ajf-dash__group ajf-group--${g.key}`}>
                 <header><span aria-hidden="true">{g.icon}</span><div><h3>{t.g[g.key][0]}</h3><p>{t.g[g.key][1]}</p></div></header>
                 <ul>
                   {g.links.map((l) => (
-                    <li key={l.href}><a href={l.href}>
+                    <li key={l.href}><a href={l.href} className={l.alert ? 'is-alert' : ''}>
                       <span>{l.label}</span>
                       {typeof l.count === 'number' && <span className={`ajf-dash__count ${l.alert ? 'is-alert' : ''}`}>{fmt.format(l.count)}</span>}
                     </a></li>
@@ -348,14 +367,14 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
         </section>
 
         {activity.length > 0 && (
-          <section className="ajf-dash__panel" aria-labelledby="dash-activity">
-            <h2 id="dash-activity">{t.activity}{isAdmin && <a href="/admin/collections/audit-logs">{t.seeAll}</a>}</h2>
+          <section className="ajf-card ajf-card--slate" aria-labelledby="dash-activity">
+            <header className="ajf-card__head"><span aria-hidden="true">↻</span><h2 id="dash-activity">{t.activity}</h2>
+              {isAdmin && <a href="/admin/collections/audit-logs">{t.seeAll} {arrow}</a>}</header>
             <ul className="ajf-dash__recent">
               {activity.map((a) => {
                 const inner = (
                   <>
-                    <span className="ajf-dash__type">{a.detail}</span>
-                    <span className="ajf-dash__title">{a.label}</span>
+                    <span className="ajf-dash__title">{a.label}<small>{a.detail}</small></span>
                     <time dateTime={a.when}>{date.format(new Date(a.when))}</time>
                   </>
                 )
@@ -364,7 +383,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
             </ul>
           </section>
         )}
-      </section>
+      </div>
     </Gutter>
   )
 }

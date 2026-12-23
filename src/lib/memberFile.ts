@@ -17,7 +17,7 @@ const day = (lang: Lang, v: unknown) =>
 
 const L = {
   ar: {
-    title: 'ملف الانخراط', next: 'مسح التالي', print: 'طباعة / حفظ PDF', admin: 'فتح في لوحة التحكم', download: 'تحميل', open: 'فتح',
+    title: 'ملف الانخراط', next: 'مسح التالي', form2: 'الاستمارة الرسمية', print: 'طباعة / حفظ PDF', admin: 'فتح في لوحة التحكم', download: 'تحميل', open: 'فتح',
     official: 'بيانات الاستمارة الرسمية', identity: 'إثبات الهوية', extra: 'بيانات إضافية', membership: 'الانخراط', paper: 'الملف الورقي',
     photo1: 'الصورة 1', photo2: 'الصورة 2', noPhoto: 'لا توجد صورة',
     familyName: 'الاسم العائلي', firstName: 'الاسم الشخصي', educationLevel: 'المستوى الدراسي', specialization: 'التخصص الدراسي', profession: 'المهنة',
@@ -33,7 +33,7 @@ const L = {
     watermark: 'وثيقة داخلية — بيانات شخصية محمية بالقانون 09-08',
   },
   fr: {
-    title: 'Dossier d’adhésion', next: 'Scanner le suivant', print: 'Imprimer / PDF', admin: 'Ouvrir dans l’administration', download: 'Télécharger', open: 'Ouvrir',
+    title: 'Dossier d’adhésion', next: 'Scanner le suivant', form2: 'Formulaire officiel', print: 'Imprimer / PDF', admin: 'Ouvrir dans l’administration', download: 'Télécharger', open: 'Ouvrir',
     official: 'Formulaire officiel', identity: 'Pièce d’identité', extra: 'Données supplémentaires', membership: 'Adhésion', paper: 'Dossier papier',
     photo1: 'Photo 1', photo2: 'Photo 2', noPhoto: 'Pas de photo',
     familyName: 'Nom', firstName: 'Prénom', educationLevel: 'Niveau d’études', specialization: 'Spécialité', profession: 'Profession',
@@ -65,7 +65,7 @@ function media(f: FileDoc, label: string, t: (typeof L)['ar'], big = false) {
  * The member's complete file as one printable page (A4): official form in its own order, photos,
  * identity documents and membership state. Shown only to admins / volunteer managers.
  */
-export function renderMemberFile(v: MemberDoc, { lang, canDecide, adminUrl, idEnabled }: { lang: Lang; canDecide: boolean; adminUrl: string; idEnabled: boolean }) {
+export function renderMemberFile(v: MemberDoc, { lang, canDecide, adminUrl, idEnabled, formUrl }: { lang: Lang; canDecide: boolean; adminUrl: string; idEnabled: boolean; formUrl?: string }) {
   const t = L[lang]
   const dir = lang === 'ar' ? 'rtl' : 'ltr'
   const nationalIdRaw = v.nationalId
@@ -106,7 +106,7 @@ dialog menu{display:flex;gap:8px;padding:0;margin:12px 0 0;justify-content:flex-
 </style></head><body>
 <div class="bar no-print"><strong>${esc(t.title)}</strong>
 ${canDecide && (status === 'pending' || status === 'rejected') ? `<button class="go" id="approve">✓ ${esc(t.approve)}</button><button class="ret" id="return">↺ ${esc(t.ret)}</button>` : ''}
-<a class="go" href="/admin?scan=1">⌗ ${esc(t.next)}</a><button onclick="window.print()">⎙ ${esc(t.print)}</button><a href="${esc(adminUrl)}">${esc(t.admin)}</a></div>
+<a class="go" href="/admin?scan=1">⌗ ${esc(t.next)}</a>${formUrl ? `<a href="${esc(formUrl)}" target="_blank" rel="noopener">▤ ${esc(t.form2)}</a>` : ''}<button onclick="window.print()">⎙ ${esc(t.print)}</button><a href="${esc(adminUrl)}">${esc(t.admin)}</a></div>
 <main class="page">
 <header><img class="logo" src="/brand/mark.png" alt=""><div><h1>${esc(v.fullName)}</h1><p>${esc(t.title)} · AJF CASA · #${esc(v.id)}</p></div><span class="status ${esc(status)}">${esc(t.statuses[status] ?? status)}</span></header>
 ${status === 'rejected' && v.membershipNote ? `<p class="note">${esc(v.membershipNote)}</p>` : ''}
@@ -143,5 +143,6 @@ var a=document.getElementById('approve');if(a)a.onclick=function(){if(confirm(${
 var r=document.getElementById('return'),d=document.getElementById('dlg');if(r)r.onclick=function(){d.showModal()};
 d.addEventListener('close',function(){if(d.returnValue==='ok'){var n=document.getElementById('note').value.trim();if(n)send({decision:'return',note:n})}});})();
 </script>` : ''}
+<script>if(new URLSearchParams(location.search).get('print'))addEventListener('load',function(){setTimeout(function(){window.print()},300)})</script>
 </body></html>`
 }
