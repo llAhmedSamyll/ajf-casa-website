@@ -47,13 +47,14 @@ export function Header({ lang, settings }: { lang: Lang; settings: SiteSetting }
         </nav>
         <div className="header-actions">
           <LangSwitch to={to} label={d.switchTo} title={d.switchLabel} />
-          <ThemeToggle labels={d.theme} />
-          <AccountLink lang={lang} className="icon-btn" compact />
+          <span className="hide-xs"><ThemeToggle labels={d.theme} /></span>
+          <span className="hide-xs"><AccountLink lang={lang} className="icon-btn" compact /></span>
           <Link href={href(lang, 'donate')} className="btn btn-accent btn-sm">
             <Icon name="heart" size={18} />
             <span>{d.nav.donate}</span>
           </Link>
-          <MobileMenu items={[{ href: href(lang), label: d.nav.home, exact: true }, ...items, { href: href(lang, 'partners'), label: d.nav.partners }]} labels={{ open: d.menu, close: d.close }}>
+          <MobileMenu items={[{ href: href(lang), label: d.nav.home, exact: true }, ...items, { href: href(lang, 'partners'), label: d.nav.partners }]} labels={{ open: d.menu, close: d.close }} head={<Brand lang={lang} settings={settings} />}>
+            <div className="drawer-prefs"><ThemeToggle labels={d.theme} /></div>
             <AccountLink lang={lang} className="btn btn-ghost" />
             <Link href={href(lang, 'volunteer')} className="btn btn-primary">{d.cta.volunteer}</Link>
             <Link href={href(lang, 'donate')} className="btn btn-accent">{d.nav.donate}</Link>

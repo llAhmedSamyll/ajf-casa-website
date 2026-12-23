@@ -78,6 +78,14 @@ const ar = {
     title: 'التقديم على هذه الفرصة', login: 'سجّل الدخول للتقديم', register: 'أنشئ حسابًا',
     complete: 'أرسل استمارة الانخراط قبل التقديم', notMember: 'التقديم متاح للأعضاء المنخرطين فقط.', pending: 'انخراطك في انتظار موافقة الجمعية (بعد أداء 100 درهم بالمقر). يمكنك التقديم بعد الموافقة.', fixForm: 'استمارتك بحاجة إلى تصحيح قبل التقديم.', motivation: 'رسالة قصيرة (اختياري): لماذا ترغب في المشاركة؟', submit: 'أرسل طلبي',
     done: (ref: string) => `تم إرسال طلبك. المرجع: ${ref}`, already: (s: string) => `قدّمت على هذه الفرصة. الحالة: ${s}`, closed: 'التسجيل في هذه الفرصة مغلق.',
+
+  },
+  pass: {
+    accepted: 'تم قبولك في هذا النشاط', acceptedLead: 'مكانك محجوز. نراك في الموعد!', status: 'حالة طلبك', reference: 'المرجع',
+    qrTitle: 'رمز الحضور', qrText: 'أظهر هذا الرمز لمسؤول النشاط عند وصولك ليُسجَّل حضورك. ارفع سطوع الشاشة.',
+    qrLater: (when: string) => `سيظهر رمز الحضور هنا يوم النشاط، ابتداءً من ${when}.`,
+    attended: 'تم تسجيل حضورك. شكرًا لمشاركتك!', certificate: 'عرض شهادة المشاركة', myApps: 'طلباتي',
+    waiting: 'طلبك قيد المعالجة. ستصلك النتيجة قريبًا.', waitlisted: 'أنت في لائحة الانتظار. سنخبرك إذا تحرر مكان.', rejected: 'لم يُقبل طلبك هذه المرة. شكرًا لاهتمامك، وننتظرك في أنشطة قادمة.', withdrawn: 'ألغيت طلبك لهذا النشاط.', finished: 'انتهى هذا النشاط.',
   },
   cert: {
     title: 'شهادة مشاركة تطوعية', body: 'تشهد جمعية شباب المستقبل بأن', took: 'شارك(ت) متطوعًا في', hours: (h: number) => `بمجموع ${arHours(h)} من التطوع`, on: 'بتاريخ',
@@ -165,6 +173,14 @@ const fr: typeof ar = {
     title: 'Postuler à cette mission', login: 'Connectez-vous pour postuler', register: 'Créer un compte',
     complete: 'Envoyez votre formulaire d’adhésion avant de postuler', notMember: 'Les candidatures sont réservées aux membres adhérents.', pending: 'Votre adhésion attend la validation de l’association (après paiement de 100 MAD au siège). Vous pourrez postuler ensuite.', fixForm: 'Votre formulaire doit être corrigé avant de postuler.', motivation: 'Un mot (facultatif) : pourquoi souhaitez-vous participer ?', submit: 'Envoyer ma candidature',
     done: (ref: string) => `Candidature envoyée. Référence : ${ref}`, already: (s: string) => `Vous avez déjà postulé. Statut : ${s}`, closed: 'Les inscriptions à cette mission sont fermées.',
+
+  },
+  pass: {
+    accepted: 'Vous êtes accepté(e) pour cette mission', acceptedLead: 'Votre place est réservée. À bientôt !', status: 'Votre candidature', reference: 'Référence',
+    qrTitle: 'Code de présence', qrText: 'Montrez ce code au responsable à votre arrivée pour enregistrer votre présence. Augmentez la luminosité de l’écran.',
+    qrLater: (when: string) => `Votre code de présence apparaîtra ici le jour de la mission, à partir du ${when}.`,
+    attended: 'Votre présence est enregistrée. Merci pour votre participation !', certificate: 'Voir l’attestation', myApps: 'Mes candidatures',
+    waiting: 'Votre candidature est en cours d’examen. Vous aurez bientôt une réponse.', waitlisted: 'Vous êtes sur liste d’attente. Nous vous préviendrons si une place se libère.', rejected: 'Votre candidature n’a pas été retenue cette fois. Merci, et à bientôt pour d’autres missions.', withdrawn: 'Vous avez retiré votre candidature.', finished: 'Cette mission est terminée.',
   },
   cert: {
     title: 'Attestation de participation bénévole', body: 'L’Association Jeunesse de Futur atteste que', took: 'a participé comme bénévole à', hours: (h: number) => `pour un total de ${h} heures de bénévolat`, on: 'le',

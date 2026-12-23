@@ -72,6 +72,7 @@ export default async function Home({ params }: PageProps) {
 
   return (
     <>
+      <div className="home">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
 
       <section className={`hero ${slides.length ? 'hero-photo' : 'hero-plain'}`} aria-labelledby="hero-title">
@@ -123,10 +124,28 @@ export default async function Home({ params }: PageProps) {
         </div>
       </section>
 
+      {video && (
+        <section className="section video-section" aria-labelledby="video-title">
+          <div className="container">
+            <SectionHead id="video-title" eyebrow={d.video.eyebrow} title={d.video.title} />
+            <div className="video-stage" data-reveal>
+              <VideoFeature url={video.url!} poster={asMedia(video.poster) ?? asMedia(videoProject?.cover)} title={video.title || videoProject?.title || d.video.title} duration={video.duration} playLabel={d.video.play} />
+            </div>
+            {(video.title || videoProject?.title || video.text) && (
+              <div className="video-caption" data-reveal>
+                {(video.title || videoProject?.title) && <h3>{video.title || videoProject?.title}</h3>}
+                {video.text && <p>{video.text}</p>}
+              </div>
+            )}
+            {videoProject?.slug && <div className="section-foot"><MoreLink to={href(lang, 'projects', videoProject.slug)} label={d.video.project} /></div>}
+          </div>
+        </section>
+      )}
+
       {(s.domains?.length ?? 0) > 0 && (
         <section className="section" aria-labelledby="domains-title">
           <div className="container">
-            <SectionHead id="domains-title" eyebrow={d.nav.domains} title={d.home.domains} lead={d.home.domainsLead} action={<MoreLink to={href(lang, 'domains')} label={d.cta.all} />} />
+            <SectionHead id="domains-title" eyebrow={d.nav.domains} title={d.home.domains} lead={d.home.domainsLead} />
             <div className="grid grid-5">
               {s.domains!.map((x) => (
                 <Link key={x.id} href={`${href(lang, 'projects')}?domain=${x.key}`} className={`domain-card tone-${x.key}`} data-reveal>
@@ -136,23 +155,13 @@ export default async function Home({ params }: PageProps) {
                 </Link>
               ))}
             </div>
-          </div>
-        </section>
-      )}
-
-      {opps.docs.length > 0 && (
-        <section className="section section-alt" aria-labelledby="opps-title">
-          <div className="container">
-            <SectionHead id="opps-title" eyebrow={d.nav.volunteer} title={d.home.opportunities} lead={d.home.opportunitiesLead} action={<MoreLink to={href(lang, 'volunteer')} label={d.cta.all} />} />
-            <div className="grid grid-3">
-              {opps.docs.map((o) => <div key={o.id} data-reveal><OpportunityCard lang={lang} item={o} accepted={counts[o.id]} /></div>)}
-            </div>
+            <div className="section-foot"><MoreLink to={href(lang, 'domains')} label={d.cta.all} /></div>
           </div>
         </section>
       )}
 
       {(s.counters?.length ?? 0) > 0 && (
-        <section className="section" aria-labelledby="impact-title">
+        <section className="section section-alt" aria-labelledby="impact-title">
           <div className="container">
             <SectionHead id="impact-title" title={d.home.impact} />
             <Counters lang={lang} settings={s} />
@@ -160,18 +169,14 @@ export default async function Home({ params }: PageProps) {
         </section>
       )}
 
-      {video && (
-        <section className="section video-section" aria-labelledby="video-title">
-          <div className="container video-grid">
-            <div className="video-copy" data-reveal>
-              <span className="eyebrow">{d.video.eyebrow}</span>
-              <h2 id="video-title">{video.title || videoProject?.title || ''}</h2>
-              {video.text && <p>{video.text}</p>}
-              {videoProject?.slug && <MoreLink to={href(lang, 'projects', videoProject.slug)} label={d.video.project} />}
+      {opps.docs.length > 0 && (
+        <section className="section" aria-labelledby="opps-title">
+          <div className="container">
+            <SectionHead id="opps-title" eyebrow={d.nav.volunteer} title={d.home.opportunities} lead={d.home.opportunitiesLead} />
+            <div className="grid grid-3">
+              {opps.docs.map((o) => <div key={o.id} data-reveal><OpportunityCard lang={lang} item={o} accepted={counts[o.id]} /></div>)}
             </div>
-            <div data-reveal>
-              <VideoFeature url={video.url!} poster={asMedia(video.poster) ?? asMedia(videoProject?.cover)} title={video.title || videoProject?.title || ''} duration={video.duration} playLabel={d.video.play} />
-            </div>
+            <div className="section-foot"><MoreLink to={href(lang, 'volunteer')} label={d.cta.all} /></div>
           </div>
         </section>
       )}
@@ -179,19 +184,21 @@ export default async function Home({ params }: PageProps) {
       {latest.length > 0 && (
         <section className="section section-alt" aria-labelledby="projects-title">
           <div className="container">
-            <SectionHead id="projects-title" eyebrow={d.nav.projects} title={d.home.projects} action={<MoreLink to={href(lang, 'projects')} label={d.cta.all} />} />
+            <SectionHead id="projects-title" eyebrow={d.nav.projects} title={d.home.projects} />
             <div className="grid grid-3">
               {latest.map((p) => <div key={p.id} data-reveal><ProjectCard lang={lang} project={p} /></div>)}
             </div>
+            <div className="section-foot"><MoreLink to={href(lang, 'projects')} label={d.cta.all} /></div>
           </div>
         </section>
       )}
 
       {(s.timeline?.length ?? 0) > 0 && (
-        <section className="section" aria-labelledby="journey-title">
-          <div className="container grid grid-2" style={{ alignItems: 'start' }}>
-            <SectionHead id="journey-title" eyebrow="2016 — 2026" title={d.home.journey} lead={d.home.journeyLead} action={<MoreLink to={href(lang, 'about')} label={d.nav.about} />} />
-            <Timeline settings={s} limit={4} />
+        <section className="section home-about" aria-labelledby="journey-title">
+          <div className="container">
+            <SectionHead id="journey-title" eyebrow={d.nav.about} title={d.home.journey} lead={d.home.journeyLead} />
+            <div className="home-timeline"><Timeline settings={s} limit={4} /></div>
+            <div className="section-foot"><MoreLink to={href(lang, 'about')} label={d.home.aboutMore} /></div>
           </div>
         </section>
       )}
@@ -199,10 +206,11 @@ export default async function Home({ params }: PageProps) {
       {news.docs.length > 0 && (
         <section className="section section-alt" aria-labelledby="news-title">
           <div className="container">
-            <SectionHead id="news-title" eyebrow={d.nav.news} title={d.home.news} action={<MoreLink to={href(lang, 'news')} label={d.cta.all} />} />
+            <SectionHead id="news-title" eyebrow={d.nav.news} title={d.home.news} />
             <div className="grid grid-3">
               {news.docs.map((n) => <div key={n.id} data-reveal><NewsCard lang={lang} item={n} /></div>)}
             </div>
+            <div className="section-foot"><MoreLink to={href(lang, 'news')} label={d.cta.all} /></div>
           </div>
         </section>
       )}
@@ -219,8 +227,9 @@ export default async function Home({ params }: PageProps) {
       {partners.docs.length > 0 && (
         <section className="section section-tight section-alt" aria-labelledby="partners-title">
           <div className="container">
-            <SectionHead id="partners-title" title={d.home.partners} action={<MoreLink to={href(lang, 'partners')} label={d.cta.all} />} />
+            <SectionHead id="partners-title" title={d.home.partners} />
             <PartnerGrid lang={lang} partners={partners.docs} />
+            <div className="section-foot"><MoreLink to={href(lang, 'partners')} label={d.cta.all} /></div>
           </div>
         </section>
       )}
@@ -233,6 +242,7 @@ export default async function Home({ params }: PageProps) {
           </div>
         </section>
       )}
+      </div>
     </>
   )
 }

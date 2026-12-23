@@ -1,8 +1,9 @@
 import { APIError, type Endpoint, type PayloadRequest } from 'payload'
+import QRCode from 'qrcode'
 
 import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
 import { hasRole, isVolunteer } from '../lib/access.ts'
-import { closeEndedOpportunities, closeOpportunity, scanAttendance, scanWindowOpen } from '../lib/attendance.ts'
+import { attendanceToken, closeEndedOpportunities, closeOpportunity, QR_SHOWN_BEFORE_MS, qrVisible, scanAttendance, scanWindowOpen } from '../lib/attendance.ts'
 import { audit } from '../lib/audit.ts'
 import { randomCode } from '../lib/crypto.ts'
 import { bilingualHtml, mailConfigured, sendMailSafe, siteUrl } from '../lib/mail.ts'
@@ -99,6 +100,44 @@ export const applyEndpoint: Endpoint = {
         ),
       })
     return Response.json({ application: { id: application.id, reference, status: 'submitted' } }, { status: 201 })
+  },
+}
+
+/**
+ * GET /api/applications/my-pass?opportunity=<id> — the signed-in volunteer's own application for one
+ * event, shown on the event page: status, reference, and (accepted only, during the check-in window:
+ * from 12 h before the start until 3 h after the end) the personal attendance QR code as SVG.
+ * Never cached; nothing about other volunteers is returned.
+ */
+export const myPassEndpoint: Endpoint = {
+  path: '/my-pass',
+  method: 'get',
+  handler: async (req) => {
+    const headers = { 'Cache-Control': 'no-store, private' }
+    const vid = volunteerId(req)
+    if (!vid) return Response.json({ signedIn: false }, { headers })
+    const opportunity = Number(new URL(req.url ?? 'http://x').searchParams.get('opportunity'))
+    if (!Number.isInteger(opportunity) || opportunity <= 0) throw err('نشاط غير صالح.', 'Mission invalide.')
+    const found = await req.payload.find({
+      collection: 'applications', depth: 1, limit: 1, overrideAccess: true, sort: '-createdAt',
+      where: { and: [{ volunteer: { equals: vid } }, { opportunity: { equals: opportunity } }] },
+    })
+    const app = found.docs[0]
+    if (!app) return Response.json({ signedIn: true, application: null }, { headers })
+    const opp = typeof app.opportunity === 'object' && app.opportunity ? app.opportunity : null
+    const accepted = app.status === 'accepted'
+    const showQr = Boolean(accepted && !app.attendedAt && opp && qrVisible(opp))
+    const qr = showQr ? await QRCode.toString(attendanceToken(app.id), { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#14231A', light: '#FFFFFF' } }) : null
+    const qrFrom = opp ? new Date(new Date(opp.startsAt).getTime() - QR_SHOWN_BEFORE_MS).toISOString() : null
+    return Response.json({
+      signedIn: true,
+      application: {
+        id: app.id, reference: app.reference, status: app.status,
+        attendedAt: app.attendedAt ?? null, certificateCode: app.certificateCode ?? null,
+        eventState: opp?.state ?? null, qr, qrFrom: accepted && !app.attendedAt && opp?.state !== 'finished' && !showQr ? qrFrom : null,
+        canWithdraw: ['submitted', 'reviewing', 'waitlisted', 'accepted'].includes(app.status) && !app.attendedAt && opp?.state !== 'finished',
+      },
+    }, { headers })
   },
 }
 

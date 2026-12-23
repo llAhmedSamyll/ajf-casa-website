@@ -9,7 +9,7 @@ import {
 } from '../../lib/officialForm.ts'
 import { looksLikeEmail, normalizePhone } from '../../lib/phone.ts'
 import { pickLang, ta } from '../accountDictionary.ts'
-import { href, type Lang } from '../i18n.ts'
+import { formatDate, formatTime, href, type Lang } from '../i18n.ts'
 import { Icon } from './Icons.tsx'
 
 /** Reads Payload's error format and returns a message in the page language. */
@@ -204,11 +204,67 @@ export function AccountLink({ lang, className = 'btn btn-outline btn-sm hide-sm'
 type Me = { id: number; profileComplete?: boolean | null; memberStatus?: string | null } | null
 
 /** Apply box on an opportunity page: login → complete profile → apply → status. */
+type Pass = {
+  reference: string; status: string; attendedAt?: string | null; certificateCode?: string | null
+  eventState?: string | null; qr?: string | null; qrFrom?: string | null
+}
+async function loadPass(opportunityId: number): Promise<Pass | null> {
+  const d = await fetch(`/api/applications/my-pass?opportunity=${opportunityId}`, { credentials: 'include', cache: 'no-store' }).then((r) => r.json()).catch(() => null)
+  return d?.application ?? null
+}
+
+/**
+ * The volunteer's own place in this event, on the event page: a clear status; once accepted, the
+ * personal attendance QR code during the check-in window (12 h before → 3 h after), or when it
+ * will appear; after the scan, attendance confirmed and the certificate.
+ */
+function EventPass({ lang, pass }: { lang: Lang; pass: Pass }) {
+  const t = ta(lang)
+  const p = t.pass
+  const status = t.dash.status[pass.status] ?? pass.status
+  const ref = <span className="event-pass-ref">{p.reference}: <bdi dir="ltr">{pass.reference}</bdi></span>
+  if (pass.status === 'accepted') {
+    return (
+      <div className="event-pass is-accepted" role="status">
+        <div className="event-pass-head">
+          <span className="event-pass-icon" aria-hidden="true"><Icon name="check" size={26} /></span>
+          <div><strong>{pass.attendedAt ? p.attended : p.accepted}</strong>{!pass.attendedAt && <span>{p.acceptedLead}</span>}</div>
+        </div>
+        {pass.qr && (
+          <div className="event-pass-qr">
+            <strong>{p.qrTitle}</strong>
+            <div className="qr" role="img" aria-label={p.qrTitle} dangerouslySetInnerHTML={{ __html: pass.qr }} />
+            <bdi dir="ltr" className="event-pass-code">{pass.reference}</bdi>
+            <p>{p.qrText}</p>
+          </div>
+        )}
+        {!pass.qr && pass.qrFrom && <p className="event-pass-later"><Icon name="clock" size={18} /> {p.qrLater(`${formatDate(lang, pass.qrFrom, { weekday: 'long', day: 'numeric', month: 'long' })} ${formatTime(lang, pass.qrFrom)}`)}</p>}
+        <div className="event-pass-foot">
+          {pass.qr ? <span /> : ref}
+          {pass.certificateCode
+            ? <Link className="btn btn-primary btn-sm" href={href(lang, 'certificate', pass.certificateCode)}>{p.certificate}</Link>
+            : <Link className="btn btn-ghost btn-sm" href={`${href(lang, 'account')}#applications`}>{p.myApps}</Link>}
+        </div>
+      </div>
+    )
+  }
+  const note = pass.status === 'waitlisted' ? p.waitlisted : pass.status === 'rejected' ? p.rejected : pass.status === 'withdrawn' ? p.withdrawn : p.waiting
+  return (
+    <div className={`event-pass is-${pass.status}`} role="status">
+      <div className="event-pass-head">
+        <span className="event-pass-icon" aria-hidden="true"><Icon name={pass.status === 'rejected' || pass.status === 'withdrawn' ? 'close' : 'clock'} size={22} /></span>
+        <div><strong>{p.status}: {status}</strong><span>{note}</span></div>
+      </div>
+      <div className="event-pass-foot">{ref}<Link className="btn btn-ghost btn-sm" href={`${href(lang, 'account')}#applications`}>{p.myApps}</Link></div>
+    </div>
+  )
+}
+
 export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunityId: number; open: boolean }) {
   const t = ta(lang)
   const router = useRouter()
   const [me, setMe] = useState<Me | undefined>(undefined)
-  const [existing, setExisting] = useState<{ reference: string; status: string } | null>(null)
+  const [existing, setExisting] = useState<Pass | null>(null)
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -218,12 +274,18 @@ export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunit
       const user = d?.user ?? null
       setMe(user)
       if (!user) return
-      const q = new URLSearchParams({ 'where[opportunity][equals]': String(opportunityId), depth: '0', limit: '1' })
-      const a = await fetch(`/api/applications?${q}`, { credentials: 'include' }).then((r) => r.json()).catch(() => null)
-      const doc = a?.docs?.[0]
-      if (doc) setExisting({ reference: doc.reference, status: doc.status })
+      setExisting(await loadPass(opportunityId))
     })()
   }, [opportunityId])
+
+  // Accepted, check-in code not shown yet: fetch again when it becomes available (page left open).
+  useEffect(() => {
+    if (!existing?.qrFrom) return
+    const wait = new Date(existing.qrFrom).getTime() - Date.now() + 2000
+    if (wait > 24 * 3600 * 1000) return
+    const timer = window.setTimeout(async () => setExisting(await loadPass(opportunityId)), Math.max(wait, 1000))
+    return () => window.clearTimeout(timer)
+  }, [existing?.qrFrom, opportunityId])
 
   // Back from the profile with "ready": bring the application form into view.
   useEffect(() => {
@@ -232,7 +294,7 @@ export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunit
 
   if (me === undefined) return null
   const here = typeof window !== 'undefined' ? window.location.pathname : ''
-  if (existing) return <Alert tone="ok">{t.apply.already(t.dash.status[existing.status] ?? existing.status)} · {existing.reference}</Alert>
+  if (existing) return <EventPass lang={lang} pass={existing} />
   if (!open) return <Alert tone="err">{t.apply.closed}</Alert>
   if (!me) {
     return (
@@ -267,7 +329,7 @@ export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunit
         router.refresh()
       } else if (res.status === 409) {
         const body = await res.clone().json().catch(() => null)
-        if (body?.application) setExisting(body.application)
+        if (body?.application) setExisting(await loadPass(opportunityId) ?? body.application)
         else setMessage({ tone: 'err', text: await errorOf(res, lang) })
       } else setMessage({ tone: 'err', text: await errorOf(res, lang) })
     }}>

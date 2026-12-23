@@ -153,6 +153,7 @@ export function HeroCarousel({ slides, labels, dir }: { slides: Slide[]; labels:
               </li>
             ))}
           </ol>
+          <span className="carousel-count" aria-hidden="true"><bdi>{index + 1} / {count}</bdi></span>
           <button type="button" className="carousel-btn carousel-next" onClick={() => go(1)} aria-label={labels.next}><Icon name="arrow" size={18} /></button>
         </div>
       )}

@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { LANG_COOKIE, switchPath, type Lang } from '../i18n.ts'
 import { Icon } from './Icons.tsx'
@@ -51,18 +52,24 @@ export function NavLinks({ items, className }: { items: NavItem[]; className?: s
   )
 }
 
-/** Mobile drawer: closes on Escape, on link click and on route change; keeps focus inside while open. */
-export function MobileMenu({ items, labels, children }: { items: NavItem[]; labels: { open: string; close: string }; children?: ReactNode }) {
+/**
+ * Mobile drawer: closes on Escape, on link click and on route change; keeps focus inside while open.
+ * Rendered at the end of <body> (portal): inside the sticky header, whose blur effect makes it the
+ * reference box for "position: fixed", the drawer was cut to the header's height.
+ */
+export function MobileMenu({ items, labels, head, children }: { items: NavItem[]; labels: { open: string; close: string }; head?: ReactNode; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const pathname = usePathname()
   const panel = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
 
+  useEffect(() => setMounted(true), [])
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
     document.documentElement.toggleAttribute('data-menu-open', open)
     if (!open) return
-    panel.current?.querySelector<HTMLElement>('a, button')?.focus()
+    panel.current?.querySelector<HTMLElement>('.drawer-close')?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { setOpen(false); button.current?.focus() }
       if (e.key !== 'Tab' || !panel.current) return
@@ -72,20 +79,33 @@ export function MobileMenu({ items, labels, children }: { items: NavItem[]; labe
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
     }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    return () => { document.removeEventListener('keydown', onKey); document.documentElement.removeAttribute('data-menu-open') }
   }, [open])
+  const close = () => { setOpen(false); button.current?.focus() }
 
   return (
     <>
-      <button ref={button} type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
-        <Icon name={open ? 'close' : 'menu'} />
-        <span className="sr-only">{open ? labels.close : labels.open}</span>
+      <button ref={button} type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(true)}>
+        <Icon name="menu" />
+        <span className="sr-only">{labels.open}</span>
       </button>
-      <div className="drawer-scrim" hidden={!open} onClick={() => setOpen(false)} />
-      <div id="mobile-menu" ref={panel} className="drawer" data-open={open || undefined} aria-hidden={!open} inert={!open}>
-        <NavLinks items={items} className="drawer-links" />
-        <div className="drawer-actions">{children}</div>
-      </div>
+      {mounted && createPortal(
+        <>
+          <div className="drawer-scrim" hidden={!open} onClick={close} />
+          <div id="mobile-menu" ref={panel} className="drawer" role="dialog" aria-modal="true" aria-label={labels.open} data-open={open || undefined} aria-hidden={!open} inert={!open}>
+            <div className="drawer-head">
+              {head}
+              <button type="button" className="icon-btn drawer-close" onClick={close}>
+                <Icon name="close" />
+                <span className="sr-only">{labels.close}</span>
+              </button>
+            </div>
+            <NavLinks items={items} className="drawer-links" />
+            <div className="drawer-actions">{children}</div>
+          </div>
+        </>,
+        document.body,
+      )}
     </>
   )
 }
