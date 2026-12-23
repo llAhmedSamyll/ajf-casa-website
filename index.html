@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>جمعية شباب المستقبل | AJF CASA</title>
-<meta name="description" content="جمعية شباب المستقبل، الدار البيضاء. شباب جمعهم الخير... لإسعاد الغير">
+<meta name="description" content="جمعية شباب المستقبل، الدار البيضاء. شباب جمعهم الخير... لإسعاد الغير" data-fr-content="Association Jeunesse de Futur, Casablanca. Des jeunes unis par le bien, pour le bonheur des autres">
 <meta name="theme-color" content="#14532D">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,7 +58,7 @@ nav a:hover{background:var(--soft);color:var(--deep)}
 .eyebrow{color:var(--green);font-weight:700;font-size:.95rem}
 .hero h1{font-size:clamp(1.9rem,6.5vw,3rem);margin-block:.4rem 1rem}
 .slogan{font-family:"IBM Plex Sans Arabic",sans-serif;font-size:clamp(1.25rem,4.5vw,1.65rem);font-weight:700;color:var(--ink);line-height:1.8;border-inline-start:5px solid var(--orange);padding-inline-start:1rem;unicode-bidi:isolate}
-html[dir="ltr"] .slogan{border-inline-start:0;border-right:5px solid var(--orange);padding:0 1rem 0 0;width:fit-content}
+html[lang="fr"] .slogan{font-family:"IBM Plex Sans",system-ui,sans-serif}
 .actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.75rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.4rem 1.5rem;border-radius:999px;font:inherit;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer}
 .btn.primary{background:var(--orange);color:var(--ink)}
@@ -111,7 +111,7 @@ input[type=text],input[type=email],input[type=tel],select,textarea{width:100%;mi
 .socials b{display:block;color:var(--deep)}
 footer{background:var(--deep);color:#fff;padding-block:2.5rem;text-align:center}
 footer img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:12px;margin:0 auto .75rem}
-footer .slogan,html[dir="ltr"] footer .slogan{color:#fff;border:0;padding:0;margin:.5rem auto;width:auto;font-size:1.15rem}
+footer .slogan{color:#fff;border:0;padding:0;margin:.5rem auto;width:auto;font-size:1.15rem}
 footer small{display:block;opacity:.85}
 @media (max-width:420px){.brand{font-size:.9rem}.brand img{width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -148,7 +148,7 @@ footer small{display:block;opacity:.85}
     <div>
       <p class="eyebrow" data-fr="Casablanca · fondée en 2016">الدار البيضاء · تأسست سنة 2016</p>
       <h1 data-fr="Association Jeunesse de Futur">جمعية شباب المستقبل</h1>
-      <p class="slogan" lang="ar" dir="rtl">شباب جمعهم الخير... لإسعاد الغير</p>
+      <p class="slogan" data-fr="Des jeunes unis par le bien, pour le bonheur des autres">شباب جمعهم الخير... لإسعاد الغير</p>
       <div class="actions">
         <a class="btn primary" href="#volunteer" data-fr="Devenir bénévole">انضم كمتطوع</a>
         <a class="btn secondary" href="#projects" data-fr="Nos activités">أنشطتنا</a>
@@ -306,7 +306,7 @@ footer small{display:block;opacity:.85}
   <div class="wrap">
     <img src="assets/logo.jpg" alt="شعار الجمعية" data-fr-alt="Logo de l’association" width="64" height="64">
     <strong data-fr="Association Jeunesse de Futur (AJF CASA)">جمعية شباب المستقبل (AJF CASA)</strong>
-    <p class="slogan" lang="ar" dir="rtl">شباب جمعهم الخير... لإسعاد الغير</p>
+    <p class="slogan" data-fr="Des jeunes unis par le bien, pour le bonheur des autres">شباب جمعهم الخير... لإسعاد الغير</p>
     <small data-fr="Casablanca · fondée le 20 mars 2016">الدار البيضاء · تأسست يوم 20 مارس 2016</small>
   </div>
 </footer>
@@ -315,7 +315,7 @@ footer small{display:block;opacity:.85}
 (function(){
   var root=document.documentElement, langBtn=document.getElementById('lang'),
       menu=document.getElementById('menu'), nav=document.getElementById('nav');
-  var attrs=['alt','aria-label'];
+  var attrs=['alt','aria-label','content'];
   function setLang(l){
     var fr=l==='fr';
     root.lang=l; root.dir=fr?'ltr':'rtl';
