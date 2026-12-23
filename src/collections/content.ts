@@ -1,20 +1,39 @@
 import type { CollectionConfig } from 'payload'
 import { requireBothLanguages } from '../hooks/publishing.ts'
+import { revalidateDeleted, revalidateDoc } from '../hooks/revalidate.ts'
 import { adminOnly, contentTeam, opportunityTeam, publishedOrSignedIn } from '../lib/access.ts'
-import { body, cover, labels, location, order, published, slug, summary, title } from './fields.ts'
+import { body, cover, groups, labels, location, order, published, slug, summary, title } from './fields.ts'
 
 const access = { read: publishedOrSignedIn, create: contentTeam, update: contentTeam, delete: adminOnly }
-const hooks = { beforeChange: [requireBothLanguages('title')] }
+const refresh = { afterChange: [revalidateDoc], afterDelete: [revalidateDeleted] }
+const hooks = { beforeChange: [requireBothLanguages('title')], ...refresh }
 
 export const Pages: CollectionConfig = {
   slug: 'pages', labels: labels('صفحة', 'الصفحات', 'Page', 'Pages'),
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug', 'published'] },
-  access, hooks, fields: [title, slug, body, cover, published],
+  admin: { group: groups.content, useAsTitle: 'title', defaultColumns: ['title', 'key', 'published'] },
+  access, hooks,
+  fields: [
+    title, slug, body, cover,
+    {
+      name: 'key', type: 'select', unique: true, index: true,
+      label: { ar: 'مكانها في الموقع', fr: 'Place sur le site' },
+      admin: {
+        position: 'sidebar',
+        description: 'اختر «من نحن» لصفحة التعريف. اتركه فارغًا لصفحة عادية. / « Qui sommes-nous » pour la page de présentation ; vide pour une page simple.',
+      },
+      options: [
+        { value: 'about', label: { ar: 'من نحن', fr: 'Qui sommes-nous' } },
+        { value: 'privacy', label: { ar: 'سياسة الخصوصية', fr: 'Confidentialité' } },
+        { value: 'transparency', label: { ar: 'الشفافية', fr: 'Transparence' } },
+      ],
+    },
+    published,
+  ],
 }
 
 export const Projects: CollectionConfig = {
   slug: 'projects', labels: labels('مشروع', 'المشاريع', 'Projet', 'Projets'),
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'domain', 'date', 'published'] },
+  admin: { group: groups.content, useAsTitle: 'title', defaultColumns: ['title', 'domain', 'date', 'published'] },
   access, hooks, defaultSort: '-date',
   fields: [
     title, slug, summary, body,
@@ -42,7 +61,7 @@ export const Projects: CollectionConfig = {
 
 export const Opportunities: CollectionConfig = {
   slug: 'opportunities', labels: labels('فرصة تطوع', 'فرص التطوع', 'Mission', 'Missions bénévoles'),
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'startsAt', 'state', 'published'] },
+  admin: { group: groups.content, useAsTitle: 'title', defaultColumns: ['title', 'startsAt', 'state', 'published'] },
   access: { ...access, create: opportunityTeam, update: opportunityTeam },
   hooks, defaultSort: 'startsAt',
   fields: [
@@ -76,7 +95,7 @@ export const Opportunities: CollectionConfig = {
 
 export const News: CollectionConfig = {
   slug: 'news', labels: labels('خبر', 'الأخبار', 'Actualité', 'Actualités'),
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'publishedAt', 'published'] },
+  admin: { group: groups.content, useAsTitle: 'title', defaultColumns: ['title', 'publishedAt', 'published'] },
   access, hooks, defaultSort: '-publishedAt',
   fields: [
     title, slug, summary, body,
@@ -87,8 +106,8 @@ export const News: CollectionConfig = {
 
 export const Partners: CollectionConfig = {
   slug: 'partners', labels: labels('شريك', 'الشركاء', 'Partenaire', 'Partenaires'),
-  admin: { useAsTitle: 'name', defaultColumns: ['name', 'published'] },
-  access, hooks: { beforeChange: [requireBothLanguages('name')] }, defaultSort: 'order',
+  admin: { group: groups.content, useAsTitle: 'name', defaultColumns: ['name', 'published'] },
+  access, hooks: { beforeChange: [requireBothLanguages('name')], ...refresh }, defaultSort: 'order',
   fields: [
     { name: 'name', type: 'text', localized: true, required: true, label: { ar: 'الاسم', fr: 'Nom' } },
     {

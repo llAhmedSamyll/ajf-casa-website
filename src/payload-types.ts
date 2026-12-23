@@ -159,6 +159,10 @@ export interface Page {
     [k: string]: unknown;
   } | null;
   cover?: (number | null) | Media;
+  /**
+   * اختر «من نحن» لصفحة التعريف. اتركه فارغًا لصفحة عادية. / « Qui sommes-nous » pour la page de présentation ; vide pour une page simple.
+   */
+  key?: ('about' | 'privacy' | 'transparency') | null;
   published?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -472,6 +476,7 @@ export interface PagesSelect<T extends boolean = true> {
   slug?: T;
   body?: T;
   cover?: T;
+  key?: T;
   published?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -680,6 +685,9 @@ export interface SiteSetting {
   heroImage?: (number | null) | Media;
   footerText?: string | null;
   contactEmail?: string | null;
+  /**
+   * يُستعمل أيضًا لزر واتساب. / Sert aussi pour le bouton WhatsApp.
+   */
   contactPhone?: string | null;
   headquarters?: string | null;
   socials?:
@@ -689,12 +697,51 @@ export interface SiteSetting {
         id?: string | null;
       }[]
     | null;
+  /**
+   * أرقام موثقة فقط، مع مصدرها. / Chiffres vérifiés uniquement, avec leur source.
+   */
   counters?:
     | {
         label?: string | null;
         value: number;
         source: string;
         updatedOn: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * من الأقدم إلى الأحدث. / Du plus ancien au plus récent.
+   */
+  timeline?:
+    | {
+        period: string;
+        text: string;
+        image?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  domains?:
+    | {
+        key: 'solidarity' | 'health' | 'social' | 'environment' | 'education';
+        title: string;
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  faq?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * مبالغ حقيقية فقط، مثل كلفة قفة. تظهر خلال الحملة المرخصة. / Montants réels uniquement ; visibles pendant la campagne autorisée.
+   */
+  donationOutcomes?:
+    | {
+        amount: number;
+        label: string;
         id?: string | null;
       }[]
     | null;
@@ -750,6 +797,36 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         value?: T;
         source?: T;
         updatedOn?: T;
+        id?: T;
+      };
+  timeline?:
+    | T
+    | {
+        period?: T;
+        text?: T;
+        image?: T;
+        id?: T;
+      };
+  domains?:
+    | T
+    | {
+        key?: T;
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  faq?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  donationOutcomes?:
+    | T
+    | {
+        amount?: T;
+        label?: T;
         id?: T;
       };
   updatedAt?: T;

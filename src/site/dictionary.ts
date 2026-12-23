@@ -1,0 +1,135 @@
+import type { Lang } from './i18n.ts'
+
+/** Interface wording only. Everything the association writes (texts, numbers, contacts) comes from the admin. */
+const ar = {
+  skip: 'انتقل إلى المحتوى',
+  nav: { home: 'الرئيسية', about: 'من نحن', domains: 'مجالاتنا', projects: 'مشاريعنا', volunteer: 'تطوّع', news: 'الأخبار', partners: 'الشركاء', contact: 'تواصل معنا', donate: 'تبرّع' },
+  menu: 'القائمة', close: 'إغلاق', switchTo: 'Français', switchLabel: 'Passer au français',
+  theme: { toDark: 'الوضع الداكن', toLight: 'الوضع الفاتح' },
+  admin: 'دخول الإدارة',
+  cta: { volunteer: 'كن متطوعًا', donate: 'تبرّع', projects: 'اكتشف مشاريعنا', more: 'اقرأ المزيد', all: 'عرض الكل', contact: 'تواصل معنا', whatsapp: 'راسلنا على واتساب', share: 'مشاركة', copied: 'تم النسخ', copy: 'نسخ', back: 'رجوع' },
+  paths: {
+    title: 'ثلاث طرق لتصنع الفرق',
+    volunteer: { title: 'تطوّع بوقتك', text: 'اختر فرصة مفتوحة وانضم إلى فريق الميدان.' },
+    donate: { title: 'ساهم في قوافلنا', text: 'قفف غذائية، ملابس شتوية، أدوية ووجبات.' },
+    projects: { title: 'تابع أثرنا', text: 'مبادرات حقيقية في الدار البيضاء وخارجها.' },
+  },
+  home: {
+    domains: 'مجالات التدخل', domainsLead: 'نعمل حيث تكون الحاجة، بأيدي شباب متطوعين.',
+    opportunities: 'فرص التطوع', opportunitiesLead: 'فرص مفتوحة الآن لمن يريد أن يشارك.',
+    impact: 'أثرنا بالأرقام', impactNote: 'أرقام موثقة: المصدر وتاريخ التحديث',
+    journey: 'مسارنا', journeyLead: 'محطات من رحلة بدأت بسبعة شباب.',
+    projects: 'آخر المشاريع', news: 'آخر الأخبار',
+    social: 'تابعنا', socialLead: 'تابع أنشطتنا أولًا بأول.',
+    partners: 'شركاؤنا', faq: 'أسئلة شائعة',
+    band: { title: 'الخير يبدأ بخطوة', text: 'انضم إلى متطوعينا أو ساهم في الحملة القادمة.' },
+  },
+  projects: { title: 'المشاريع والمبادرات', lead: 'مبادرات نظمها متطوعو الجمعية.', all: 'الكل', ongoing: 'جارٍ', completed: 'منجز', empty: 'لا توجد مشاريع منشورة في هذا التصنيف بعد.', domain: 'المجال', place: 'المكان', date: 'التاريخ', status: 'الحالة', photos: 'صور', related: 'مشاريع أخرى' },
+  volunteer: {
+    title: 'فرص التطوع', lead: 'انضم إلى فريق متطوعي الجمعية وشارك في صناعة الأثر.',
+    open: 'التسجيل مفتوح', closed: 'التسجيل مغلق', finished: 'نشاط منتهٍ', empty: 'لا توجد فرص منشورة حاليًا. تابعنا لتعرف بالفرص القادمة.',
+    when: 'الموعد', where: 'المكان', hours: 'ساعات التطوع', places: 'العدد المطلوب', skills: 'المهارات المطلوبة',
+    apply: 'سجّل اهتمامك', applyNote: 'سيتواصل معك فريق الجمعية لتأكيد مشاركتك.',
+    applyMsg: (t: string) => `السلام عليكم، أرغب في التطوع في: ${t}`,
+    membership: { title: 'الانخراط في الجمعية', text: 'يمكنك أيضًا الانخراط عضوًا عبر استمارة العضوية الرسمية واختيار اللجنة التي ترى نفسك فيها.' },
+    hoursUnit: (n: string) => `${n} ساعة`, placesUnit: (n: string) => `${n} متطوع`,
+  },
+  news: { title: 'الأخبار', lead: 'جديد الجمعية وأنشطتها.', empty: 'لا توجد أخبار منشورة بعد.', published: 'نُشر في' },
+  about: { journey: 'مسارنا 2016–2026', fallback: 'سيُنشر التعريف الكامل بالجمعية قريبًا.' },
+  domains: { title: 'مجالات التدخل', lead: 'خمسة مجالات نعمل فيها بالتضامن والالتزام.', see: 'مشاريع هذا المجال' },
+  partners: { title: 'الشركاء', lead: 'نعتز بشراكاتنا التي تدعم عمل الشباب التطوعي.', empty: 'ستُنشر قائمة الشركاء قريبًا.', callTitle: 'مؤسستكم تريد دعم مبادراتنا؟', callText: 'تواصلوا معنا لبناء شراكة باتفاق مكتوب يخدم الصالح العام.', visit: 'زيارة الموقع' },
+  contact: {
+    title: 'تواصل معنا', lead: 'سؤال، اقتراح، أو رغبة في التطوع والشراكة؟ راسلونا وسنرد عليكم في أقرب وقت.',
+    whatsapp: 'واتساب', phone: 'الهاتف', email: 'البريد الإلكتروني', address: 'المقر', map: 'فتح في الخريطة', social: 'مواقع التواصل',
+  },
+  donate: {
+    title: 'تبرعك يصل إلى من يحتاجه',
+    lead: 'بدعمكم تستمر قوافلنا وحملاتنا: قفف غذائية، ملابس شتوية، أدوية، ووجبات إفطار.',
+    campaign: 'حملة تبرع مرخصة', authorization: 'رقم الترخيص', until: 'تنتهي الحملة في',
+    holder: 'صاحب الحساب', bank: 'البنك', copyAll: 'نسخ بيانات التحويل', qr: 'امسح الرمز لنسخ RIB على هاتفك',
+    confirm: 'أرسل إشعار التحويل عبر واتساب', confirmNote: 'بعد التحويل، أرسل لنا الإشعار لتأكيد الاستلام وشكرك.',
+    confirmMsg: 'السلام عليكم، قمت بتحويل تبرع لفائدة جمعية شباب المستقبل. أرفق إشعار التحويل.',
+    outcomes: 'ماذا يحقق تبرعك', mad: 'درهم',
+    safety: 'لا نطلب أبدًا رقم بطاقتك أو كلمة سرك البنكية. حوّل فقط إلى الحساب المعروض في هذه الصفحة.',
+    noCampaign: { title: 'لا توجد حملة جمع تبرعات مالية مفتوحة حاليًا', text: 'تُفتح التبرعات المالية خلال الحملات المرخصة فقط، طبقًا للقانون 18.18. يمكنك دعمنا اليوم بطرق أخرى:' },
+    inKind: { title: 'تبرع عيني', text: 'ملابس شتوية، مواد غذائية، أغطية أو مستلزمات مدرسية. راسلنا لننسق معك.', msg: 'السلام عليكم، أرغب في تقديم تبرع عيني.' },
+    time: { title: 'تبرع بوقتك', text: 'انضم إلى فرص التطوع المفتوحة.' },
+    companies: { title: 'المؤسسات والشركات', text: 'الرعاية والشراكة تتم باتفاق مكتوب. تواصل معنا.' },
+  },
+  footer: { quick: 'روابط سريعة', domains: 'مجالاتنا', contact: 'تواصل', rights: 'جميع الحقوق محفوظة', madeFor: 'موقع الجمعية' },
+  notFound: { title: 'الصفحة غير موجودة', text: 'ربما نُقلت هذه الصفحة أو لم تعد منشورة.', home: 'العودة إلى الرئيسية' },
+  meta: { description: 'جمعية شبابية تضامنية من سيدي عثمان بالدار البيضاء، تعمل منذ 2016 في التضامن والصحة والبيئة والأعمال الاجتماعية.' },
+}
+
+const fr: typeof ar = {
+  skip: 'Aller au contenu',
+  nav: { home: 'Accueil', about: 'Qui sommes-nous', domains: 'Domaines', projects: 'Projets', volunteer: 'Bénévolat', news: 'Actualités', partners: 'Partenaires', contact: 'Contact', donate: 'Faire un don' },
+  menu: 'Menu', close: 'Fermer', switchTo: 'العربية', switchLabel: 'التبديل إلى العربية',
+  theme: { toDark: 'Mode sombre', toLight: 'Mode clair' },
+  admin: 'Espace administration',
+  cta: { volunteer: 'Devenir bénévole', donate: 'Faire un don', projects: 'Découvrir nos projets', more: 'Lire la suite', all: 'Tout voir', contact: 'Nous contacter', whatsapp: 'Écrire sur WhatsApp', share: 'Partager', copied: 'Copié', copy: 'Copier', back: 'Retour' },
+  paths: {
+    title: 'Trois façons d’agir',
+    volunteer: { title: 'Donnez de votre temps', text: 'Choisissez une mission ouverte et rejoignez l’équipe de terrain.' },
+    donate: { title: 'Soutenez nos caravanes', text: 'Paniers alimentaires, vêtements d’hiver, médicaments et repas.' },
+    projects: { title: 'Suivez notre impact', text: 'Des actions concrètes à Casablanca et au-delà.' },
+  },
+  home: {
+    domains: 'Domaines d’intervention', domainsLead: 'Nous agissons là où le besoin existe, avec de jeunes bénévoles.',
+    opportunities: 'Missions bénévoles', opportunitiesLead: 'Des missions ouvertes pour celles et ceux qui veulent agir.',
+    impact: 'Notre impact en chiffres', impactNote: 'Chiffres vérifiés : source et date de mise à jour',
+    journey: 'Notre parcours', journeyLead: 'Les étapes d’une aventure lancée par sept jeunes.',
+    projects: 'Derniers projets', news: 'Dernières actualités',
+    social: 'Suivez-nous', socialLead: 'Retrouvez nos activités au jour le jour.',
+    partners: 'Nos partenaires', faq: 'Questions fréquentes',
+    band: { title: 'Le bien commence par un pas', text: 'Rejoignez nos bénévoles ou soutenez la prochaine campagne.' },
+  },
+  projects: { title: 'Projets et actions', lead: 'Des initiatives menées par les bénévoles de l’association.', all: 'Tous', ongoing: 'En cours', completed: 'Réalisé', empty: 'Aucun projet publié dans cette catégorie pour le moment.', domain: 'Domaine', place: 'Lieu', date: 'Date', status: 'État', photos: 'Photos', related: 'Autres projets' },
+  volunteer: {
+    title: 'Missions bénévoles', lead: 'Rejoignez l’équipe des bénévoles et participez à créer un impact.',
+    open: 'Inscriptions ouvertes', closed: 'Inscriptions fermées', finished: 'Mission terminée', empty: 'Aucune mission publiée pour le moment. Suivez-nous pour les prochaines.',
+    when: 'Quand', where: 'Où', hours: 'Heures de bénévolat', places: 'Bénévoles recherchés', skills: 'Compétences recherchées',
+    apply: 'Je suis intéressé·e', applyNote: 'L’équipe de l’association vous contactera pour confirmer votre participation.',
+    applyMsg: (t: string) => `Bonjour, je souhaite participer comme bénévole à : ${t}`,
+    membership: { title: 'Adhérer à l’association', text: 'Vous pouvez aussi devenir membre via le formulaire officiel d’adhésion et choisir votre commission.' },
+    hoursUnit: (n: string) => `${n} h`, placesUnit: (n: string) => `${n} bénévoles`,
+  },
+  news: { title: 'Actualités', lead: 'Les nouvelles de l’association et de ses actions.', empty: 'Aucune actualité publiée pour le moment.', published: 'Publié le' },
+  about: { journey: 'Notre parcours 2016–2026', fallback: 'La présentation complète de l’association sera publiée prochainement.' },
+  domains: { title: 'Domaines d’intervention', lead: 'Cinq domaines où nous agissons avec solidarité et engagement.', see: 'Projets de ce domaine' },
+  partners: { title: 'Partenaires', lead: 'Nous sommes fiers des partenariats qui soutiennent l’action bénévole des jeunes.', empty: 'La liste des partenaires sera publiée prochainement.', callTitle: 'Votre institution souhaite soutenir nos initiatives ?', callText: 'Contactez-nous pour construire un partenariat par convention écrite au service de l’intérêt général.', visit: 'Visiter le site' },
+  contact: {
+    title: 'Contact', lead: 'Une question, une proposition, l’envie de bénévolat ou de partenariat ? Écrivez-nous, nous vous répondrons au plus vite.',
+    whatsapp: 'WhatsApp', phone: 'Téléphone', email: 'E-mail', address: 'Siège', map: 'Ouvrir dans la carte', social: 'Réseaux sociaux',
+  },
+  donate: {
+    title: 'Votre don parvient à ceux qui en ont besoin',
+    lead: 'Grâce à votre soutien, nos caravanes et campagnes continuent : paniers alimentaires, vêtements d’hiver, médicaments et repas de ftour.',
+    campaign: 'Campagne de dons autorisée', authorization: 'N° d’autorisation', until: 'Fin de la campagne le',
+    holder: 'Titulaire', bank: 'Banque', copyAll: 'Copier les coordonnées', qr: 'Scannez pour copier le RIB sur votre téléphone',
+    confirm: 'Envoyer le justificatif sur WhatsApp', confirmNote: 'Après le virement, envoyez-nous le justificatif pour confirmer la réception et vous remercier.',
+    confirmMsg: 'Bonjour, j’ai effectué un don par virement à l’Association Jeunesse de Futur. Voici le justificatif.',
+    outcomes: 'Ce que permet votre don', mad: 'MAD',
+    safety: 'Nous ne demandons jamais votre numéro de carte ni vos codes bancaires. Ne virez que sur le compte affiché sur cette page.',
+    noCampaign: { title: 'Aucune collecte de dons en argent n’est ouverte actuellement', text: 'Les dons en argent ne sont ouverts que pendant les campagnes autorisées, conformément à la loi 18.18. Vous pouvez nous soutenir autrement dès aujourd’hui :' },
+    inKind: { title: 'Don en nature', text: 'Vêtements d’hiver, denrées, couvertures ou fournitures scolaires. Écrivez-nous pour organiser la remise.', msg: 'Bonjour, je souhaite faire un don en nature.' },
+    time: { title: 'Donnez de votre temps', text: 'Rejoignez une mission bénévole ouverte.' },
+    companies: { title: 'Entreprises et institutions', text: 'Le mécénat et les partenariats se font par convention écrite. Contactez-nous.' },
+  },
+  footer: { quick: 'Liens rapides', domains: 'Nos domaines', contact: 'Contact', rights: 'Tous droits réservés', madeFor: 'Site de l’association' },
+  notFound: { title: 'Page introuvable', text: 'Cette page a peut-être été déplacée ou n’est plus publiée.', home: 'Retour à l’accueil' },
+  meta: { description: 'Association de jeunesse et de solidarité de Sidi Othmane, Casablanca, active depuis 2016 dans la solidarité, la santé, l’environnement et l’action sociale.' },
+}
+
+export const dictionaries = { ar, fr }
+export type Dict = typeof ar
+export const t = (lang: Lang): Dict => dictionaries[lang]
+
+/** Labels for the project domain select (same values as the admin). */
+export const domainLabels: Record<string, Record<Lang, string>> = {
+  solidarity: { ar: 'التضامن', fr: 'Solidarité' },
+  health: { ar: 'الصحة', fr: 'Santé' },
+  education: { ar: 'التعليم', fr: 'Éducation' },
+  environment: { ar: 'البيئة', fr: 'Environnement' },
+  social: { ar: 'العمل الاجتماعي', fr: 'Action sociale' },
+}

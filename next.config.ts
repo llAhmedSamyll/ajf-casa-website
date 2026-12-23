@@ -1,6 +1,17 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
 
+/** French addresses use French words; the pages live under the shared folder names. */
+const frenchSegments: Record<string, string> = {
+  'a-propos': 'about',
+  domaines: 'domains',
+  projets: 'projects',
+  benevolat: 'volunteer',
+  actualites: 'news',
+  'faire-un-don': 'donate',
+  partenaires: 'partners',
+}
+
 const nextConfig: NextConfig = {
   async headers() {
     return [{
@@ -13,9 +24,12 @@ const nextConfig: NextConfig = {
       ],
     }]
   },
+  async rewrites() {
+    return Object.entries(frenchSegments).map(([fr, folder]) => ({ source: `/fr/${fr}/:path*`, destination: `/fr/${folder}/:path*` }))
+  },
   async redirects() {
-    // Temporary until the public bilingual site lands in the next phase.
-    return [{ source: '/', destination: '/admin', permanent: false }]
+    // An English folder name under /fr goes to its French address, so each page has one URL.
+    return Object.entries(frenchSegments).map(([fr, folder]) => ({ source: `/fr/${folder}/:path*`, destination: `/fr/${fr}/:path*`, permanent: true }))
   },
 }
 

@@ -1,5 +1,6 @@
 import type { Access, CollectionConfig } from 'payload'
 import { adminField, adminOnly, hasRole } from '../lib/access.ts'
+import { groups } from './fields.ts'
 
 const selfOrAdmin: Access = ({ req }) => (hasRole(req.user, 'admin') ? true : req.user ? { id: { equals: req.user.id } } : false)
 
@@ -12,7 +13,7 @@ export const Users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 4,
     cookies: { secure: process.env.NODE_ENV === 'production', sameSite: 'Lax' },
   },
-  admin: { useAsTitle: 'email', defaultColumns: ['email', 'role'] },
+  admin: { group: groups.admin, useAsTitle: 'email', defaultColumns: ['email', 'role'] },
   access: { create: adminOnly, delete: adminOnly, read: selfOrAdmin, update: selfOrAdmin },
   hooks: {
     beforeChange: [

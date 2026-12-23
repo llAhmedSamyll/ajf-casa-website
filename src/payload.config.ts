@@ -21,7 +21,12 @@ const { useS3 } = readEnv()
 export default buildConfig({
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
   secret: process.env.PAYLOAD_SECRET || '',
-  admin: { user: Users.slug, importMap: { baseDir: dirname }, meta: { titleSuffix: ' | AJF CASA' } },
+  admin: {
+    user: Users.slug,
+    importMap: { baseDir: dirname },
+    meta: { titleSuffix: ' | AJF CASA' },
+    components: { beforeDashboard: ['/components/admin/Dashboard#Dashboard'] },
+  },
   i18n: { supportedLanguages: { ar, fr }, fallbackLanguage: 'ar' },
   localization: {
     locales: [{ code: 'ar', label: 'العربية', rtl: true }, { code: 'fr', label: 'Français' }],

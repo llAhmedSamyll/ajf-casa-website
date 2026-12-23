@@ -1,3 +1,4 @@
+import { groups } from '../collections/fields.ts'
 import type { Field, GlobalConfig } from 'payload'
 import { adminOnly } from '../lib/access.ts'
 
@@ -10,6 +11,7 @@ const text = (name: string, ar: string, fr: string): Field => ({ name, type: 'te
 export const DonationSettings: GlobalConfig = {
   slug: 'donation-settings',
   label: { ar: 'إعدادات التبرع (محمية)', fr: 'Dons (protégé)' },
+  admin: { group: groups.admin },
   access: { read: adminOnly, update: adminOnly },
   hooks: {
     beforeChange: [

@@ -2,7 +2,13 @@ import type { Field } from 'payload'
 
 export const published: Field = {
   name: 'published', type: 'checkbox', defaultValue: false, index: true,
-  label: { ar: 'منشور على الموقع', fr: 'Publié sur le site' }, admin: { position: 'sidebar' },
+  label: { ar: 'منشور على الموقع', fr: 'Publié sur le site' },
+  admin: { position: 'sidebar', components: { Cell: '/components/admin/PublishedCell#PublishedCell' } },
+}
+export const groups = {
+  content: { ar: 'محتوى الموقع', fr: 'Contenu du site' },
+  files: { ar: 'الصور والملفات', fr: 'Images et fichiers' },
+  admin: { ar: 'الإدارة', fr: 'Administration' },
 }
 export const order: Field = { name: 'order', type: 'number', defaultValue: 0, label: { ar: 'الترتيب', fr: 'Ordre' }, admin: { position: 'sidebar' } }
 export const title: Field = { name: 'title', type: 'text', localized: true, required: true, label: { ar: 'العنوان', fr: 'Titre' } }
