@@ -14,15 +14,17 @@ const frenchSegments: Record<string, string> = {
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [{
-      source: '/:path*',
-      headers: [
-        { key: 'X-Content-Type-Options', value: 'nosniff' },
-        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-      ],
-    }]
+    const common = [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    ]
+    return [
+      // The camera is allowed only inside the admin (attendance scanner at /admin/scan).
+      { source: '/((?!admin).*)', headers: [...common, { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }] },
+      { source: '/admin/:path*', headers: [...common, { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' }] },
+      { source: '/admin', headers: [...common, { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' }] },
+    ]
   },
   async rewrites() {
     return Object.entries(frenchSegments).map(([fr, folder]) => ({ source: `/fr/${fr}/:path*`, destination: `/fr/${folder}/:path*` }))

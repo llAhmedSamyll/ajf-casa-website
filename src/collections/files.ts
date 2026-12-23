@@ -1,7 +1,11 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionBeforeOperationHook, type CollectionConfig, type Where } from 'payload'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { compressUpload } from '../hooks/compressUpload.ts'
 import { revalidateDeleted, revalidateDoc } from '../hooks/revalidate.ts'
-import { adminOnly, signedIn } from '../lib/access.ts'
+import { adminOnly, hasRole, isVolunteer, signedIn } from '../lib/access.ts'
+import { compressImage } from '../lib/compressImage.ts'
+import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
 import { groups } from './fields.ts'
 
 export const Media: CollectionConfig = {
@@ -20,6 +24,20 @@ export const Media: CollectionConfig = {
   fields: [{ name: 'alt', type: 'text', localized: true, label: { ar: 'وصف الصورة', fr: 'Texte alternatif' } }],
 }
 
+/** Photos become WebP under 1.5 MB without camera/GPS data; PDFs are kept as sent (max 4 MB). */
+const compressVolunteerFile: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
+  const file = req.file
+  if ((operation !== 'create' && operation !== 'update') || !file) return args
+  if (file.mimetype === 'application/pdf') {
+    if (file.size > 4_000_000) throw new APIError('PDF أكبر من 4 ميغابايت / PDF de plus de 4 Mo', 413)
+    return args
+  }
+  const original = file.tempFilePath ? await readFile(file.tempFilePath) : file.data
+  const data = await compressImage(original)
+  req.file = { name: `${path.parse(file.name).name.replace(/[^A-Za-z0-9-]+/g, '-').slice(0, 40) || 'file'}.webp`, data, mimetype: 'image/webp', size: data.length }
+  return args
+}
+
 /** Official form templates now; filled volunteer documents in a later phase. */
 export const PrivateFiles: CollectionConfig = {
   slug: 'private-files',
@@ -28,4 +46,48 @@ export const PrivateFiles: CollectionConfig = {
   access: { read: adminOnly, create: adminOnly, update: adminOnly, delete: adminOnly },
   upload: { staticDir: 'storage/private', mimeTypes: ['application/pdf'] },
   fields: [{ name: 'description', type: 'text', label: { ar: 'وصف', fr: 'Description' } }],
+}
+
+/**
+ * Volunteers' own files (profile photo, ID copy): private bucket, never a public URL. Each download
+ * passes this access check: the owner and the volunteer team (admins see ID copies; managers do not).
+ */
+export const VolunteerFiles: CollectionConfig = {
+  slug: 'volunteer-files',
+  labels: { singular: { ar: 'ملف متطوع', fr: 'Fichier bénévole' }, plural: { ar: 'ملفات المتطوعين', fr: 'Fichiers bénévoles' } },
+  admin: { group: groups.volunteers, defaultColumns: ['filename', 'kind', 'owner', 'createdAt'], hidden: ({ user }) => !hasRole(user, 'admin') },
+  access: {
+    create: ({ req }) => isVolunteer(req.user) || hasRole(req.user, 'admin', 'volunteerManager'),
+    read: ({ req }): boolean | Where => {
+      if (hasRole(req.user, 'admin')) return true
+      if (hasRole(req.user, 'volunteerManager')) return { kind: { equals: 'photo' } }
+      if (isVolunteer(req.user)) return { owner: { equals: (req.user as { id: number }).id } }
+      return false
+    },
+    update: () => false,
+    delete: ({ req }) => (hasRole(req.user, 'admin') ? true : isVolunteer(req.user) ? { owner: { equals: (req.user as { id: number }).id } } : false),
+  },
+  hooks: {
+    beforeOperation: [compressVolunteerFile],
+    beforeChange: [
+      async ({ data, operation, req }) => {
+        if (operation !== 'create') return data
+        if (isVolunteer(req.user)) data.owner = (req.user as { id: number }).id
+        if (data.kind === 'idCopy' && !(await getVolunteerRules(req.payload)).collectNationalId)
+          throw new APIError('رفع نسخة البطاقة غير مفعّل حاليًا. / L’envoi de la copie de CIN n’est pas activé.', 400)
+        return data
+      },
+    ],
+  },
+  upload: { staticDir: 'storage/volunteer-files', mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] },
+  fields: [
+    {
+      name: 'kind', type: 'select', required: true, defaultValue: 'photo', label: { ar: 'النوع', fr: 'Type' },
+      options: [
+        { value: 'photo', label: { ar: 'صورة شخصية', fr: 'Photo' } },
+        { value: 'idCopy', label: { ar: 'نسخة البطاقة الوطنية', fr: 'Copie CIN' } },
+      ],
+    },
+    { name: 'owner', type: 'relationship', relationTo: 'volunteers', index: true, label: { ar: 'المتطوع', fr: 'Bénévole' }, admin: { readOnly: true } },
+  ],
 }

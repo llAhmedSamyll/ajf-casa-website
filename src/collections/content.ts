@@ -80,6 +80,14 @@ export const Opportunities: CollectionConfig = {
       admin: { description: 'تُمنح كاملة لكل من سُجل حضوره بمسح QR. / Accordées en entier à chaque présence scannée.' },
     },
     { name: 'capacity', type: 'number', required: true, min: 1, label: { ar: 'العدد المطلوب', fr: 'Places' } },
+    {
+      name: 'applyUntil', type: 'date', label: { ar: 'آخر أجل للتقديم (اختياري)', fr: 'Date limite de candidature (facultatif)' },
+      admin: { date: { pickerAppearance: 'dayAndTime' } },
+    },
+    {
+      name: 'archivedAt', type: 'date', label: { ar: 'أُرشفت في', fr: 'Archivée le' },
+      admin: { readOnly: true, position: 'sidebar', description: { ar: 'تلقائيًا عند احتساب الساعات في نهاية اليوم.', fr: 'Automatiquement quand les heures sont créditées.' } },
+    },
     { name: 'skills', type: 'array', label: { ar: 'المهارات المطلوبة', fr: 'Compétences' }, fields: [{ name: 'name', type: 'text', localized: true, label: { ar: 'المهارة', fr: 'Compétence' } }] },
     {
       name: 'state', type: 'select', required: true, defaultValue: 'open', label: { ar: 'حالة التسجيل', fr: 'Inscriptions' },

@@ -20,6 +20,8 @@ export const segments = {
   partners: { ar: 'partners', fr: 'partenaires' },
   contact: { ar: 'contact', fr: 'contact' },
   page: { ar: 'p', fr: 'p' },
+  account: { ar: 'account', fr: 'account' },
+  certificate: { ar: 'certificate', fr: 'certificate' },
 } as const
 export type RouteKey = keyof typeof segments
 
@@ -46,3 +48,10 @@ export const formatDate = (lang: Lang, value?: string | null, opts: Intl.DateTim
   value ? dateFmt(lang, opts).format(new Date(value)) : ''
 
 export const formatNumber = (lang: Lang, n: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-MA' : 'fr-MA').format(n)
+
+/** Arabic counted noun for hours: 1 ساعة واحدة, 2 ساعتان, 3–10 ساعات, 11+ ساعة. */
+export function arHours(n: number, formatted = String(n)) {
+  if (n === 1) return 'ساعة واحدة'
+  if (n === 2) return 'ساعتان'
+  return `${formatted} ${n % 100 >= 3 && n % 100 <= 10 ? 'ساعات' : 'ساعة'}`
+}

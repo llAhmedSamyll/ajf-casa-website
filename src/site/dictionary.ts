@@ -1,4 +1,4 @@
-import type { Lang } from './i18n.ts'
+import { arHours, type Lang } from './i18n.ts'
 
 /** Interface wording only. Everything the association writes (texts, numbers, contacts) comes from the admin. */
 const ar = {
@@ -29,10 +29,10 @@ const ar = {
     title: 'فرص التطوع', lead: 'انضم إلى فريق متطوعي الجمعية وشارك في صناعة الأثر.',
     open: 'التسجيل مفتوح', closed: 'التسجيل مغلق', finished: 'نشاط منتهٍ', empty: 'لا توجد فرص منشورة حاليًا. تابعنا لتعرف بالفرص القادمة.',
     when: 'الموعد', where: 'المكان', hours: 'ساعات التطوع', places: 'العدد المطلوب', skills: 'المهارات المطلوبة',
-    apply: 'سجّل اهتمامك', applyNote: 'سيتواصل معك فريق الجمعية لتأكيد مشاركتك.',
+    apply: 'سجّل اهتمامك', applyNote: 'سيراجع فريق الجمعية طلبك ويخبرك بالقرار في حسابك وعبر البريد.',
     applyMsg: (t: string) => `السلام عليكم، أرغب في التطوع في: ${t}`,
     membership: { title: 'الانخراط في الجمعية', text: 'يمكنك أيضًا الانخراط عضوًا عبر استمارة العضوية الرسمية واختيار اللجنة التي ترى نفسك فيها.' },
-    hoursUnit: (n: string) => `${n} ساعة`, placesUnit: (n: string) => `${n} متطوع`,
+    hoursUnit: (n: string) => arHours(Number(n.replace(/[^\d]/g, '')) || 0, n), placesUnit: (n: string) => `${n} متطوع`,
   },
   news: { title: 'الأخبار', lead: 'جديد الجمعية وأنشطتها.', empty: 'لا توجد أخبار منشورة بعد.', published: 'نُشر في' },
   about: { journey: 'مسارنا 2016–2026', fallback: 'سيُنشر التعريف الكامل بالجمعية قريبًا.' },
@@ -89,7 +89,7 @@ const fr: typeof ar = {
     title: 'Missions bénévoles', lead: 'Rejoignez l’équipe des bénévoles et participez à créer un impact.',
     open: 'Inscriptions ouvertes', closed: 'Inscriptions fermées', finished: 'Mission terminée', empty: 'Aucune mission publiée pour le moment. Suivez-nous pour les prochaines.',
     when: 'Quand', where: 'Où', hours: 'Heures de bénévolat', places: 'Bénévoles recherchés', skills: 'Compétences recherchées',
-    apply: 'Je suis intéressé·e', applyNote: 'L’équipe de l’association vous contactera pour confirmer votre participation.',
+    apply: 'Je suis intéressé·e', applyNote: 'L’équipe examinera votre candidature et vous informera dans votre espace et par e-mail.',
     applyMsg: (t: string) => `Bonjour, je souhaite participer comme bénévole à : ${t}`,
     membership: { title: 'Adhérer à l’association', text: 'Vous pouvez aussi devenir membre via le formulaire officiel d’adhésion et choisir votre commission.' },
     hoursUnit: (n: string) => `${n} h`, placesUnit: (n: string) => `${n} bénévoles`,

@@ -52,7 +52,7 @@ export function storagePlugins(enabled: boolean): Plugin[] {
     // Private documents: no public URL; every download passes Payload's access check first.
     s3Storage({
       enabled, config, bucket: e.privateBucket, alwaysInsertFields: true,
-      collections: { 'private-files': true },
+      collections: { 'private-files': true, 'volunteer-files': true },
     }),
     ...(enabled ? [routeMediaUploadsThroughServer] : []),
   ]

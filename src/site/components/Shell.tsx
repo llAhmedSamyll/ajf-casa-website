@@ -4,6 +4,7 @@ import type { SiteSetting } from '../../payload-types.ts'
 import { t } from '../dictionary.ts'
 import { href, otherLang, type Lang } from '../i18n.ts'
 import { whatsappLink } from '../data.ts'
+import { AccountLink } from './account.tsx'
 import { LangSwitch, MobileMenu, NavLinks, ThemeToggle } from './client.tsx'
 import { Icon, PlatformIcon, platforms, type Platform } from './Icons.tsx'
 
@@ -47,11 +48,13 @@ export function Header({ lang, settings }: { lang: Lang; settings: SiteSetting }
         <div className="header-actions">
           <LangSwitch to={to} label={d.switchTo} title={d.switchLabel} />
           <ThemeToggle labels={d.theme} />
+          <AccountLink lang={lang} className="icon-btn" compact />
           <Link href={href(lang, 'donate')} className="btn btn-accent btn-sm">
             <Icon name="heart" size={18} />
             <span>{d.nav.donate}</span>
           </Link>
           <MobileMenu items={[{ href: href(lang), label: d.nav.home, exact: true }, ...items, { href: href(lang, 'partners'), label: d.nav.partners }]} labels={{ open: d.menu, close: d.close }}>
+            <AccountLink lang={lang} className="btn btn-ghost" />
             <Link href={href(lang, 'volunteer')} className="btn btn-primary">{d.cta.volunteer}</Link>
             <Link href={href(lang, 'donate')} className="btn btn-accent">{d.nav.donate}</Link>
           </MobileMenu>

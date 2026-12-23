@@ -1,8 +1,9 @@
 import type { Access, CollectionConfig } from 'payload'
-import { adminField, adminOnly, hasRole } from '../lib/access.ts'
+import { adminField, adminOnly, hasRole, isStaff } from '../lib/access.ts'
 import { groups } from './fields.ts'
 
-const selfOrAdmin: Access = ({ req }) => (hasRole(req.user, 'admin') ? true : req.user ? { id: { equals: req.user.id } } : false)
+// Only team accounts: a volunteer session must never match a team member with the same number.
+const selfOrAdmin: Access = ({ req }) => (hasRole(req.user, 'admin') ? true : isStaff(req.user) ? { id: { equals: req.user!.id } } : false)
 
 export const Users: CollectionConfig = {
   slug: 'users',

@@ -63,6 +63,7 @@ export type SupportedTimezones =
 
 export interface Config {
   auth: {
+    volunteers: VolunteerAuthOperations;
     users: UserAuthOperations;
   };
   blocks: {};
@@ -72,9 +73,13 @@ export interface Config {
     opportunities: Opportunity;
     news: News;
     partners: Partner;
+    volunteers: Volunteer;
+    applications: Application;
     media: Media;
+    'volunteer-files': VolunteerFile;
     'private-files': PrivateFile;
     users: User;
+    'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -87,9 +92,13 @@ export interface Config {
     opportunities: OpportunitiesSelect<false> | OpportunitiesSelect<true>;
     news: NewsSelect<false> | NewsSelect<true>;
     partners: PartnersSelect<false> | PartnersSelect<true>;
+    volunteers: VolunteersSelect<false> | VolunteersSelect<true>;
+    applications: ApplicationsSelect<false> | ApplicationsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'volunteer-files': VolunteerFilesSelect<false> | VolunteerFilesSelect<true>;
     'private-files': PrivateFilesSelect<false> | PrivateFilesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -102,20 +111,52 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'donation-settings': DonationSetting;
+    'volunteer-settings': VolunteerSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'donation-settings': DonationSettingsSelect<false> | DonationSettingsSelect<true>;
+    'volunteer-settings': VolunteerSettingsSelect<false> | VolunteerSettingsSelect<true>;
   };
   locale: 'ar' | 'fr';
   widgets: {
     collections: CollectionsWidget;
   };
-  user: User;
+  user: Volunteer | User;
   jobs: {
     tasks: unknown;
     workflows: unknown;
   };
+}
+export interface VolunteerAuthOperations {
+  forgotPassword:
+    | {
+        email: string;
+      }
+    | {
+        username: string;
+      };
+  login:
+    | {
+        email: string;
+        password: string;
+      }
+    | {
+        password: string;
+        username: string;
+      };
+  registerFirstUser: {
+    password: string;
+    username: string;
+    email: string;
+  };
+  unlock:
+    | {
+        email: string;
+      }
+    | {
+        username: string;
+      };
 }
 export interface UserAuthOperations {
   forgotPassword: {
@@ -264,6 +305,11 @@ export interface Opportunity {
    */
   hours: number;
   capacity: number;
+  applyUntil?: string | null;
+  /**
+   * تلقائيًا عند احتساب الساعات في نهاية اليوم.
+   */
+  archivedAt?: string | null;
   skills?:
     | {
         name?: string | null;
@@ -322,12 +368,110 @@ export interface Partner {
   createdAt: string;
 }
 /**
+ * بيانات شخصية: الاطلاع للمدير ومسؤول التطوع فقط. / Données personnelles : administrateurs et responsables bénévoles uniquement.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "private-files".
+ * via the `definition` "volunteers".
  */
-export interface PrivateFile {
+export interface Volunteer {
   id: number;
-  description?: string | null;
+  fullName?: string | null;
+  photo?: (number | null) | VolunteerFile;
+  familyName?: string | null;
+  firstName?: string | null;
+  educationLevel?: string | null;
+  specialization?: string | null;
+  profession?: string | null;
+  /**
+   * مشفّر في قاعدة البيانات. يظهر كاملًا للمدير فقط.
+   */
+  nationalId?: string | null;
+  address?: string | null;
+  maritalStatus?: ('single' | 'married' | 'divorced' | 'widowed') | null;
+  priorMembership?: ('yes' | 'no') | null;
+  priorMembershipWhen?: string | null;
+  priorMembershipName?: string | null;
+  languages?: ('arabic' | 'french' | 'english' | 'amazigh' | 'spanish')[] | null;
+  skills?:
+    | (
+        | 'graphicDesign'
+        | 'photography'
+        | 'videoEditing'
+        | 'programming'
+        | 'animation'
+        | 'crafts'
+        | 'training'
+        | 'communication'
+        | 'organization'
+        | 'marketing'
+        | 'writing'
+        | 'publicSpeaking'
+        | 'theatre'
+      )[]
+    | null;
+  otherSkills?: string | null;
+  committees?:
+    | (
+        | 'social'
+        | 'womenChildren'
+        | 'organizational'
+        | 'media'
+        | 'legal'
+        | 'finance'
+        | 'hr'
+        | 'medical'
+        | 'training'
+        | 'environment'
+      )[]
+    | null;
+  idCopy?: (number | null) | VolunteerFile;
+  formConsent?: boolean | null;
+  formConsentAt?: string | null;
+  formConsentVersion?: string | null;
+  birthDate?: string | null;
+  isMinor?: boolean | null;
+  guardianConsent?: boolean | null;
+  privacyConsent?: boolean | null;
+  privacyConsentAt?: string | null;
+  accountStatus?: ('active' | 'suspended') | null;
+  memberStatus?: ('applicant' | 'member' | 'former') | null;
+  feePaidYear?: number | null;
+  profileComplete?: boolean | null;
+  totalHours?: number | null;
+  notes?: string | null;
+  deletionRequestedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  /**
+   * يُحفظ بصيغة دولية: 2126… / Format international : 2126…
+   */
+  username: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'volunteers';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "volunteer-files".
+ */
+export interface VolunteerFile {
+  id: number;
+  kind: 'photo' | 'idCopy';
+  owner?: (number | null) | Volunteer;
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -341,6 +485,42 @@ export interface PrivateFile {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * قائمة المراجعة: صفِّ حسب الحالة «جديد».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "applications".
+ */
+export interface Application {
+  id: number;
+  reference: string;
+  volunteer?: (number | null) | Volunteer;
+  opportunity?: (number | null) | Opportunity;
+  volunteerName?: string | null;
+  /**
+   * تبقى محفوظة حتى لو حُذفت الفرصة.
+   */
+  opportunityTitle?: {
+    ar?: string | null;
+    fr?: string | null;
+    startsAt?: string | null;
+    endsAt?: string | null;
+    hours?: number | null;
+  };
+  status: 'submitted' | 'reviewing' | 'accepted' | 'waitlisted' | 'rejected' | 'withdrawn';
+  assignedTo?: (number | null) | User;
+  decidedAt?: string | null;
+  decidedBy?: (number | null) | User;
+  motivation?: string | null;
+  internalNotes?: string | null;
+  attendedAt?: string | null;
+  attendanceBy?: (number | null) | User;
+  hoursCredited?: number | null;
+  creditedAt?: string | null;
+  certificateCode?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -368,6 +548,45 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "private-files".
+ */
+export interface PrivateFile {
+  id: number;
+  description?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * من فعل ماذا بالبيانات الشخصية. لا يحتوي على القيم نفسها.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs".
+ */
+export interface AuditLog {
+  id: number;
+  action: string;
+  actorType: 'staff' | 'volunteer' | 'system';
+  actorId?: string | null;
+  actorEmail?: string | null;
+  targetCollection?: string | null;
+  targetId?: string | null;
+  summary?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -414,8 +633,20 @@ export interface PayloadLockedDocument {
         value: number | Partner;
       } | null)
     | ({
+        relationTo: 'volunteers';
+        value: number | Volunteer;
+      } | null)
+    | ({
+        relationTo: 'applications';
+        value: number | Application;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'volunteer-files';
+        value: number | VolunteerFile;
       } | null)
     | ({
         relationTo: 'private-files';
@@ -424,12 +655,21 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'audit-logs';
+        value: number | AuditLog;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'volunteers';
+        value: number | Volunteer;
+      }
+    | {
+        relationTo: 'users';
+        value: number | User;
+      };
   updatedAt: string;
   createdAt: string;
 }
@@ -439,10 +679,15 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'volunteers';
+        value: number | Volunteer;
+      }
+    | {
+        relationTo: 'users';
+        value: number | User;
+      };
   key?: string | null;
   value?:
     | {
@@ -514,6 +759,8 @@ export interface OpportunitiesSelect<T extends boolean = true> {
   endsAt?: T;
   hours?: T;
   capacity?: T;
+  applyUntil?: T;
+  archivedAt?: T;
   skills?:
     | T
     | {
@@ -557,6 +804,95 @@ export interface PartnersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "volunteers_select".
+ */
+export interface VolunteersSelect<T extends boolean = true> {
+  fullName?: T;
+  photo?: T;
+  familyName?: T;
+  firstName?: T;
+  educationLevel?: T;
+  specialization?: T;
+  profession?: T;
+  nationalId?: T;
+  address?: T;
+  maritalStatus?: T;
+  priorMembership?: T;
+  priorMembershipWhen?: T;
+  priorMembershipName?: T;
+  languages?: T;
+  skills?: T;
+  otherSkills?: T;
+  committees?: T;
+  idCopy?: T;
+  formConsent?: T;
+  formConsentAt?: T;
+  formConsentVersion?: T;
+  birthDate?: T;
+  isMinor?: T;
+  guardianConsent?: T;
+  privacyConsent?: T;
+  privacyConsentAt?: T;
+  accountStatus?: T;
+  memberStatus?: T;
+  feePaidYear?: T;
+  profileComplete?: T;
+  totalHours?: T;
+  notes?: T;
+  deletionRequestedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  username?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "applications_select".
+ */
+export interface ApplicationsSelect<T extends boolean = true> {
+  reference?: T;
+  volunteer?: T;
+  opportunity?: T;
+  volunteerName?: T;
+  opportunityTitle?:
+    | T
+    | {
+        ar?: T;
+        fr?: T;
+        startsAt?: T;
+        endsAt?: T;
+        hours?: T;
+      };
+  status?: T;
+  assignedTo?: T;
+  decidedAt?: T;
+  decidedBy?: T;
+  motivation?: T;
+  internalNotes?: T;
+  attendedAt?: T;
+  attendanceBy?: T;
+  hoursCredited?: T;
+  creditedAt?: T;
+  certificateCode?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -588,6 +924,27 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "volunteer-files_select".
+ */
+export interface VolunteerFilesSelect<T extends boolean = true> {
+  kind?: T;
+  owner?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -632,6 +989,21 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs_select".
+ */
+export interface AuditLogsSelect<T extends boolean = true> {
+  action?: T;
+  actorType?: T;
+  actorId?: T;
+  actorEmail?: T;
+  targetCollection?: T;
+  targetId?: T;
+  summary?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -772,6 +1144,28 @@ export interface DonationSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "volunteer-settings".
+ */
+export interface VolunteerSetting {
+  id: number;
+  applicationsOpen?: boolean | null;
+  /**
+   * لا تفعّله قبل تأكيد التصريح/الإذن لدى اللجنة الوطنية (CNDP، القانون 09-08). يتطلب أيضًا مفتاح التشفير FIELD_ENCRYPTION_KEY في الاستضافة.
+   */
+  collectNationalId?: boolean | null;
+  /**
+   * اختياري. وإلا يُستعمل البريد العمومي للجمعية.
+   */
+  notifyEmail?: string | null;
+  keepClosedApplicationsMonths?: number | null;
+  keepIncompleteAccountsMonths?: number | null;
+  keepFormerMemberIdMonths?: number | null;
+  keepAuditMonths?: number | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -851,6 +1245,22 @@ export interface DonationSettingsSelect<T extends boolean = true> {
   instructions?: T;
   lastChangedBy?: T;
   lastChangedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "volunteer-settings_select".
+ */
+export interface VolunteerSettingsSelect<T extends boolean = true> {
+  applicationsOpen?: T;
+  collectNationalId?: T;
+  notifyEmail?: T;
+  keepClosedApplicationsMonths?: T;
+  keepIncompleteAccountsMonths?: T;
+  keepFormerMemberIdMonths?: T;
+  keepAuditMonths?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

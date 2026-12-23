@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { PageHero, WhatsAppButton } from '@/site/components/Blocks'
 import { ShareButton } from '@/site/components/client'
+import { ApplyBox } from '@/site/components/account'
 import { Icon } from '@/site/components/Icons'
 import { Img } from '@/site/components/Media'
 import { Rich } from '@/site/components/Rich'
@@ -62,15 +63,9 @@ export default async function OpportunityPage({ params }: Props) {
               <div><dt><Icon name="clock" size={16} /> {v.hours}</dt><dd>{v.hoursUnit(formatNumber(lang, item.hours))}</dd></div>
               <div><dt><Icon name="users" size={16} /> {v.places}</dt><dd>{v.placesUnit(formatNumber(lang, item.capacity))}</dd></div>
             </dl>
-            {open && (
-              <>
-                <WhatsAppButton lang={lang} settings={s} text={v.applyMsg(item.title)} label={v.apply} />
-                {s.contactEmail && (
-                  <a className="btn btn-ghost" href={`mailto:${s.contactEmail}?subject=${encodeURIComponent(item.title)}`}><Icon name="mail" size={18} />{d.contact.email}</a>
-                )}
-                <p className="muted" style={{ margin: 0, fontSize: '.92rem' }}>{v.applyNote}</p>
-              </>
-            )}
+            <ApplyBox lang={lang} opportunityId={item.id} open={open && new Date(item.endsAt).getTime() > Date.now() && (!item.applyUntil || new Date(item.applyUntil).getTime() > Date.now())} />
+            {open && <p className="muted" style={{ margin: 0, fontSize: '.92rem' }}>{v.applyNote}</p>}
+            <WhatsAppButton lang={lang} settings={s} text={v.applyMsg(item.title)} label={d.cta.whatsapp} className="btn btn-ghost" />
             <ShareButton title={item.title} label={d.cta.share} done={d.cta.copied} />
           </aside>
         </div>

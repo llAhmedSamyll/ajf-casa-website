@@ -8,10 +8,19 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
 import { News, Opportunities, Pages, Partners, Projects } from './collections/content.ts'
-import { Media, PrivateFiles } from './collections/files.ts'
+import { Applications } from './collections/Applications.ts'
+import { AuditLogs } from './collections/AuditLogs.ts'
+import { Media, PrivateFiles, VolunteerFiles } from './collections/files.ts'
+import { Volunteers } from './collections/Volunteers.ts'
 import { Users } from './collections/Users.ts'
 import { DonationSettings } from './globals/DonationSettings.ts'
 import { SiteSettings } from './globals/SiteSettings.ts'
+import { VolunteerSettings } from './globals/VolunteerSettings.ts'
+import {
+  applyEndpoint, attendanceCloseEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, dailyJobEndpoint,
+  deleteAccountEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
+} from './endpoints/volunteer.ts'
+import { resendAdapter } from './lib/mail.ts'
 import { readEnv } from './lib/env.ts'
 import { storagePlugins } from './lib/storage.ts'
 
@@ -25,7 +34,11 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: dirname },
     meta: { titleSuffix: ' | AJF CASA' },
-    components: { beforeDashboard: ['/components/admin/Dashboard#Dashboard'] },
+    components: {
+      beforeDashboard: ['/components/admin/Dashboard#Dashboard'],
+      views: { scan: { Component: '/components/admin/ScanView#ScanView', path: '/scan' } },
+      afterNavLinks: ['/components/admin/ScanNavLink#ScanNavLink'],
+    },
   },
   i18n: { supportedLanguages: { ar, fr }, fallbackLanguage: 'ar' },
   localization: {
@@ -33,8 +46,15 @@ export default buildConfig({
     defaultLocale: 'ar',
     fallback: false,
   },
-  collections: [Pages, Projects, Opportunities, News, Partners, Media, PrivateFiles, Users],
-  globals: [SiteSettings, DonationSettings],
+  collections: [
+    Pages, Projects, Opportunities, News, Partners,
+    { ...Volunteers, endpoints: [deleteAccountEndpoint] },
+    { ...Applications, endpoints: [applyEndpoint, withdrawEndpoint] },
+    Media, VolunteerFiles, PrivateFiles, Users, AuditLogs,
+  ],
+  endpoints: [volunteerConfigEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceCloseEndpoint, dailyJobEndpoint],
+  email: resendAdapter(),
+  globals: [SiteSettings, DonationSettings, VolunteerSettings],
   editor: lexicalEditor(),
   db: postgresAdapter({
     pool: {
