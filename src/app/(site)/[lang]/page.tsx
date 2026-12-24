@@ -3,12 +3,13 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { Counters, Faq, FaqLocation, MoreLink, NewsCard, OpportunityCard, PartnerGrid, ProjectCard, SectionHead, SocialHub, Timeline } from '@/site/components/Blocks'
+import { BankDetails } from '@/site/components/BankDetails'
 import { Icon } from '@/site/components/Icons'
 import { HeroCarousel, type Slide } from '@/site/components/HeroCarousel'
 import { VideoFeature } from '@/site/components/VideoFeature'
 import { socialLinks } from '@/site/components/Shell'
 import { asMedia, getAcceptedCounts, getNews, getOpportunities, getPartners, getProjects, getSettings, payloadClient } from '@/site/data'
-import { getPublicDonation } from '@/lib/donation'
+import { getBankDetails } from '@/lib/donation'
 import { t } from '@/site/dictionary'
 import { dirOf, href, isLang } from '@/site/i18n'
 import { pageMeta, type PageProps } from '@/site/seo'
@@ -28,13 +29,13 @@ export default async function Home({ params }: PageProps) {
   const { lang } = await params
   if (!isLang(lang)) notFound()
   const d = t(lang)
-  const [s, projects, opps, news, partners, donation] = await Promise.all([
+  const [s, projects, opps, news, partners, bank] = await Promise.all([
     getSettings(lang),
     getProjects(lang, { limit: 6 }),
     getOpportunities(lang, { limit: 3, where: { state: { equals: 'open' } } }),
     getNews(lang, { limit: 3 }),
     getPartners(lang),
-    payloadClient().then((p) => getPublicDonation(p, lang)),
+    payloadClient().then((p) => getBankDetails(p, lang)),
   ])
   const latest = projects.docs.slice(0, 3)
   const counts = await getAcceptedCounts(opps.docs.map((o) => o.id))
@@ -119,26 +120,22 @@ export default async function Home({ params }: PageProps) {
         </div>
       </section>
 
-      {/* Authorised campaign running: the bank details button. This page is cached for two minutes, so it
-          carries no bank data itself: the button opens the same popup on the donate page, which is never cached
-          (law 18.18: details disappear the day the campaign ends). */}
-      {donation && (
-        <section className="home-campaign" aria-labelledby="campaign-title">
-          <div className="container">
-            <div className="home-campaign-card" data-reveal>
-              <span className="icon-bubble tone-solidarity"><Icon name="heart" size={26} /></span>
-              <div className="home-campaign-text">
-                <h2 id="campaign-title">{d.donate.homeTitle}</h2>
-                <p>{d.donate.homeText}</p>
-              </div>
-              <div className="home-campaign-actions">
-                <Link href={`${href(lang, 'donate')}#bank`} className="btn btn-primary btn-lg bank-open"><Icon name="card" size={22} /><span>{d.donate.showDetails}</span></Link>
-                <Link href={href(lang, 'donate')} className="link-arrow">{d.donate.moreWays} <Icon name="arrow" size={16} /></Link>
-              </div>
+      {/* Bank details: always here, same button and popup as on the donate page. Saving the donation settings refreshes this page at once. */}
+      <section className="home-bank" aria-labelledby="home-bank-title">
+        <div className="container">
+          <div className="home-bank-card" data-reveal>
+            <span className="icon-bubble tone-solidarity"><Icon name="heart" size={26} /></span>
+            <div className="home-bank-text">
+              <h2 id="home-bank-title">{d.donate.homeTitle}</h2>
+              <p>{d.donate.homeText}</p>
+            </div>
+            <div className="home-bank-actions">
+              <BankDetails lang={lang} settings={s} bank={bank} />
+              <Link href={href(lang, 'donate')} className="link-arrow">{d.donate.moreWays} <Icon name="arrow" size={16} /></Link>
             </div>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       {video && (
         <section className="section video-section" aria-labelledby="video-title">

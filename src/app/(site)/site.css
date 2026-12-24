@@ -647,19 +647,19 @@ a.card:hover .card-media img { transform: scale(1.04); }
 .bank-open svg { flex: none; }
 .bank-open-text { display: grid; gap: 2px; text-align: start; line-height: 1.3; }
 .bank-open-text small { font-size: .82rem; font-weight: 600; opacity: .9; }
-.home-campaign { position: relative; z-index: 2; padding-block: clamp(20px, 3vw, 32px) 0; }
-.home-campaign-card {
+.home-bank { position: relative; z-index: 2; padding-block: clamp(20px, 3vw, 32px) 0; }
+.home-bank-card {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px 22px; padding: clamp(18px, 3vw, 28px);
   border-radius: var(--radius); background: var(--surface); border: 2px solid var(--primary); box-shadow: var(--shadow-sm);
 }
-.home-campaign-text h2 { margin: 0 0 4px; font-size: clamp(1.15rem, 1rem + .6vw, 1.45rem); }
-.home-campaign-text p { margin: 0; color: var(--muted); }
-.home-campaign-actions { display: grid; justify-items: center; gap: 10px; min-width: min(100%, 320px); }
-.home-campaign-actions .bank-open { min-height: 60px; }
+.home-bank-text h2 { margin: 0 0 4px; font-size: clamp(1.15rem, 1rem + .6vw, 1.45rem); }
+.home-bank-text p { margin: 0; color: var(--muted); }
+.home-bank-actions { display: grid; justify-items: center; gap: 10px; min-width: min(100%, 320px); }
+.home-bank-actions .bank-open { min-height: 60px; }
 @media (max-width: 360px) { .bank-open { padding-inline: 14px; gap: 10px; font-size: 1.02rem; } }
 @media (max-width: 760px) {
-  .home-campaign-card { grid-template-columns: auto minmax(0, 1fr); }
-  .home-campaign-actions { grid-column: 1 / -1; min-width: 0; }
+  .home-bank-card { grid-template-columns: auto minmax(0, 1fr); }
+  .home-bank-actions { grid-column: 1 / -1; min-width: 0; }
 }
 .bank-instructions { margin: 16px 0 0; white-space: pre-line; }
 .bank-safety { margin: 16px 0 0; font-size: .95rem; }
@@ -1435,12 +1435,8 @@ html.is-embedded main { padding-top: 0; }
 .copy-btn.is-copied, .copy-btn.is-copied:hover { background: #1B6B3D; border-color: #1B6B3D; color: #FFFFFF; }
 .copy-btn.is-failed { background: #FBE9EB; border-color: #C9364B; color: #8E0F22; white-space: normal; }
 
-/* Donate page without a campaign: the bank details place stays visible and says why it is closed. */
-.bank-closed { margin-bottom: 32px; }
-.bank-closed h2 { display: flex; align-items: center; gap: 10px; }
-.bank-closed h2 svg { flex: none; }
-.bank-closed .btn-lg { width: 100%; max-width: 420px; margin-top: 6px; }
-.bank-closed-other { font-size: 1.4rem; margin: 0 0 16px; }
+.bank-empty { font-size: 1.05rem; line-height: 1.7; }
+.bank-empty p { margin: 0 0 8px; }
 .bank-row .copy-btn.is-failed { grid-column: 1 / -1; }
 @media (max-width: 480px) {
   /* The number gets the whole line and its copy button a full-width tap target below it. */

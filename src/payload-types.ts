@@ -1195,7 +1195,7 @@ export interface SiteSetting {
       }[]
     | null;
   /**
-   * مبالغ حقيقية فقط، مثل كلفة قفة. تظهر خلال الحملة المرخصة.
+   * مبالغ حقيقية فقط، مثل كلفة قفة. تظهر في صفحة التبرع.
    */
   donationOutcomes?:
     | {
@@ -1213,11 +1213,6 @@ export interface SiteSetting {
  */
 export interface DonationSetting {
   id: number;
-  campaignActive?: boolean | null;
-  authorizationNumber?: string | null;
-  dedicatedAccountConfirmed?: boolean | null;
-  startsAt?: string | null;
-  endsAt?: string | null;
   accountHolder?: string | null;
   bankName?: string | null;
   rib?: string | null;
@@ -1338,11 +1333,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
  * via the `definition` "donation-settings_select".
  */
 export interface DonationSettingsSelect<T extends boolean = true> {
-  campaignActive?: T;
-  authorizationNumber?: T;
-  dedicatedAccountConfirmed?: T;
-  startsAt?: T;
-  endsAt?: T;
   accountHolder?: T;
   bankName?: T;
   rib?: T;

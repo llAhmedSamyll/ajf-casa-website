@@ -141,7 +141,7 @@ export const SiteSettings: GlobalConfig = {
           fields: [
             {
               name: 'donationOutcomes', type: 'array', label: { ar: 'ماذا يحقق تبرعك (مبالغ وأمثلة)', fr: 'Ce que permet votre don (montants)' },
-              admin: { description: { ar: 'مبالغ حقيقية فقط، مثل كلفة قفة. تظهر خلال الحملة المرخصة.', fr: 'Montants réels uniquement ; visibles pendant la campagne autorisée.' } },
+              admin: { description: { ar: 'مبالغ حقيقية فقط، مثل كلفة قفة. تظهر في صفحة التبرع.', fr: 'Montants réels uniquement ; visibles sur la page de don.' } },
               fields: [
                 { name: 'amount', type: 'number', required: true, min: 1, label: { ar: 'المبلغ بالدرهم', fr: 'Montant (MAD)' } },
                 { name: 'label', type: 'text', localized: true, required: true, label: { ar: 'ما يوفره', fr: 'Ce qu’il permet' } },

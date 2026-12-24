@@ -1,7 +1,7 @@
 import { Gutter } from '@payloadcms/ui'
 import type { ServerProps, Where } from 'payload'
 
-import { donationStatus } from '../../lib/donation.ts'
+import { emptyBankFields } from '../../lib/donation.ts'
 import { getVolunteerRules } from '../../globals/VolunteerSettings.ts'
 import { applicationCounts, membersWhere, membersWhoVolunteer, volunteersWhere } from '../../lib/people.ts'
 import { BankStatus } from './BankStatus.tsx'
@@ -85,7 +85,7 @@ const copy = {
       items: {
         site: ['إعدادات الموقع', 'اسم الجمعية، صور الواجهة، معلومات التواصل، الأسئلة الشائعة، المسار والمجالات.'],
         volunteer: ['إعدادات التطوع', 'فتح أو إغلاق التسجيل والتقديم، بريد الإشعارات، مدة الاحتفاظ بالبيانات.'],
-        donation: ['إعدادات التبرع', 'الحملة المرخصة وبيانات الحساب البنكي. لا تظهر على الموقع إلا خلال الحملة.'],
+        donation: ['إعدادات التبرع', 'اسم صاحب الحساب والبنك وRIB. تظهر في الصفحة الرئيسية وصفحة التبرع فور حفظها.'],
         users: ['المستخدمون والأدوار', 'من يدخل إلى لوحة التحكم: مدير، محرر محتوى، أو مسؤول تطوع.'],
         audit: ['سجل العمليات', 'من فعل ماذا ومتى (بدون أي بيانات شخصية).'],
         files: ['الملفات الخاصة', 'نماذج ووثائق داخلية لا تظهر على الموقع.'],
@@ -178,7 +178,7 @@ const copy = {
       items: {
         site: ['Réglages du site', 'Nom, images d’accueil, contact, questions fréquentes, parcours et domaines.'],
         volunteer: ['Réglages bénévolat', 'Ouvrir ou fermer inscriptions et candidatures, e-mail de notification, durées de conservation.'],
-        donation: ['Réglages des dons', 'Campagne autorisée et coordonnées bancaires, visibles seulement pendant la campagne.'],
+        donation: ['Réglages des dons', 'Titulaire, banque et RIB. Affichés sur l’accueil et la page de don dès l’enregistrement.'],
         users: ['Utilisateurs et rôles', 'Qui accède au tableau de bord : administrateur, éditeur ou responsable bénévoles.'],
         audit: ['Journal des opérations', 'Qui a fait quoi et quand (sans données personnelles).'],
         files: ['Fichiers privés', 'Modèles et documents internes, jamais publiés sur le site.'],
@@ -283,7 +283,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
     ? await Promise.all([safe<number | null>(() => count('projects', { published: { equals: true } }), null), safe<number | null>(() => count('news', { published: { equals: true } }), null)])
     : [null, null]
   const rules = isAdmin ? await safe<Awaited<ReturnType<typeof getVolunteerRules>> | null>(() => getVolunteerRules(payload as never), null) : null
-  const bank = isAdmin ? await safe(async () => donationStatus(await payload.findGlobal({ slug: 'donation-settings', ...sys }) as never), null) : null
+  const bank = isAdmin ? await safe(async () => emptyBankFields(await payload.findGlobal({ slug: 'donation-settings', ...sys }) as never), null) : null
   const activity = isAdmin
     ? await safe(async () => (await payload.find({ collection: 'audit-logs', sort: '-createdAt', limit: 10, ...sys })).docs as { id: number; action: string; createdAt: string; actorEmail?: string; actorType?: string }[], [])
     : []
@@ -557,7 +557,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const settingsTab = (
     <div className="ajf-stack">
       <Help>{t.set.help}</Help>
-      {bank && <BankStatus status={bank} lang={lang} link />}
+      {bank && <BankStatus empty={bank} lang={lang} link />}
       <ul className="ajf-settings">
         {([['site', '/admin/globals/site-settings'], ['volunteer', '/admin/globals/volunteer-settings'], ['donation', '/admin/globals/donation-settings'], ['users', '/admin/collections/users'], ['audit', '/admin/collections/audit-logs'], ['files', '/admin/collections/private-files']] as const).map(([k, href]) => (
           <li key={k}>

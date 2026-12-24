@@ -1,31 +1,34 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
-import { donationStatus, getPublicDonation } from './donation.ts'
+import { emptyBankFields, getBankDetails } from './donation.ts'
 
-const now = new Date('2026-12-24T12:00:00Z')
-const ready = {
-  campaignActive: true, authorizationNumber: 'TEST', dedicatedAccountConfirmed: true, startsAt: '2026-12-20T12:00:00Z', endsAt: '2026-12-31T12:00:00Z',
-  accountHolder: 'TEST', bankName: 'TEST', rib: '000 TEST',
-}
-const state = (s: object | null) => donationStatus(s as never, now).state
-const publicFor = (s: object) => getPublicDonation({ findGlobal: async () => s } as never, 'ar', now)
+const bank = { accountHolder: 'TEST', bankName: 'TEST', rib: '000 TEST' }
+const read = (s: object) => getBankDetails({ findGlobal: async () => s } as never, 'ar')
 
-describe('bank details button', () => {
-  it('shows only when complete, switched on and within the campaign dates', () => {
-    assert.equal(state(ready), 'visible')
-    assert.equal(state({ ...ready, endsAt: '2026-12-24T00:30:00Z' }), 'visible') // last day included
-    assert.equal(state({ ...ready, campaignActive: false }), 'inactive')
-    assert.equal(state({ ...ready, startsAt: '2026-12-25T12:00:00Z' }), 'early')
-    assert.equal(state({ ...ready, endsAt: '2026-12-23T12:00:00Z' }), 'ended')
-    assert.equal(state({}), 'empty')
-    assert.equal(state(null), 'empty')
+describe('bank details', () => {
+  it('are always given to the site, whatever else is stored', async () => {
+    for (const extra of [{}, { campaignActive: false }, { campaignActive: false, authorizationNumber: '', startsAt: null, endsAt: '2020-01-01T00:00:00Z' }]) {
+      const b = await read({ ...bank, ...extra })
+      assert.equal(b.rib, '000 TEST')
+      assert.equal(b.entered, true)
+    }
   })
-  it('names exactly what is missing', () => {
-    assert.deepEqual(donationStatus({ ...ready, rib: '', authorizationNumber: null }, now), { state: 'incomplete', missing: ['authorizationNumber', 'rib'] })
+  it('say "not entered" only when there is no account number', async () => {
+    assert.equal((await read({})).entered, false)
+    assert.equal((await read({ ...bank, rib: '  ' })).entered, false)
+    assert.equal((await read({ iban: 'TEST' })).entered, true)
+    assert.deepEqual(emptyBankFields({ ...bank, rib: '' }), ['rib'])
+    assert.deepEqual(emptyBankFields(null), ['accountHolder', 'bankName', 'rib'])
   })
-  it('gives the site bank details only in the visible state (law 18.18)', async () => {
-    assert.equal((await publicFor(ready))?.rib, '000 TEST')
-    for (const change of [{ campaignActive: false }, { rib: '' }, { endsAt: '2026-12-23T12:00:00Z' }]) assert.equal(await publicFor({ ...ready, ...change }), null)
+  it('have no licence or campaign field left in the settings, and stay admin-only in the API', () => {
+    const text = readFileSync(new URL('../globals/DonationSettings.ts', import.meta.url), 'utf8')
+    for (const gone of ['campaignActive', 'authorizationNumber', 'dedicatedAccountConfirmed', 'startsAt', 'endsAt']) assert.ok(!text.includes(gone), gone)
+    assert.match(text, /access: \{ read: adminOnly, update: adminOnly \}/)
+  })
+  it('are never tied to a licence or campaign in the words shown to visitors', () => {
+    const text = readFileSync(new URL('../site/dictionary.ts', import.meta.url), 'utf8')
+    assert.doesNotMatch(text, /18\.18|مرخص|ترخيص|غير منشورة|campagnes? (de dons )?autoris|autorisation/)
   })
 })

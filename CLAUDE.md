@@ -6,7 +6,7 @@ Read `docs/BRIEF.md` first, then `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `do
 - Never publish or commit personal data from the association's internal documents: no national ID numbers, birth dates, home addresses, parents' names, marital status, or personal phone numbers. Team page = names + roles only.
 - Bank details for the donate page are placeholders until Ahmed pastes the confirmed values himself.
 - Official French name: Association Jeunesse de Futur. Keep it in one central config constant anyway.
-- Donate page: time-boxed authorized campaign only (Moroccan law 18.18); RIB hidden outside campaign dates. Sponsorship page is separate, for companies, via written agreements.
+- Donate page and home: the bank details button is always shown (Ahmed's decision, 2026-12-25), with no licence, campaign or date condition; it depends only on the bank details being entered in Donation settings. Sponsorship page is separate, for companies, via written agreements.
 - Only partner so far: Ministère délégué Chargé de la Jeunesse (Casablanca-Settat / Ben M'sick Moulay Rachid); confirm logo-use permission before launch.
 - Bilingual Arabic (RTL) + French (LTR) from day one; no page ships in one language only.
 - Admin/CMS must be usable by a non-technical association member.
