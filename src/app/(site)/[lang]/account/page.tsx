@@ -13,6 +13,7 @@ import { currentVolunteer } from '@/site/volunteer'
 import { attendanceToken, qrVisible } from '@/lib/attendance'
 import { missingProfileFields } from '@/lib/officialForm'
 import { memberUrl } from '@/lib/memberCard'
+import { optionalInternalPath } from '@/lib/safeRedirect'
 import { getVolunteerRules } from '@/globals/VolunteerSettings'
 
 export const metadata: Metadata = { robots: { index: false } }
@@ -42,8 +43,8 @@ export default async function Account({ params, searchParams }: Props) {
   const certificates = apps.filter((a) => a.certificateCode)
   const notice = one(q.notice)
   const ref = one(q.ref)
-  const nextRaw = one(q.next)
-  const back = nextRaw.startsWith(`/${lang}/`) && !nextRaw.startsWith('//') ? nextRaw : ''
+  // Return address after the profile step: internal same-language path only, else no "back" link.
+  const back = optionalInternalPath(one(q.next), { prefix: `/${lang}/` })
   const attendedAny = apps.some((a) => a.attendedAt)
   const steps = [
     { label: t.flow.step1, done: submittedOrMore },

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { Faq, OpportunityCard, PageHero, SectionHead, WhatsAppButton } from '@/site/components/Blocks'
+import { Faq, FaqLocation, OpportunityCard, PageHero, SectionHead, WhatsAppButton } from '@/site/components/Blocks'
 import { MembershipFile } from '@/site/components/MembershipFile'
 import { getAcceptedCounts, getOpportunities, getSettings } from '@/site/data'
 import { t } from '@/site/dictionary'
@@ -57,6 +57,7 @@ export default async function Volunteer({ params }: PageProps) {
           <div className="container">
             <SectionHead title={d.home.faq} />
             <Faq settings={s} />
+            <FaqLocation lang={lang} settings={s} />
           </div>
         </section>
       )}

@@ -341,7 +341,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
             <header className="ajf-card__head"><span aria-hidden="true">⚡</span><h2 id="dash-quick">{t.quick}</h2></header>
             <ul className="ajf-dash__actions">
               {actions.map((a) => (
-                <li key={a.href}><a href={a.href} {...(a.external ? { target: '_blank', rel: 'noopener' } : {})}><span aria-hidden="true">{a.icon}</span>{a.label}</a></li>
+                <li key={a.href}><a href={a.href} {...(a.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}><span aria-hidden="true">{a.icon}</span>{a.label}</a></li>
               ))}
             </ul>
           </section>

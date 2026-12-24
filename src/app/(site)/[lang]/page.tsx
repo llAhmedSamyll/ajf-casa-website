@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { Counters, Faq, MoreLink, NewsCard, OpportunityCard, PartnerGrid, ProjectCard, SectionHead, SocialHub, Timeline } from '@/site/components/Blocks'
+import { Counters, Faq, FaqLocation, MoreLink, NewsCard, OpportunityCard, PartnerGrid, ProjectCard, SectionHead, SocialHub, Timeline } from '@/site/components/Blocks'
 import { Icon } from '@/site/components/Icons'
 import { HeroCarousel, type Slide } from '@/site/components/HeroCarousel'
 import { VideoFeature } from '@/site/components/VideoFeature'
@@ -197,7 +197,7 @@ export default async function Home({ params }: PageProps) {
         <section className="section home-about" aria-labelledby="journey-title">
           <div className="container">
             <SectionHead id="journey-title" eyebrow={d.nav.about} title={d.home.journey} lead={d.home.journeyLead} />
-            <div className="home-timeline"><Timeline settings={s} limit={4} /></div>
+            <div className="home-timeline"><Timeline lang={lang} settings={s} limit={4} /></div>
             <div className="section-foot"><MoreLink to={href(lang, 'about')} label={d.home.aboutMore} /></div>
           </div>
         </section>
@@ -239,6 +239,7 @@ export default async function Home({ params }: PageProps) {
           <div className="container">
             <SectionHead id="faq-title" title={d.home.faq} />
             <Faq settings={s} />
+            <FaqLocation lang={lang} settings={s} />
           </div>
         </section>
       )}

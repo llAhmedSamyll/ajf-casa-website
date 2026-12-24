@@ -247,19 +247,37 @@ export function LangSwitch({ to, label, title }: { to: Lang; label: string; titl
   )
 }
 
+/**
+ * Copies with the Clipboard API, else with a hidden textarea. The textarea goes inside the open
+ * dialog when there is one: everything outside a modal dialog is inert and cannot be selected.
+ */
+async function copyText(text: string, from: HTMLElement) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const host = from.closest('dialog') ?? document.body
+    const area = Object.assign(document.createElement('textarea'), { value: text, readOnly: true })
+    area.setAttribute('aria-hidden', 'true')
+    Object.assign(area.style, { position: 'fixed', top: '0', insetInlineStart: '-9999px', opacity: '0' })
+    host.append(area)
+    area.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } catch {}
+    area.remove()
+    from.focus({ preventScroll: true })
+    return ok
+  }
+}
+
 export function CopyButton({ text, label, done, className = 'btn btn-ghost btn-sm' }: { text: string; label: string; done: string; className?: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
       type="button"
       className={className}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text)
-        } catch {
-          const area = Object.assign(document.createElement('textarea'), { value: text })
-          document.body.append(area); area.select(); document.execCommand('copy'); area.remove()
-        }
+      onClick={async (e) => {
+        if (!(await copyText(text, e.currentTarget))) return
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
       }}
@@ -267,6 +285,79 @@ export function CopyButton({ text, label, done, className = 'btn btn-ghost btn-s
       <Icon name={copied ? 'check' : 'copy'} size={18} />
       <span aria-live="polite">{copied ? done : label}</span>
     </button>
+  )
+}
+
+/**
+ * Bank details popup (native <dialog>, opened with showModal): the browser keeps focus inside,
+ * makes the page behind inert and closes on Escape. Also closes on the backdrop and the close button,
+ * gives focus back to the button that opened it, and opens by itself for links ending in #bank.
+ */
+export function BankDialog({ id = 'bank', openLabel, title, closeLabel, children }: { id?: string; openLabel: string; title: string; closeLabel: string; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const opener = useRef<HTMLButtonElement>(null)
+
+  const open = () => {
+    const d = dialog.current
+    if (!d || d.open) return
+    if (typeof d.showModal === 'function') d.showModal()
+    else d.setAttribute('open', '')
+    document.documentElement.setAttribute('data-dialog-open', '')
+    d.querySelector<HTMLElement>('.dialog-close')?.focus()
+  }
+  const close = () => {
+    const d = dialog.current
+    if (!d?.open) return
+    if (typeof d.close === 'function') d.close()
+    else { d.removeAttribute('open'); d.dispatchEvent(new Event('close')) }
+  }
+
+  useEffect(() => {
+    const d = dialog.current
+    if (!d) return
+    const onClose = () => {
+      document.documentElement.removeAttribute('data-dialog-open')
+      if (window.location.hash === `#${id}`) history.replaceState(null, '', window.location.pathname + window.location.search)
+      opener.current?.focus({ preventScroll: true })
+    }
+    // Browsers without native Escape handling for <dialog>.
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && d.open) { e.preventDefault(); close() } }
+    const onHash = () => { if (window.location.hash === `#${id}`) open() }
+    d.addEventListener('close', onClose)
+    d.addEventListener('keydown', onKey)
+    window.addEventListener('hashchange', onHash)
+    onHash()
+    return () => {
+      d.removeEventListener('close', onClose)
+      d.removeEventListener('keydown', onKey)
+      window.removeEventListener('hashchange', onHash)
+      document.documentElement.removeAttribute('data-dialog-open')
+    }
+  }, [id]) // open/close only read refs, so the first render's copies stay valid
+
+  return (
+    <>
+      <button ref={opener} type="button" className="btn btn-primary btn-lg bank-open" aria-haspopup="dialog" aria-controls={`${id}-dialog`} onClick={open}>
+        <Icon name="building" size={20} />
+        <span>{openLabel}</span>
+      </button>
+      <dialog
+        ref={dialog} id={`${id}-dialog`} className="bank-dialog" aria-labelledby={`${id}-dialog-title`}
+        // A click on the dialog box itself (not its content) is a click on the backdrop.
+        onClick={(e) => { if (e.target === e.currentTarget) close() }}
+      >
+        <div className="bank-dialog-inner">
+          <div className="bank-dialog-head">
+            <h2 id={`${id}-dialog-title`}>{title}</h2>
+            <button type="button" className="icon-btn dialog-close" onClick={close}>
+              <Icon name="close" />
+              <span className="sr-only">{closeLabel}</span>
+            </button>
+          </div>
+          <div className="bank-dialog-body">{children}</div>
+        </div>
+      </dialog>
+    </>
   )
 }
 

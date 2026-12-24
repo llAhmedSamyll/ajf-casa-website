@@ -455,6 +455,11 @@ a.card:hover .card-media img { transform: scale(1.04); }
 .timeline-card { padding: 16px 18px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); }
 .timeline-card img { margin-top: 12px; border-radius: 10px; aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
 .timeline-gap { color: var(--muted); font-size: .92rem; }
+.timeline-badge { display: inline-block; margin-inline-start: 8px; padding: 1px 9px; border-radius: 999px; font-size: .78rem; font-weight: 700; vertical-align: middle; }
+.timeline-badge.is-current { background: var(--accent-soft); color: var(--accent-text); }
+.timeline-badge.is-upcoming { background: var(--surface-2); color: var(--muted); }
+.timeline li[data-state='upcoming'] .timeline-card { border-style: dashed; }
+.timeline-single::before { display: none; }
 @media (min-width: 900px) { .timeline-2col { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } .timeline-2col::before { display: none; } }
 
 /* ---------- Social hub ---------- */
@@ -486,6 +491,12 @@ a.card:hover .card-media img { transform: scale(1.04); }
 .faq summary::after { content: '+'; flex-shrink: 0; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-text); font-size: 1.3rem; line-height: 1; transition: transform .25s; }
 .faq details[open] summary::after { transform: rotate(45deg); }
 .faq details p { margin: 0; padding: 0 20px 20px; color: var(--muted); }
+.faq-location { display: flex; gap: 14px; align-items: flex-start; max-width: 860px; margin-top: 16px; padding: 18px 20px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.faq-location strong { display: block; }
+.faq-location p { margin: 2px 0 8px; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+.faq-location .link-arrow, .contact-map .link-arrow { flex-wrap: wrap; min-height: 44px; }
+.contact-map { display: block; margin-top: 6px; }
+[dir='rtl'] .faq-location .link-arrow svg:first-child, [dir='rtl'] .contact-map .link-arrow svg:first-child { transform: none; }
 
 /* ---------- Inner pages ---------- */
 .page-hero {
@@ -549,6 +560,33 @@ a.card:hover .card-media img { transform: scale(1.04); }
 [dir='rtl'] .bank-row dd.mono { text-align: right; }
 .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: .02em; direction: ltr; unicode-bidi: isolate; }
 .bank-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.bank-lead { margin: 0 0 16px; color: var(--muted); }
+.bank-open { width: 100%; }
+.bank-instructions { margin: 16px 0 0; white-space: pre-line; }
+.bank-safety { margin: 16px 0 0; font-size: .95rem; }
+/* Bank details popup: centred card on wide screens, bottom sheet on phones; never wider than the screen. */
+.bank-dialog {
+  width: min(560px, calc(100% - 24px)); max-width: none; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+  padding: 0; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--shadow); overflow: hidden;
+}
+.bank-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.bank-dialog-inner { display: flex; flex-direction: column; max-height: inherit; }
+.bank-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 20px; border-bottom: 1px solid var(--border); }
+[dir='rtl'] .bank-dialog-head { padding: 14px 20px 14px 16px; }
+.bank-dialog-head h2 { margin: 0; font-size: 1.2rem; }
+.bank-dialog-body { padding: 18px 20px 22px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
+.bank-dialog .bank-row { min-width: 0; }
+.bank-dialog .bank-actions .btn { flex: 1 1 220px; }
+[data-dialog-open] body { overflow: hidden; }
+@media (max-width: 560px) {
+  .bank-dialog { width: 100%; max-height: 92vh; max-height: 92dvh; margin: auto 0 0; border-radius: var(--radius) var(--radius) 0 0; }
+  .bank-dialog-body { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .bank-row { padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bank-dialog[open] { animation: dialog-in .2s ease-out both; }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+}
 .qr-card { display: grid; justify-items: center; gap: 12px; padding: 24px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); text-align: center; }
 .qr-card .qr { width: min(100%, 220px); padding: 12px; border-radius: 14px; background: #FFFFFF; }
 .qr-card p { margin: 0; color: var(--muted); font-size: .95rem; }
@@ -1041,7 +1079,7 @@ a.contact-card:hover { border-color: var(--border-strong); box-shadow: var(--sha
 .home .sources ul { display: inline-block; text-align: start; }
 .home .social-grid { display: flex; flex-wrap: wrap; justify-content: center; }
 .home .social-grid > li { flex: 0 1 220px; }
-.home .faq { margin-inline: auto; }
+.home .faq, .home .faq-location { margin-inline: auto; }
 .home .partner-card { min-height: 120px; }
 .home-timeline { max-width: 760px; margin-inline: auto; }
 @media (max-width: 640px) {

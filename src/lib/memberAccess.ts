@@ -16,7 +16,12 @@ type Loaded = { ok: true; payload: Payload; volunteer: Record<string, unknown> &
  * sign-in and come back), audit entry for every opening.
  */
 export async function loadMember(request: Request, token: string, what: string): Promise<Loaded> {
-  const raw = decodeURIComponent(token)
+  let raw = ''
+  try {
+    raw = decodeURIComponent(token)
+  } catch {
+    raw = ''
+  }
   const id = readMemberToken(raw) ?? (/^\d{1,9}$/.test(raw) ? Number(raw) : null)
   if (!id) return { ok: false, response: new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } }) }
 

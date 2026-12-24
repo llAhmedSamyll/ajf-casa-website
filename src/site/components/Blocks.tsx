@@ -5,6 +5,9 @@ import type { News, Opportunity, Partner, Project, SiteSetting } from '../../pay
 import { asMedia, whatsappLink } from '../data.ts'
 import { domainLabels, t } from '../dictionary.ts'
 import { formatDate, formatDateRange, formatNumber, formatTimeRange, href, type Lang } from '../i18n.ts'
+import { orderJourney } from '../journey.ts'
+import { mapLink } from '../location.ts'
+import { safeLinkHref } from '../../lib/safeUrl.ts'
 import { CountUp, ShareButton } from './client.tsx'
 import { Icon, PlatformIcon, platforms } from './Icons.tsx'
 import { Img } from './Media.tsx'
@@ -167,18 +170,26 @@ export function Counters({ lang, settings }: { lang: Lang; settings: SiteSetting
   )
 }
 
-export function Timeline({ settings, limit, withImages }: { settings: SiteSetting; limit?: number; withImages?: boolean }) {
-  const items = settings.timeline ?? []
-  const shown = limit ? items.slice(-limit) : items
+/**
+ * The journey, ordered by the dates typed in each entry (see journey.ts): new or edited entries
+ * take their place automatically, and current / upcoming ones get a small label.
+ */
+export function Timeline({ lang, settings, limit, withImages }: { lang: Lang; settings: SiteSetting; limit?: number; withImages?: boolean }) {
+  const shown = orderJourney(settings.timeline, { limit })
   if (!shown.length) return null
+  const labels = t(lang).journey
   return (
-    <ol className="timeline">
-      {shown.map((item) => {
+    <ol className={`timeline${shown.length === 1 ? ' timeline-single' : ''}`}>
+      {shown.map(({ item, state }) => {
         const image = withImages ? asMedia(item.image) : null
+        const badge = state === 'current' ? labels.current : state === 'upcoming' ? labels.upcoming : null
         return (
-          <li key={item.id} data-reveal>
+          <li key={item.id} data-reveal data-state={state}>
             <div className="timeline-card">
-              <span className="timeline-period">{item.period}</span>
+              <span className="timeline-period">
+                {item.period}
+                {badge && <span className={`timeline-badge is-${state}`}>{badge}</span>}
+              </span>
               <span className="timeline-text">{item.text}</span>
               {image && <Img media={image} sizes="(max-width: 760px) 100vw, 600px" />}
             </div>
@@ -219,6 +230,37 @@ export function SocialHub({ lang, settings }: { lang: Lang; settings: SiteSettin
   )
 }
 
+/** "Open in maps" link for the association (pin from location.ts, else the headquarters address). */
+export function MapLink({ lang, settings, className = 'link-arrow' }: { lang: Lang; settings: SiteSetting; className?: string }) {
+  const url = mapLink(settings.headquarters)
+  if (!url) return null
+  const m = t(lang).location
+  return (
+    <a className={className} href={url} target="_blank" rel="noopener noreferrer">
+      <Icon name="pin" size={18} />
+      <span>{m.open}</span>
+      <Icon name="external" size={16} />
+      <span className="sr-only"> ({m.newTab})</span>
+    </a>
+  )
+}
+
+/** Under the FAQ: where the association is, with the maps link. Hidden when nothing is known. */
+export function FaqLocation({ lang, settings }: { lang: Lang; settings: SiteSetting }) {
+  if (!mapLink(settings.headquarters)) return null
+  const m = t(lang).location
+  return (
+    <div className="faq-location" data-reveal>
+      <span className="icon-bubble tone-health"><Icon name="pin" size={22} /></span>
+      <div>
+        <strong>{m.where}</strong>
+        <p>{settings.headquarters?.trim() || m.fallback}</p>
+        <MapLink lang={lang} settings={settings} />
+      </div>
+    </div>
+  )
+}
+
 export function Faq({ settings }: { settings: SiteSetting }) {
   const items = settings.faq ?? []
   if (!items.length) return null
@@ -256,10 +298,11 @@ export function PartnerGrid({ lang, partners }: { lang: Lang; partners: Partner[
             <strong>{p.name}</strong>
           </>
         )
+        const site = safeLinkHref(p.url)
         return (
           <li key={p.id} data-reveal>
-            {p.url ? (
-              <a className="partner-card" href={p.url} target="_blank" rel="noopener noreferrer" title={t(lang).partners.visit}>{inner}</a>
+            {site && /^https?:/i.test(site) ? (
+              <a className="partner-card" href={site} target="_blank" rel="noopener noreferrer" title={t(lang).partners.visit}>{inner}</a>
             ) : (
               <div className="partner-card">{inner}</div>
             )}

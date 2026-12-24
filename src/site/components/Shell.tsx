@@ -4,6 +4,7 @@ import type { SiteSetting } from '../../payload-types.ts'
 import { t } from '../dictionary.ts'
 import { href, otherLang, type Lang } from '../i18n.ts'
 import { whatsappLink } from '../data.ts'
+import { mapLink } from '../location.ts'
 import { AccountLink } from './account.tsx'
 import { LangSwitch, MobileMenu, NavLinks, ThemeToggle, type NavItem } from './client.tsx'
 import { Icon, PlatformIcon, platforms, type Platform } from './Icons.tsx'
@@ -78,7 +79,7 @@ export function Header({ lang, settings }: { lang: Lang; settings: SiteSetting }
 
 export function socialLinks(settings: SiteSetting) {
   const list: { platform: Platform; url: string }[] = (settings.socials ?? [])
-    .filter((s): s is typeof s & { platform: Platform } => Boolean(s.url) && s.platform in platforms)
+    .filter((s): s is typeof s & { platform: Platform } => Boolean(s.url) && /^https:\/\//i.test(s.url) && s.platform in platforms)
     .map((s) => ({ platform: s.platform, url: s.url }))
   const wa = whatsappLink(settings.contactPhone)
   if (wa) list.push({ platform: 'whatsapp', url: wa })
@@ -147,7 +148,16 @@ export function Footer({ lang, settings, extraLinks }: { lang: Lang; settings: S
           <div>
             <h2>{d.footer.contact}</h2>
             <ul className="footer-contact">
-              {settings.headquarters && <li><Icon name="pin" size={18} /><span>{settings.headquarters}</span></li>}
+              {(settings.headquarters || mapLink(settings.headquarters)) && (
+                <li>
+                  <Icon name="pin" size={18} />
+                  {mapLink(settings.headquarters) ? (
+                    <a href={mapLink(settings.headquarters)!} target="_blank" rel="noopener noreferrer" aria-label={`${settings.headquarters?.trim() || d.location.open} — ${d.location.open} (${d.location.newTab})`}>
+                      {settings.headquarters?.trim() || d.location.open}
+                    </a>
+                  ) : <span>{settings.headquarters}</span>}
+                </li>
+              )}
               {settings.contactPhone && <li><Icon name="phone" size={18} /><a href={`tel:${settings.contactPhone.replace(/\s/g, '')}`} dir="ltr">{settings.contactPhone}</a></li>}
               {settings.contactEmail && <li><Icon name="mail" size={18} /><a href={`mailto:${settings.contactEmail}`} dir="ltr">{settings.contactEmail}</a></li>}
             </ul>

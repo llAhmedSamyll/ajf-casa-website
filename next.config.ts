@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      // Directives that cannot break the site's own scripts, images or the YouTube player: no framing by
+      // other sites, no <base> or plugin injection, forms post only to this site.
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" },
     ]
     return [
       // Browsers must always re-check the service worker, so a new version reaches everyone.

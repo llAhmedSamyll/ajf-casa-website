@@ -21,8 +21,34 @@ const adminOnlyField: FieldAccess = ({ req }) => hasRole(req.user, 'admin')
 const adminOrSelfField: FieldAccess = ({ req, id, doc }) => hasRole(req.user, 'admin') || own(req, id ?? doc?.id)
 
 const t = (ar: string, fr: string) => ({ ar, fr })
+/** Public form fields get a length cap (validation only: the database column is unchanged). */
 const text = (name: string, ar: string, fr: string, extra: Partial<Field> = {}): Field =>
-  ({ name, type: 'text', label: t(ar, fr), access: { read: selfOrTeamField, update: selfOrTeamField }, ...extra }) as Field
+  ({ name, type: 'text', maxLength: 150, label: t(ar, fr), access: { read: selfOrTeamField, update: selfOrTeamField }, ...extra }) as Field
+
+const PASSWORD_MIN = 8
+const PASSWORD_MAX = 128
+const FILE_FIELDS = ['photo', 'photo2', 'idCopy', 'idCopyBack'] as const
+const relId = (v: unknown) => (v && typeof v === 'object' && 'id' in v ? (v as { id: unknown }).id : v)
+
+/**
+ * A volunteer may attach only files they uploaded themselves (their photo / ID copy), never another
+ * volunteer's private file by its number; an account created from the site attaches none. The team
+ * (admins, volunteer managers) is not restricted.
+ */
+async function guardOwnFiles({ data, originalDoc, operation, req }: { data?: Record<string, unknown>; originalDoc?: Record<string, unknown>; operation: string; req: PayloadRequest }) {
+  if (!data || isStaff(req.user)) return data
+  for (const field of FILE_FIELDS) {
+    if (!(field in data)) continue
+    const next = relId(data[field])
+    if (next === null || next === undefined || next === '') continue
+    if (operation === 'create' || !isVolunteer(req.user)) { delete data[field]; continue }
+    if (originalDoc && String(next) === String(relId(originalDoc[field]))) continue
+    const file = await req.payload.findByID({ collection: 'volunteer-files', id: next as number, depth: 0, overrideAccess: true, disableErrors: true, req })
+    if (!file || String(relId((file as { owner?: unknown }).owner)) !== String((req.user as { id: unknown }).id))
+      throw new APIError('ملف غير صالح. ارفع الصورة من جديد. / Fichier non valide. Envoyez à nouveau la photo.', 403)
+  }
+  return data
+}
 
 /** Age in whole years on the given day. */
 const ageOn = (birth: string, now = new Date()) => {
@@ -143,8 +169,12 @@ export const Volunteers: CollectionConfig = {
       },
     ],
     beforeValidate: [
+      guardOwnFiles as never,
       ({ data, operation, req }) => {
         if (!data) return data
+        // Server-side password rule (the forms ask for 8+ characters; the API must too).
+        if (typeof data.password === 'string' && (data.password.length < PASSWORD_MIN || data.password.length > PASSWORD_MAX))
+          throw new APIError('كلمة المرور يجب أن تتكون من 8 أحرف على الأقل. / Le mot de passe doit comporter au moins 8 caractères.', 400)
         if (data.username !== undefined) data.username = normalizePhone(data.username as string) ?? data.username
         if (operation === 'create' && !isStaff(req.user)) {
           if (data.privacyConsent !== true) throw new APIError('يجب الموافقة على معالجة البيانات. / Le consentement au traitement des données est requis.', 400)
@@ -326,7 +356,7 @@ export const Volunteers: CollectionConfig = {
                 ],
               },
             },
-            { name: 'address', type: 'textarea', label: t('العنوان', 'Adresse'), access: { read: selfOrTeamField, update: selfOrTeamField } },
+            { name: 'address', type: 'textarea', maxLength: 400, label: t('العنوان', 'Adresse'), access: { read: selfOrTeamField, update: selfOrTeamField } },
             {
               name: 'maritalStatus', type: 'radio', label: t('الحالة العائلية', 'Situation familiale'),
               options: labelsFor(maritalStatusOptions), access: { read: selfOrTeamField, update: selfOrTeamField },
@@ -342,7 +372,7 @@ export const Volunteers: CollectionConfig = {
             },
             { name: 'languages', type: 'select', hasMany: true, label: t('اللغات التي تتحدث بها', 'Langues parlées'), options: labelsFor(languageOptions), access: { read: selfOrTeamField, update: selfOrTeamField } },
             { name: 'skills', type: 'select', hasMany: true, label: t('المهارات التي تتقنها', 'Compétences maîtrisées'), options: labelsFor(skillOptions), access: { read: selfOrTeamField, update: selfOrTeamField } },
-            text('otherSkills', 'مهارات أخرى', 'Autres compétences'),
+            text('otherSkills', 'مهارات أخرى', 'Autres compétences', { maxLength: 300 }),
             { name: 'committees', type: 'select', hasMany: true, label: t('اللجان التي ترى نفسك فيها', 'Commissions souhaitées'), options: labelsFor(committeeOptions), access: { read: selfOrTeamField, update: selfOrTeamField } },
             {
               name: 'idDocType', type: 'select', options: labelsFor(idDocTypeOptions), label: t('وثيقة إثبات الهوية', 'Pièce d’identité'),

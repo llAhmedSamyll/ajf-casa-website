@@ -56,7 +56,7 @@ function media(f: FileDoc, label: string, t: (typeof L)['ar'], big = false) {
   const pdf = (x.mimeType ?? '').includes('pdf') || /\.pdf$/i.test(x.filename ?? '')
   const url = esc(x.url)
   return `<figure class="doc${big ? ' big' : ''}">
-    ${pdf ? `<a class="ph pdf" href="${url}" target="_blank" rel="noopener">PDF</a>` : `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${esc(label)}"></a>`}
+    ${pdf ? `<a class="ph pdf" href="${url}" target="_blank" rel="noopener noreferrer">PDF</a>` : `<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${esc(label)}"></a>`}
     <figcaption>${esc(label)} · <a href="${url}" download="${esc(x.filename ?? 'file')}">${esc(t.download)}</a></figcaption>
   </figure>`
 }
@@ -106,7 +106,7 @@ dialog menu{display:flex;gap:8px;padding:0;margin:12px 0 0;justify-content:flex-
 </style></head><body>
 <div class="bar no-print"><strong>${esc(t.title)}</strong>
 ${canDecide && (status === 'pending' || status === 'rejected') ? `<button class="go" id="approve">✓ ${esc(t.approve)}</button><button class="ret" id="return">↺ ${esc(t.ret)}</button>` : ''}
-<a class="go" href="/admin?scan=1">⌗ ${esc(t.next)}</a>${formUrl ? `<a href="${esc(formUrl)}" target="_blank" rel="noopener">▤ ${esc(t.form2)}</a>` : ''}<button onclick="window.print()">⎙ ${esc(t.print)}</button><a href="${esc(adminUrl)}">${esc(t.admin)}</a></div>
+<a class="go" href="/admin?scan=1">⌗ ${esc(t.next)}</a>${formUrl ? `<a href="${esc(formUrl)}" target="_blank" rel="noopener noreferrer">▤ ${esc(t.form2)}</a>` : ''}<button onclick="window.print()">⎙ ${esc(t.print)}</button><a href="${esc(adminUrl)}">${esc(t.admin)}</a></div>
 <main class="page">
 <header><img class="logo" src="/brand/mark.png" alt=""><div><h1>${esc(v.fullName)}</h1><p>${esc(t.title)} · AJF CASA · #${esc(v.id)}</p></div><span class="status ${esc(status)}">${esc(t.statuses[status] ?? status)}</span></header>
 ${status === 'rejected' && v.membershipNote ? `<p class="note">${esc(v.membershipNote)}</p>` : ''}

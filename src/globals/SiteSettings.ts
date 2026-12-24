@@ -103,7 +103,7 @@ export const SiteSettings: GlobalConfig = {
             },
             {
               name: 'timeline', type: 'array', label: { ar: 'مسار الجمعية (الخط الزمني)', fr: 'Notre parcours (frise)' },
-              admin: { description: 'من الأقدم إلى الأحدث. / Du plus ancien au plus récent.' },
+              admin: { description: 'يُرتَّب تلقائيًا حسب التاريخ المكتوب (مثل «20 مارس 2016» أو «فبراير 2026» أو «رمضان 2026»)، ويظهر «جارٍ الآن» أو «قريبًا» حسب تاريخ اليوم. لا حاجة لإعادة الترتيب. / Classé automatiquement selon la date saisie (ex. « 20 mars 2016 », « Février 2026 », « Ramadan 2026 ») ; « En cours » ou « À venir » s’affiche selon la date du jour. Inutile de réordonner.' },
               fields: [
                 { name: 'period', type: 'text', localized: true, required: true, label: { ar: 'التاريخ كما يظهر', fr: 'Date affichée' } },
                 { name: 'text', type: 'textarea', localized: true, required: true, label: { ar: 'الحدث', fr: 'Événement' } },

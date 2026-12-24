@@ -43,7 +43,7 @@ export default async function About({ params }: PageProps) {
         <section className="section section-alt" aria-labelledby="journey">
           <div className="container" style={{ maxWidth: 860 }}>
             <SectionHead id="journey" title={d.about.journey} lead={d.home.journeyLead} />
-            <Timeline settings={s} withImages />
+            <Timeline lang={lang} settings={s} withImages />
           </div>
         </section>
       )}

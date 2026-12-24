@@ -1,4 +1,5 @@
 import { APIError, type Endpoint, type PayloadRequest } from 'payload'
+import { timingSafeEqual } from 'node:crypto'
 import QRCode from 'qrcode'
 
 import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
@@ -18,6 +19,17 @@ const json = async (req: PayloadRequest) => {
 }
 const err = (ar: string, fr: string, status = 400) => new APIError(`${ar} / ${fr}`, status)
 const volunteerId = (req: PayloadRequest) => (isVolunteer(req.user) ? Number((req.user as { id: number }).id) : null)
+/** Record numbers sent by the browser: positive whole numbers only. */
+const recordId = (v: unknown) => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,9}$/.test(v.trim()) ? Number(v) : NaN
+  return Number.isSafeInteger(n) && n > 0 ? n : null
+}
+/** Constant-time comparison, so the cron secret cannot be guessed from response times. */
+const sameSecret = (given: string | null, expected: string) => {
+  if (!given) return false
+  const a = Buffer.from(given), b = Buffer.from(expected)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
 
 /** Public: what the registration and profile forms should offer. */
 export const volunteerConfigEndpoint: Endpoint = {
@@ -40,7 +52,7 @@ export const applyEndpoint: Endpoint = {
     const vid = volunteerId(req)
     if (!vid) throw err('سجّل الدخول بحساب متطوع.', 'Connectez-vous avec votre compte bénévole.', 401)
     const body = await json(req)
-    const oppId = Number(body.opportunity)
+    const oppId = recordId(body.opportunity)
     if (!oppId) throw err('فرصة غير محددة.', 'Mission non précisée.')
 
     const rules = await getVolunteerRules(req.payload)
@@ -148,8 +160,9 @@ export const withdrawEndpoint: Endpoint = {
   handler: async (req) => {
     const vid = volunteerId(req)
     if (!vid) throw err('سجّل الدخول.', 'Connectez-vous.', 401)
-    const { application } = await json(req)
-    const app = await req.payload.findByID({ collection: 'applications', id: Number(application), depth: 0, overrideAccess: true }).catch(() => null)
+    const appId = recordId((await json(req)).application)
+    if (!appId) throw err('طلب غير موجود.', 'Candidature introuvable.', 404)
+    const app = await req.payload.findByID({ collection: 'applications', id: appId, depth: 0, overrideAccess: true }).catch(() => null)
     if (!app || Number((app.volunteer as { id?: number })?.id ?? app.volunteer) !== vid) throw err('طلب غير موجود.', 'Candidature introuvable.', 404)
     if (app.attendedAt || app.creditedAt || app.status === 'withdrawn') throw err('لا يمكن إلغاء هذا الطلب.', 'Cette candidature ne peut plus être retirée.', 409)
     await req.payload.update({ collection: 'applications', id: app.id, overrideAccess: true, data: { status: 'withdrawn' } })
@@ -218,7 +231,7 @@ export const membershipDecisionEndpoint: Endpoint = {
   method: 'post',
   handler: async (req) => {
     if (!hasRole(req.user, 'admin', 'volunteerManager')) throw err('غير مسموح.', 'Non autorisé.', 403)
-    const id = Number(req.routeParams?.id)
+    const id = recordId(req.routeParams?.id)
     const body = await json(req)
     const decision = body.decision
     if (!id || (decision !== 'approve' && decision !== 'return')) throw err('طلب غير صالح.', 'Requête invalide.')
@@ -265,7 +278,7 @@ export const attendanceScanEndpoint: Endpoint = {
   handler: async (req) => {
     if (!attendanceTeam(req)) throw err('غير مسموح.', 'Non autorisé.', 403)
     const { code, opportunity } = await json(req)
-    const result = await scanAttendance(req, String(code ?? ''), opportunity ? Number(opportunity) : undefined)
+    const result = await scanAttendance(req, String(code ?? '').slice(0, 512), recordId(opportunity) ?? undefined)
     return Response.json(result, { status: result.ok ? 200 : 422 })
   },
 }
@@ -276,8 +289,9 @@ export const attendanceCloseEndpoint: Endpoint = {
   method: 'post',
   handler: async (req) => {
     if (!attendanceTeam(req)) throw err('غير مسموح.', 'Non autorisé.', 403)
-    const { opportunity } = await json(req)
-    const result = await closeOpportunity(req.payload, Number(opportunity), req)
+    const opportunity = recordId((await json(req)).opportunity)
+    if (!opportunity) throw err('نشاط غير صالح.', 'Mission invalide.')
+    const result = await closeOpportunity(req.payload, opportunity, req)
     return Response.json(result)
   },
 }
@@ -291,7 +305,7 @@ export const dailyJobEndpoint: Endpoint = {
   method: 'get',
   handler: async (req) => {
     const secret = process.env.CRON_SECRET?.trim()
-    const ok = secret && req.headers.get('authorization') === `Bearer ${secret}`
+    const ok = Boolean(secret) && sameSecret(req.headers.get('authorization'), `Bearer ${secret}`)
     if (!ok && !hasRole(req.user, 'admin')) return Response.json({ error: 'unauthorized' }, { status: 401 })
     const closed = await closeEndedOpportunities(req.payload)
     const retention = await runRetention(req.payload)

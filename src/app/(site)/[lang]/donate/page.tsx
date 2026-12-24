@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import QRCode from 'qrcode'
 
 import { PageHero, WhatsAppButton } from '@/site/components/Blocks'
-import { CopyButton } from '@/site/components/client'
+import { BankDialog, CopyButton } from '@/site/components/client'
 import { Icon } from '@/site/components/Icons'
 import { getSettings, payloadClient } from '@/site/data'
 import { t } from '@/site/dictionary'
@@ -76,20 +76,25 @@ export default async function Donate({ params }: PageProps) {
                 <h2>{dn.campaign}</h2>
                 {donation.authorizationNumber && <span className="chip chip-open">{dn.authorization}: <span className="mono">{donation.authorizationNumber}</span></span>}
               </div>
-              <dl className="bank-rows">
-                {rows.map(([label, value, copyable]) => (
-                  <div className="bank-row" key={label}>
-                    <dt>{label}</dt>
-                    <dd className={copyable ? 'mono' : undefined}>{value}</dd>
-                    {copyable && <CopyButton text={String(value).replace(/\s+/g, ' ').trim()} label={d.cta.copy} done={d.cta.copied} />}
-                  </div>
-                ))}
-              </dl>
-              {donation.instructions && <p style={{ marginTop: 16, whiteSpace: 'pre-line' }}>{donation.instructions}</p>}
-              <div className="bank-actions">
-                <CopyButton text={copyAll} label={dn.copyAll} done={d.cta.copied} className="btn btn-primary" />
-                <WhatsAppButton lang={lang} settings={s} text={dn.confirmMsg} label={dn.confirm} className="btn btn-outline" />
-              </div>
+              <p className="bank-lead">{dn.detailsLead}</p>
+              {/* Bank details open in a popup; the values come only from the authorised campaign above. */}
+              <BankDialog openLabel={dn.showDetails} title={dn.detailsTitle} closeLabel={d.close}>
+                <dl className="bank-rows">
+                  {rows.map(([label, value, copyable]) => (
+                    <div className="bank-row" key={label}>
+                      <dt>{label}</dt>
+                      <dd className={copyable ? 'mono' : undefined}>{value}</dd>
+                      {copyable && <CopyButton text={String(value).replace(/\s+/g, ' ').trim()} label={d.cta.copy} done={d.cta.copied} />}
+                    </div>
+                  ))}
+                </dl>
+                {donation.instructions && <p className="bank-instructions">{donation.instructions}</p>}
+                <div className="bank-actions">
+                  <CopyButton text={copyAll} label={dn.copyAll} done={d.cta.copied} className="btn btn-primary" />
+                  <WhatsAppButton lang={lang} settings={s} text={dn.confirmMsg} label={dn.confirm} className="btn btn-outline" />
+                </div>
+                <p className="notice bank-safety"><Icon name="shield" /><span>{dn.safety}</span></p>
+              </BankDialog>
               <p className="muted" style={{ margin: '12px 0 0', fontSize: '.95rem' }}>
                 {dn.confirmNote}{donation.endsAt ? ` · ${dn.until} ${formatDate(lang, donation.endsAt)}` : ''}
               </p>

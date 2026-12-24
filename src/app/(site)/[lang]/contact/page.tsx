@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { PageHero, SectionHead, SocialHub } from '@/site/components/Blocks'
+import { MapLink, PageHero, SectionHead, SocialHub } from '@/site/components/Blocks'
 import { Icon, PlatformIcon } from '@/site/components/Icons'
 import { getSettings, whatsappLink } from '@/site/data'
 import { t } from '@/site/dictionary'
 import { href, isLang } from '@/site/i18n'
 import { pageMeta, type PageProps } from '@/site/seo'
+import { mapLink } from '@/site/location'
 
 export const revalidate = 120
 
@@ -22,7 +23,7 @@ export default async function Contact({ params }: PageProps) {
   const d = t(lang)
   const s = await getSettings(lang)
   const wa = whatsappLink(s.contactPhone)
-  const mapUrl = s.headquarters ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(s.headquarters.replace(/\n/g, ' '))}` : null
+  const hasLocation = Boolean(s.headquarters?.trim() || mapLink(s.headquarters))
 
   return (
     <>
@@ -47,13 +48,13 @@ export default async function Contact({ params }: PageProps) {
               <span><h2>{d.contact.email}</h2><p dir="ltr">{s.contactEmail}</p></span>
             </a>
           )}
-          {s.headquarters && (
+          {hasLocation && (
             <div className="contact-card">
               <span className="icon-bubble tone-health"><Icon name="pin" size={26} /></span>
               <span>
                 <h2>{d.contact.address}</h2>
-                <p style={{ whiteSpace: 'pre-line' }}>{s.headquarters}</p>
-                {mapUrl && <a className="link-arrow" style={{ marginTop: 8 }} href={mapUrl} target="_blank" rel="noopener noreferrer">{d.contact.map} <Icon name="external" size={16} /></a>}
+                <p style={{ whiteSpace: 'pre-line' }}>{s.headquarters?.trim() || d.location.fallback}</p>
+                <span className="contact-map"><MapLink lang={lang} settings={s} /></span>
               </span>
             </div>
           )}

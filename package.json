@@ -12,6 +12,7 @@
     "build:deploy": "payload migrate && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
     "payload": "payload",
     "migrate": "payload migrate",
     "migrate:create": "payload migrate:create",

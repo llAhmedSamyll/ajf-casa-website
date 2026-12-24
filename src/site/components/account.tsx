@@ -8,6 +8,7 @@ import {
   committeeOptions, educationLevelOptions, FORM_LOCKED_STATUSES, idDocTypeOptions, languageOptions, missingProfileFields, maritalStatusOptions, skillOptions, yesNoOptions, type Option,
 } from '../../lib/officialForm.ts'
 import { looksLikeEmail, normalizePhone } from '../../lib/phone.ts'
+import { optionalInternalPath, safeInternalPath } from '../../lib/safeRedirect.ts'
 import { pickLang, ta } from '../accountDictionary.ts'
 import { formatDate, formatTime, href, type Lang } from '../i18n.ts'
 import { Icon } from './Icons.tsx'
@@ -38,10 +39,16 @@ function Alert({ tone, children }: { tone: 'ok' | 'err'; children: ReactNode }) 
   return <p className={`form-alert ${tone === 'ok' ? 'is-ok' : 'is-err'}`} role={tone === 'err' ? 'alert' : 'status'}>{children}</p>
 }
 
+/** "next" from the address bar, accepted only as an internal path on this site (else the account page). */
 const safeNext = (lang: Lang) => {
   if (typeof window === 'undefined') return href(lang, 'account')
-  const n = new URLSearchParams(window.location.search).get('next')
-  return n && n.startsWith('/') && !n.startsWith('//') ? n : href(lang, 'account')
+  return safeInternalPath(new URLSearchParams(window.location.search).get('next'), href(lang, 'account'))
+}
+
+/** "&next=…" to carry a same-language return address forward, or '' when it is missing or refused. */
+const carryNext = (lang: Lang) => {
+  const next = optionalInternalPath(new URLSearchParams(window.location.search).get('next'), { prefix: `/${lang}/` })
+  return next ? `&next=${encodeURIComponent(next)}` : ''
 }
 
 export function LoginForm({ lang }: { lang: Lang }) {
@@ -105,8 +112,7 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
       return setError(/unique|already|déjà|موجود|مسجل/i.test(msg) || res.status === 409 ? t.taken : msg)
     }
     await postJSON('/api/volunteers/login', { email, password })
-    const next = new URLSearchParams(window.location.search).get('next')
-    const back = next && next.startsWith(`/${lang}/`) && !next.startsWith('//') ? `&next=${encodeURIComponent(next)}` : ''
+    const back = carryNext(lang)
     router.push(`${href(lang, 'account', 'profile')}?notice=welcome${back}`)
     router.refresh()
   }
@@ -621,8 +627,7 @@ export function ProfileForm({ lang, initial, collectNationalId }: { lang: Lang; 
       const missing = missingProfileFields({ ...v, ...(doc ?? {}) } as never, { requireId: collectNationalId })
       return setStatus({ tone: 'err', text: `${t.missingList} ${missing.map(labelOf).join(lang === 'ar' ? '، ' : ', ')}` })
     }
-    const next = new URLSearchParams(window.location.search).get('next')
-    const back = next && next.startsWith(`/${lang}/`) && !next.startsWith('//') ? `&next=${encodeURIComponent(next)}` : ''
+    const back = carryNext(lang)
     router.push(`${href(lang, 'account')}?notice=${submitting ? 'submitted' : 'saved'}${back}`)
     router.refresh()
   }
