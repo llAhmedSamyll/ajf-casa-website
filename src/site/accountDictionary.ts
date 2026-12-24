@@ -1,7 +1,12 @@
 import { arHours, type Lang } from './i18n.ts'
 
 const ar = {
-  account: 'حسابي', signIn: 'دخول المتطوعين', signOut: 'تسجيل الخروج',
+  account: 'حسابي', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج',
+  chooser: {
+    title: 'تسجيل الدخول', lead: 'اختر نوع حسابك للمتابعة.', back: 'تغيير نوع الحساب',
+    volunteer: { title: 'متطوع', text: 'طلباتك وساعاتك وشهاداتك.' },
+    admin: { title: 'مسؤول', text: 'لوحة إدارة الموقع، لفريق الجمعية.' },
+  },
   login: {
     title: 'دخول المتطوعين', lead: 'ادخل بالبريد الإلكتروني أو برقم الهاتف.',
     identifier: 'البريد الإلكتروني أو رقم الهاتف', password: 'كلمة المرور', submit: 'دخول',
@@ -96,7 +101,12 @@ const ar = {
 }
 
 const fr: typeof ar = {
-  account: 'Mon espace', signIn: 'Espace bénévole', signOut: 'Se déconnecter',
+  account: 'Mon espace', signIn: 'Se connecter', signOut: 'Se déconnecter',
+  chooser: {
+    title: 'Se connecter', lead: 'Choisissez votre type de compte.', back: 'Changer de type de compte',
+    volunteer: { title: 'Bénévole', text: 'Vos candidatures, vos heures et vos attestations.' },
+    admin: { title: 'Responsable', text: 'Administration du site, pour l’équipe.' },
+  },
   login: {
     title: 'Espace bénévole', lead: 'Connectez-vous avec votre e-mail ou votre numéro de téléphone.',
     identifier: 'E-mail ou téléphone', password: 'Mot de passe', submit: 'Se connecter',

@@ -30,6 +30,8 @@ const paths: Record<string, React.ReactNode> = {
   social: (<><circle cx="8" cy="8" r="3" /><circle cx="16.5" cy="9.5" r="2.5" /><path d="M2.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5M13.5 15.2c.9-.8 1.9-1.2 3-1.2 2.2 0 4 1.5 4.5 4.5" /></>),
   environment: (<><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15" /><path d="M5 19c3-4 6-6.5 9-8" /></>),
   education: (<><path d="M2.5 9 12 4.5 21.5 9 12 13.5 2.5 9Z" /><path d="M6.5 11v5c1.5 1.6 3.4 2.5 5.5 2.5s4-.9 5.5-2.5v-5M21.5 9v5" /></>),
+  home: (<path d="M4 10.5 12 4l8 6.5V20h-5v-5.5H9V20H4v-9.5Z" />),
+  chevron: (<path d="m6 9 6 6 6-6" />),
   menu: (<path d="M4 7h16M4 12h16M4 17h16" />),
   close: (<path d="M6 6l12 12M18 6 6 18" />),
   sun: (<><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>),

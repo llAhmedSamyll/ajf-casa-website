@@ -129,7 +129,7 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
       </label>
       {error && <Alert tone="err">{error}</Alert>}
       <button className="btn btn-primary btn-lg" disabled={busy}>{t.submit}</button>
-      <p className="form-links"><span>{t.haveAccount} <Link href={href(lang, 'account', 'login')}>{ta(lang).login.submit}</Link></span></p>
+      <p className="form-links"><span>{t.haveAccount} <Link href={`${href(lang, 'account', 'login')}?as=volunteer`}>{ta(lang).login.submit}</Link></span></p>
     </form>
   )
 }

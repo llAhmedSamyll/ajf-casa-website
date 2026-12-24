@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
     ]
     return [
+      // Browsers must always re-check the service worker, so a new version reaches everyone.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }, { key: 'Service-Worker-Allowed', value: '/' }] },
       // The camera is allowed only inside the admin (attendance scanner at /admin/scan).
       { source: '/((?!admin).*)', headers: [...common, { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }] },
       { source: '/admin/:path*', headers: [...common, { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' }] },

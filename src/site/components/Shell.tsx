@@ -5,18 +5,29 @@ import { t } from '../dictionary.ts'
 import { href, otherLang, type Lang } from '../i18n.ts'
 import { whatsappLink } from '../data.ts'
 import { AccountLink } from './account.tsx'
-import { LangSwitch, MobileMenu, NavLinks, ThemeToggle } from './client.tsx'
+import { LangSwitch, MobileMenu, NavLinks, ThemeToggle, type NavItem } from './client.tsx'
 import { Icon, PlatformIcon, platforms, type Platform } from './Icons.tsx'
 
-export function navItems(lang: Lang) {
+/** Domains come from Site settings; one without a title in this language is not listed. */
+export function domainLinks(lang: Lang, settings?: SiteSetting) {
+  return (settings?.domains ?? [])
+    .filter((x) => x.title?.trim())
+    .map((x) => ({ href: `${href(lang, 'domains')}#${x.key}`, label: x.title, icon: x.key }))
+}
+
+export function navItems(lang: Lang, settings?: SiteSetting): NavItem[] {
   const d = t(lang).nav
+  const domains = domainLinks(lang, settings)
   return [
-    { href: href(lang, 'about'), label: d.about },
-    { href: href(lang, 'domains'), label: d.domains },
-    { href: href(lang, 'projects'), label: d.projects },
-    { href: href(lang, 'volunteer'), label: d.volunteer },
-    { href: href(lang, 'news'), label: d.news },
-    { href: href(lang, 'contact'), label: d.contact },
+    { href: href(lang, 'about'), label: d.about, icon: 'building' },
+    {
+      href: href(lang, 'domains'), label: d.domains, icon: 'globe',
+      ...(domains.length ? { children: [{ href: href(lang, 'domains'), label: t(lang).nav.allDomains, exact: true }, ...domains] } : {}),
+    },
+    { href: href(lang, 'projects'), label: d.projects, icon: 'box' },
+    { href: href(lang, 'volunteer'), label: d.volunteer, icon: 'hand' },
+    { href: href(lang, 'news'), label: d.news, icon: 'calendar' },
+    { href: href(lang, 'contact'), label: d.contact, icon: 'mail' },
   ]
 }
 
@@ -36,14 +47,14 @@ export function Brand({ lang, settings, compact }: { lang: Lang; settings: SiteS
 
 export function Header({ lang, settings }: { lang: Lang; settings: SiteSetting }) {
   const d = t(lang)
-  const items = navItems(lang)
+  const items = navItems(lang, settings)
   const to = otherLang(lang)
   return (
     <header className="site-header">
       <div className="container header-row">
         <Brand lang={lang} settings={settings} />
         <nav aria-label={d.menu} className="main-nav">
-          <NavLinks items={items} className="nav-links" />
+          <NavLinks items={items} className="nav-links" subLabel={d.submenu} />
         </nav>
         <div className="header-actions">
           <LangSwitch to={to} label={d.switchTo} title={d.switchLabel} />
@@ -53,7 +64,7 @@ export function Header({ lang, settings }: { lang: Lang; settings: SiteSetting }
             <Icon name="heart" size={18} />
             <span>{d.nav.donate}</span>
           </Link>
-          <MobileMenu items={[{ href: href(lang), label: d.nav.home, exact: true }, ...items, { href: href(lang, 'partners'), label: d.nav.partners }]} labels={{ open: d.menu, close: d.close }} head={<Brand lang={lang} settings={settings} />}>
+          <MobileMenu items={[{ href: href(lang), label: d.nav.home, exact: true, icon: 'home' }, ...items, { href: href(lang, 'partners'), label: d.nav.partners, icon: 'users' }]} labels={{ open: d.menu, close: d.close, sub: d.submenu }} head={<Brand lang={lang} settings={settings} />}>
             <div className="drawer-prefs"><ThemeToggle labels={d.theme} /></div>
             <AccountLink lang={lang} className="btn btn-ghost" />
             <Link href={href(lang, 'volunteer')} className="btn btn-primary">{d.cta.volunteer}</Link>
@@ -93,7 +104,7 @@ export function SocialIcons({ settings, className = 'social-icons' }: { settings
 export function Footer({ lang, settings, extraLinks }: { lang: Lang; settings: SiteSetting; extraLinks: { href: string; label: string }[] }) {
   const d = t(lang)
   const year = new Date().getFullYear()
-  const domains = settings.domains ?? []
+  const domains = domainLinks(lang, settings)
   return (
     <>
       <section className="cta-band" aria-labelledby="cta-band-title">
@@ -128,7 +139,7 @@ export function Footer({ lang, settings, extraLinks }: { lang: Lang; settings: S
               <h2>{d.footer.domains}</h2>
               <ul>
                 {domains.map((x) => (
-                  <li key={x.id}><Link href={`${href(lang, 'projects')}?domain=${x.key}`}>{x.title}</Link></li>
+                  <li key={x.href}><Link href={x.href}>{x.label}</Link></li>
                 ))}
               </ul>
             </nav>
@@ -144,7 +155,7 @@ export function Footer({ lang, settings, extraLinks }: { lang: Lang; settings: S
         </div>
         <div className="container footer-legal">
           <p>© {year} {settings.siteName || 'AJF CASA'} · {d.footer.rights}</p>
-          <a href="/admin" rel="nofollow">{d.admin}</a>
+          <AccountLink lang={lang} className="footer-login" />
         </div>
       </footer>
     </>

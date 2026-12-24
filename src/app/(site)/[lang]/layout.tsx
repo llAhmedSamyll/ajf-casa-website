@@ -8,7 +8,7 @@ import type { Metadata, Viewport } from 'next'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
-import { RevealOnScroll, ScrollState } from '@/site/components/client'
+import { FloatingGuard, RevealOnScroll, ScrollState, ServiceWorker } from '@/site/components/client'
 import { Footer, Header, WhatsAppFloat } from '@/site/components/Shell'
 import { getKeyedPages, getSettings } from '@/site/data'
 import { t } from '@/site/dictionary'
@@ -30,6 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { default: settings.slogan ? `${name} — ${settings.slogan}` : name, template: `%s | ${name}` },
     description: settings.intro || t(lang).meta.description,
     applicationName: name,
+    appleWebApp: { capable: true, title: 'AJF CASA' },
     openGraph: { siteName: name, locale: htmlLang(lang).replace('-', '_'), type: 'website', images: [{ url: '/og.png', width: 1200, height: 630 }] },
     twitter: { card: 'summary_large_image' },
   }
@@ -61,10 +62,11 @@ export default async function SiteLayout({ children, params }: Props) {
         <a href="#main" className="skip-link">{d.skip}</a>
         <ScrollState />
         <RevealOnScroll />
+        <ServiceWorker />
         <Header lang={lang} settings={settings} />
         <main id="main" tabIndex={-1}>{children}</main>
         <Footer lang={lang} settings={settings} extraLinks={extraLinks} />
-        <WhatsAppFloat lang={lang} settings={settings} />
+        <FloatingGuard><WhatsAppFloat lang={lang} settings={settings} /></FloatingGuard>
       </body>
     </html>
   )

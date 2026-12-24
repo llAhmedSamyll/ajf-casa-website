@@ -3,10 +3,9 @@ import { arHours, type Lang } from './i18n.ts'
 /** Interface wording only. Everything the association writes (texts, numbers, contacts) comes from the admin. */
 const ar = {
   skip: 'انتقل إلى المحتوى',
-  nav: { home: 'الرئيسية', about: 'من نحن', domains: 'مجالاتنا', projects: 'مشاريعنا', volunteer: 'تطوّع', news: 'الأخبار', partners: 'الشركاء', contact: 'تواصل معنا', donate: 'تبرّع' },
-  menu: 'القائمة', close: 'إغلاق', switchTo: 'Français', switchLabel: 'Passer au français',
+  nav: { home: 'الرئيسية', about: 'من نحن', domains: 'مجالاتنا', projects: 'مشاريعنا', volunteer: 'تطوّع', news: 'الأخبار', partners: 'الشركاء', contact: 'تواصل معنا', donate: 'تبرّع', allDomains: 'كل المجالات' },
+  menu: 'القائمة', submenu: 'القائمة الفرعية:', close: 'إغلاق', switchTo: 'Français', switchLabel: 'Passer au français',
   theme: { toDark: 'الوضع الداكن', toLight: 'الوضع الفاتح' },
-  admin: 'دخول الإدارة',
   cta: { volunteer: 'كن متطوعًا', donate: 'تبرّع', projects: 'اكتشف مشاريعنا', more: 'اقرأ المزيد', all: 'عرض الكل', contact: 'تواصل معنا', whatsapp: 'راسلنا على واتساب', share: 'مشاركة', copied: 'تم النسخ', copy: 'نسخ', back: 'رجوع' },
   paths: {
     title: 'ثلاث طرق لتصنع الفرق',
@@ -70,10 +69,9 @@ const ar = {
 
 const fr: typeof ar = {
   skip: 'Aller au contenu',
-  nav: { home: 'Accueil', about: 'Qui sommes-nous', domains: 'Domaines', projects: 'Projets', volunteer: 'Bénévolat', news: 'Actualités', partners: 'Partenaires', contact: 'Contact', donate: 'Faire un don' },
-  menu: 'Menu', close: 'Fermer', switchTo: 'العربية', switchLabel: 'التبديل إلى العربية',
+  nav: { home: 'Accueil', about: 'Qui sommes-nous', domains: 'Domaines', projects: 'Projets', volunteer: 'Bénévolat', news: 'Actualités', partners: 'Partenaires', contact: 'Contact', donate: 'Faire un don', allDomains: 'Tous les domaines' },
+  menu: 'Menu', submenu: 'Sous-menu :', close: 'Fermer', switchTo: 'العربية', switchLabel: 'التبديل إلى العربية',
   theme: { toDark: 'Mode sombre', toLight: 'Mode clair' },
-  admin: 'Espace administration',
   cta: { volunteer: 'Devenir bénévole', donate: 'Faire un don', projects: 'Découvrir nos projets', more: 'Lire la suite', all: 'Tout voir', contact: 'Nous contacter', whatsapp: 'Écrire sur WhatsApp', share: 'Partager', copied: 'Copié', copy: 'Copier', back: 'Retour' },
   paths: {
     title: 'Trois façons d’agir',

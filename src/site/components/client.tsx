@@ -31,38 +31,80 @@ export function ScrollState() {
   return null
 }
 
-type NavItem = { href: string; label: string; exact?: boolean }
+export type NavItem = { href: string; label: string; exact?: boolean; icon?: string; children?: NavItem[] }
 
 const isActive = (pathname: string, item: NavItem) =>
   item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
 
-export function NavLinks({ items, className }: { items: NavItem[]; className?: string }) {
+/** One entry; with children it gets a button that opens the list (the label itself stays a link). */
+function NavEntry({ item, pathname, subLabel, icons, onNavigate }: { item: NavItem; pathname: string; subLabel: string; icons: boolean; onNavigate?: () => void }) {
+  const active = isActive(pathname, item)
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLLIElement>(null)
+  const id = `${icons ? 'm' : 'd'}-sub-${item.href.replace(/[^a-z]/gi, '-')}`
+
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    // The desktop dropdown closes on a click elsewhere or Escape; the drawer list stays as left.
+    if (!open || icons) return
+    const away = (e: Event) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); root.current?.querySelector('button')?.focus() } }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('focusin', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('focusin', away); document.removeEventListener('keydown', esc) }
+  }, [open, icons])
+
+  return (
+    <li ref={root} className={item.children ? `has-sub${open ? ' is-open' : ''}` : undefined}>
+      <div className="nav-row">
+        <Link href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={active ? 'is-active' : undefined} onClick={onNavigate}>
+          {icons && item.icon && <span className="nav-icon"><Icon name={item.icon} size={21} /></span>}
+          {item.label}
+        </Link>
+        {item.children && (
+          <button type="button" className="sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${subLabel} ${item.label}`} onClick={() => setOpen((v) => !v)}>
+            <Icon name="chevron" size={18} />
+          </button>
+        )}
+      </div>
+      {item.children && (
+        <ul id={id} className="sub-links" hidden={!open}>
+          {item.children.map((c) => (
+            <li key={c.href}>
+              <Link href={c.href} onClick={() => { setOpen(false); onNavigate?.() }}>
+                {c.icon && <span className={`sub-dot tone-${c.icon}`}><Icon name={c.icon} size={18} /></span>}
+                {c.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+export function NavLinks({ items, className, subLabel = '', icons = false, onNavigate }: { items: NavItem[]; className?: string; subLabel?: string; icons?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname() || ''
   return (
     <ul className={className}>
-      {items.map((item) => {
-        const active = isActive(pathname, item)
-        return (
-          <li key={item.href}>
-            <Link href={item.href} aria-current={active ? 'page' : undefined} className={active ? 'is-active' : undefined}>{item.label}</Link>
-          </li>
-        )
-      })}
+      {items.map((item) => <NavEntry key={item.href} item={item} pathname={pathname} subLabel={subLabel} icons={icons} onNavigate={onNavigate} />)}
     </ul>
   )
 }
 
 /**
- * Mobile drawer: closes on Escape, on link click and on route change; keeps focus inside while open.
- * Rendered at the end of <body> (portal): inside the sticky header, whose blur effect makes it the
- * reference box for "position: fixed", the drawer was cut to the header's height.
+ * Mobile drawer: closes on Escape, the backdrop, a swipe towards its edge, any link and route change;
+ * keeps focus inside while open. Rendered at the end of <body> (portal): inside the sticky header,
+ * whose blur effect makes it the reference box for "position: fixed", it was cut to the header's height.
  */
-export function MobileMenu({ items, labels, head, children }: { items: NavItem[]; labels: { open: string; close: string }; head?: ReactNode; children?: ReactNode }) {
+export function MobileMenu({ items, labels, head, children }: { items: NavItem[]; labels: { open: string; close: string; sub: string }; head?: ReactNode; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const pathname = usePathname()
   const panel = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
+  const touch = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => setMounted(true), [])
   useEffect(() => setOpen(false), [pathname])
@@ -73,7 +115,7 @@ export function MobileMenu({ items, labels, head, children }: { items: NavItem[]
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { setOpen(false); button.current?.focus() }
       if (e.key !== 'Tab' || !panel.current) return
-      const f = panel.current.querySelectorAll<HTMLElement>('a, button')
+      const f = Array.from(panel.current.querySelectorAll<HTMLElement>('a, button')).filter((el) => el.offsetParent !== null)
       const first = f[0], last = f[f.length - 1]
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus() }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
@@ -92,7 +134,19 @@ export function MobileMenu({ items, labels, head, children }: { items: NavItem[]
       {mounted && createPortal(
         <>
           <div className="drawer-scrim" hidden={!open} onClick={close} />
-          <div id="mobile-menu" ref={panel} className="drawer" role="dialog" aria-modal="true" aria-label={labels.open} data-open={open || undefined} aria-hidden={!open} inert={!open}>
+          <div
+            id="mobile-menu" ref={panel} className="drawer" role="dialog" aria-modal="true" aria-label={labels.open} data-open={open || undefined} aria-hidden={!open} inert={!open}
+            onTouchStart={(e) => { touch.current = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY } }}
+            onTouchEnd={(e) => {
+              if (!touch.current) return
+              const dx = e.changedTouches[0]!.clientX - touch.current.x
+              const dy = e.changedTouches[0]!.clientY - touch.current.y
+              touch.current = null
+              // The drawer sits on the right in French and on the left in Arabic.
+              const outward = document.documentElement.dir === 'rtl' ? -dx : dx
+              if (outward > 70 && Math.abs(dy) < 50) close()
+            }}
+          >
             <div className="drawer-head">
               {head}
               <button type="button" className="icon-btn drawer-close" onClick={close}>
@@ -100,7 +154,7 @@ export function MobileMenu({ items, labels, head, children }: { items: NavItem[]
                 <span className="sr-only">{labels.close}</span>
               </button>
             </div>
-            <NavLinks items={items} className="drawer-links" />
+            <NavLinks items={items} className="drawer-links" subLabel={labels.sub} icons onNavigate={() => setOpen(false)} />
             <div className="drawer-actions">{children}</div>
           </div>
         </>,
@@ -108,6 +162,50 @@ export function MobileMenu({ items, labels, head, children }: { items: NavItem[]
       )}
     </>
   )
+}
+
+/**
+ * The floating WhatsApp button steps aside: while scrolling down, while a form, the hero buttons,
+ * the closing band or the footer is on screen, and on account pages.
+ */
+export function FloatingGuard({ children }: { children: ReactNode }) {
+  const pathname = usePathname() || ''
+  const [down, setDown] = useState(false)
+  const [blocked, setBlocked] = useState(true)
+  useEffect(() => {
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      if (Math.abs(y - last) < 8) return
+      setDown(y > last)
+      last = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  useEffect(() => {
+    setDown(false)
+    const seen = new Set<Element>()
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target)
+      setBlocked(seen.size > 0)
+    })
+    const watch = document.querySelectorAll('main form, .hero-actions, .join-card, .cta-band, .site-footer')
+    if (!watch.length) setBlocked(false)
+    watch.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [pathname])
+  const hidden = down || blocked || /\/(account|certificate)(\/|$)/.test(pathname)
+  return <div className="wa-guard" data-hidden={hidden || undefined} inert={hidden}>{children}</div>
+}
+
+/** Registers the service worker on the public site only (production builds). */
+export function ServiceWorker() {
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => null)
+  }, [])
+  return null
 }
 
 export function ThemeToggle({ labels }: { labels: { toDark: string; toLight: string } }) {
