@@ -4,6 +4,7 @@ import {
 } from './officialForm.ts'
 import { decrypt, isEncrypted } from './crypto.ts'
 import type { MemberDoc } from './memberFile.ts'
+import { PRINT_SCRIPT } from './printScript.ts'
 
 /**
  * Digital replica of the association's official membership form (استمارة العضوية, 2025-2026):
@@ -28,8 +29,8 @@ const options = (opts: Option[], chosen: unknown) => {
 const field = (name: string, value: unknown, cls = '') => `<div class="f ${cls}"><span class="k">${esc(name)}</span><span class="v">${value ? `<bdi>${esc(value)}</bdi>` : '&nbsp;'}</span></div>`
 
 const UI = {
-  ar: { bar: 'الاستمارة الرسمية', print: 'طباعة / حفظ PDF', file: 'ملف الانخراط', admin: 'السجل في لوحة التحكم', hint: 'للحفظ: اختر «حفظ بصيغة PDF» والحجم A4.' },
-  fr: { bar: 'Formulaire officiel', print: 'Imprimer / PDF', file: 'Dossier d’adhésion', admin: 'Fiche dans l’administration', hint: 'Pour enregistrer : choisissez « Enregistrer au format PDF », format A4.' },
+  ar: { bar: 'الاستمارة الرسمية', print: 'طباعة / حفظ PDF', file: 'ملف الانخراط', admin: 'السجل في لوحة التحكم', hint: 'للحفظ: اختر «حفظ بصيغة PDF» والحجم A4. على آيفون: مشاركة ← حفظ في الملفات.', inApp: 'لحفظ PDF افتح هذه الصفحة في Chrome أو Safari (القائمة ⋮ ← فتح في المتصفح).' },
+  fr: { bar: 'Formulaire officiel', print: 'Imprimer / PDF', file: 'Dossier d’adhésion', admin: 'Fiche dans l’administration', hint: 'Pour enregistrer : choisissez « Enregistrer au format PDF », format A4. Sur iPhone : Partager → Enregistrer dans Fichiers.', inApp: 'Pour enregistrer en PDF, ouvrez cette page dans Chrome ou Safari (menu ⋮ → Ouvrir dans le navigateur).' },
 }
 
 export function renderOfficialForm(v: MemberDoc, { memberUrl, lang = 'ar' }: { memberUrl: string; lang?: 'ar' | 'fr' }) {
@@ -56,7 +57,7 @@ body{background:#E7E2D8;color:var(--ink);font:400 10.4pt/1.45 Plex,'IBM Plex San
 .bar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#0F2419;color:#fff;font-size:11pt}
 .bar strong{margin-inline-end:auto}.bar small{opacity:.75;flex-basis:100%;font-size:9pt}
 .bar a,.bar button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 16px;border-radius:999px;border:0;background:#ffffff22;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
-.bar .go{background:var(--g)}
+.bar .go{background:var(--g)}.bar .inapp{opacity:1;padding:8px 12px;border-radius:10px;background:#B4470A;font-weight:700}.bar .inapp[hidden]{display:none}
 .stage{padding:20px 8px 40px}
 .sheet{position:relative;width:210mm;min-height:297mm;margin:0 auto;background:#fff;padding:11mm 13mm 9mm;box-shadow:0 10px 40px #0002;display:flex;flex-direction:column}
 .sheet::before{content:'';position:absolute;inset:6mm;border:1.2pt solid var(--g);border-radius:3mm;pointer-events:none}
@@ -94,8 +95,8 @@ h2::after{content:'';flex:1;border-bottom:.6pt solid var(--line)}
 @media print{body{background:#fff}.bar{display:none!important}.stage{padding:0;display:flex;justify-content:center}.sheet{box-shadow:none;margin:0;min-height:296mm;break-inside:avoid}@page{size:A4;margin:0}}
 </style></head><body>
 <div class="bar"><strong>${esc(ui.bar)} · ${esc(name)}</strong>
-<button class="go" onclick="window.print()">⎙ ${esc(ui.print)}</button><a href="${esc(memberUrl)}">${esc(ui.file)}</a><a href="/admin/collections/volunteers/${esc(v.id)}">${esc(ui.admin)}</a>
-<small>${esc(ui.hint)}</small></div>
+<button type="button" class="go" onclick="ajfPrint()">⎙ ${esc(ui.print)}</button><a href="${esc(memberUrl)}">${esc(ui.file)}</a><a href="/admin/collections/volunteers/${esc(v.id)}">${esc(ui.admin)}</a>
+<small>${esc(ui.hint)}</small><small class="inapp" data-inapp hidden>${esc(ui.inApp)}</small></div>
 <div class="stage"><main class="sheet">
 <header class="hd">
   <div class="org"><img src="/brand/mark.png" alt=""><div><b>جمعية شباب المستقبل</b><span>ASSOCIATION JEUNESSE DE FUTUR</span></div></div>
@@ -141,7 +142,8 @@ if(window.matchMedia('screen').matches){fit();addEventListener('resize',fit)}
 // Print: always one A4 page. Very long answers shrink the whole sheet slightly instead of spilling onto a second page.
 function page(){s.style.zoom='';var max=296*96/25.4,h=s.scrollHeight;if(h>max+1)s.style.zoom=String(max/h)}
 window.__fitPrint=page;addEventListener('beforeprint',page);addEventListener('afterprint',fit);
-if(new URLSearchParams(location.search).get('print'))addEventListener('load',function(){setTimeout(function(){page();window.print()},350)})})();
+})();
 </script>
+<script>${PRINT_SCRIPT}</script>
 </body></html>`
 }

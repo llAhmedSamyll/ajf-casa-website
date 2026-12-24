@@ -36,14 +36,31 @@ export type NavItem = { href: string; label: string; exact?: boolean; icon?: str
 const isActive = (pathname: string, item: NavItem) =>
   item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
 
-/** One entry; with children it gets a button that opens the list (the label itself stays a link). */
+/**
+ * One entry; with children it gets a button that opens the list (the label itself stays a link).
+ * Desktop bar: pointing at the entry with a mouse opens the list (it closes shortly after the pointer
+ * leaves), clicking the label goes to its page. Touch screens never open it by hover, so a tap on the
+ * label always reaches the page. Keyboard: the chevron button (Enter / Space) or Arrow Down on the
+ * label opens it; Arrow Up / Down, Home / End move through it; Escape or Tab away closes it.
+ */
 function NavEntry({ item, pathname, subLabel, icons, onNavigate }: { item: NavItem; pathname: string; subLabel: string; icons: boolean; onNavigate?: () => void }) {
   const active = isActive(pathname, item)
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLLIElement>(null)
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const id = `${icons ? 'm' : 'd'}-sub-${item.href.replace(/[^a-z]/gi, '-')}`
+  const hoverable = !icons && Boolean(item.children)
+
+  const cancelClose = () => { if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null } }
+  const items = () => Array.from(root.current?.querySelectorAll<HTMLAnchorElement>('.sub-links a') ?? [])
+  const focusItem = (index: number) => {
+    const list = items()
+    if (!list.length) return
+    list[(index + list.length) % list.length]!.focus()
+  }
 
   useEffect(() => setOpen(false), [pathname])
+  useEffect(() => cancelClose, [])
   useEffect(() => {
     // The desktop dropdown closes on a click elsewhere or Escape; the drawer list stays as left.
     if (!open || icons) return
@@ -55,21 +72,53 @@ function NavEntry({ item, pathname, subLabel, icons, onNavigate }: { item: NavIt
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('focusin', away); document.removeEventListener('keydown', esc) }
   }, [open, icons])
 
+  // Mouse hover only: touch and pen taps must go straight to the page.
+  const canHover = (e: React.PointerEvent) => hoverable && e.pointerType === 'mouse' && window.matchMedia('(hover: hover)').matches
+  const onPointerEnter = (e: React.PointerEvent) => { if (canHover(e)) { cancelClose(); setOpen(true) } }
+  const onPointerLeave = (e: React.PointerEvent) => {
+    if (!canHover(e)) return
+    cancelClose()
+    closeTimer.current = setTimeout(() => {
+      // Stay open while the keyboard focus is inside the list.
+      if (!root.current?.contains(document.activeElement)) setOpen(false)
+    }, 220)
+  }
+  const onLabelKey = (e: React.KeyboardEvent) => {
+    if (!item.children || icons || e.key !== 'ArrowDown') return
+    e.preventDefault()
+    setOpen(true)
+    requestAnimationFrame(() => focusItem(0))
+  }
+  const onButtonKey = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    setOpen(true)
+    requestAnimationFrame(() => focusItem(e.key === 'ArrowDown' ? 0 : -1))
+  }
+  const onListKey = (e: React.KeyboardEvent) => {
+    const list = items()
+    const i = list.indexOf(document.activeElement as HTMLAnchorElement)
+    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    focusItem(to)
+  }
+
   return (
-    <li ref={root} className={item.children ? `has-sub${open ? ' is-open' : ''}` : undefined}>
+    <li ref={root} className={item.children ? `has-sub${open ? ' is-open' : ''}` : undefined} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
       <div className="nav-row">
-        <Link href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={active ? 'is-active' : undefined} onClick={onNavigate}>
+        <Link href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={active ? 'is-active' : undefined} onClick={onNavigate} onKeyDown={onLabelKey}>
           {icons && item.icon && <span className="nav-icon"><Icon name={item.icon} size={21} /></span>}
           {item.label}
         </Link>
         {item.children && (
-          <button type="button" className="sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${subLabel} ${item.label}`} onClick={() => setOpen((v) => !v)}>
+          <button type="button" className="sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${subLabel} ${item.label}`} onClick={() => setOpen((v) => !v)} onKeyDown={onButtonKey}>
             <Icon name="chevron" size={18} />
           </button>
         )}
       </div>
       {item.children && (
-        <ul id={id} className="sub-links" hidden={!open}>
+        <ul id={id} className="sub-links" hidden={!open} onKeyDown={onListKey}>
           {item.children.map((c) => (
             <li key={c.href}>
               <Link href={c.href} onClick={() => { setOpen(false); onNavigate?.() }}>

@@ -7,6 +7,8 @@ import { shrinkImage } from '../../lib/shrinkImage.ts'
 import {
   committeeOptions, educationLevelOptions, FORM_LOCKED_STATUSES, idDocTypeOptions, languageOptions, missingProfileFields, maritalStatusOptions, skillOptions, yesNoOptions, type Option,
 } from '../../lib/officialForm.ts'
+import { passwordChangeProblem } from '../../lib/password.ts'
+import { genderOptions, volunteerProfileMissing, type VolunteerProfileField } from '../../lib/volunteerProfile.ts'
 import { looksLikeEmail, normalizePhone } from '../../lib/phone.ts'
 import { optionalInternalPath, safeInternalPath } from '../../lib/safeRedirect.ts'
 import { pickLang, ta } from '../accountDictionary.ts'
@@ -100,10 +102,14 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
     const username = normalizePhone(String(f.get('phone') ?? ''))
     if (!username) return setError(t.badPhone)
     const email = String(f.get('email') ?? '').trim().toLowerCase()
+    const birth = String(f.get('birthDate') ?? '')
     setBusy(true)
+    // The volunteer account: name, e-mail, education, age (birth date), gender. No membership form, no fee.
     const res = await postJSON('/api/volunteers', {
       email, username, password,
       firstName: String(f.get('firstName') ?? '').trim(), familyName: String(f.get('familyName') ?? '').trim(),
+      educationLevel: f.get('educationLevel') || null, gender: f.get('gender') || null,
+      birthDate: birth ? new Date(`${birth}T12:00:00Z`).toISOString() : null,
       privacyConsent: f.get('privacy') === 'on', website: f.get('website'),
     })
     if (!res.ok) {
@@ -112,8 +118,9 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
       return setError(/unique|already|déjà|موجود|مسجل/i.test(msg) || res.status === 409 ? t.taken : msg)
     }
     await postJSON('/api/volunteers/login', { email, password })
-    const back = carryNext(lang)
-    router.push(`${href(lang, 'account', 'profile')}?notice=welcome${back}`)
+    // Straight back to the opportunity they came from (ready to apply), else their volunteer profile.
+    const next = optionalInternalPath(new URLSearchParams(window.location.search).get('next'), { prefix: `/${lang}/` })
+    router.push(next ? `${next}${next.includes('?') ? '&' : '?'}ready=1` : `${href(lang, 'account')}?notice=welcome`)
     router.refresh()
   }
   return (
@@ -124,6 +131,19 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
       </div>
       <Field label={t.email}><input name="email" type="email" required autoComplete="email" dir="ltr" /></Field>
       <Field label={t.phone} hint={t.phoneHint}><input name="phone" type="tel" required autoComplete="tel" dir="ltr" /></Field>
+      <div className="form-row">
+        <Field label={ta(lang).me.education}>
+          <select name="educationLevel" required defaultValue="">
+            <option value="" disabled>{ta(lang).me.choose}</option>
+            {educationLevelOptions.map((o) => <option key={o.value} value={o.value}>{o.label[lang]}</option>)}
+          </select>
+        </Field>
+        <Field label={ta(lang).me.birthDate}><input name="birthDate" type="date" required dir="ltr" max={new Date().toISOString().slice(0, 10)} /></Field>
+      </div>
+      <fieldset className="choice-row">
+        <legend>{ta(lang).me.gender}</legend>
+        {genderOptions.map((o) => <label key={o.value} className="check"><input type="radio" name="gender" value={o.value} required /><span>{o.label[lang]}</span></label>)}
+      </fieldset>
       <div className="form-row">
         <Field label={t.password}><input name="password" type="password" required minLength={8} autoComplete="new-password" dir="ltr" /></Field>
         <Field label={t.confirm}><input name="confirm" type="password" required minLength={8} autoComplete="new-password" dir="ltr" /></Field>
@@ -207,7 +227,7 @@ export function AccountLink({ lang, className = 'btn btn-outline btn-sm hide-sm'
   )
 }
 
-type Me = { id: number; profileComplete?: boolean | null; memberStatus?: string | null } | null
+type Me = ({ id: number; profileComplete?: boolean | null; memberStatus?: string | null } & Record<string, unknown>) | null
 
 /** Apply box on an opportunity page: login → complete profile → apply → status. */
 type Pass = {
@@ -310,12 +330,12 @@ export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunit
       </div>
     )
   }
-  if (me.memberStatus !== 'member') {
-    if (me.memberStatus === 'pending') return <Alert tone="ok">{t.apply.pending}</Alert>
+  // Applying needs the simple volunteer profile only — never membership (form, fee, approval).
+  if (volunteerProfileMissing(me as Record<string, unknown>).length) {
     return (
       <div className="apply-box">
-        <p className="muted" style={{ margin: 0 }}>{me.memberStatus === 'rejected' ? t.apply.fixForm : t.apply.notMember}</p>
-        <Link className="btn btn-primary" href={`${href(lang, 'account', 'profile')}?next=${encodeURIComponent(here)}`}>{t.apply.complete}</Link>
+        <p className="muted" style={{ margin: 0 }}>{t.apply.notMember}</p>
+        <Link className="btn btn-primary" href={`${href(lang, 'account')}?next=${encodeURIComponent(here)}#tab-me`}>{t.apply.complete}</Link>
       </div>
     )
   }
@@ -374,8 +394,222 @@ export function DeleteAccount({ lang }: { lang: Lang }) {
   )
 }
 
-export function PrintButton({ label }: { label: string }) {
-  return <button type="button" className="btn btn-primary no-print" onClick={() => window.print()}><Icon name="copy" size={18} />{label}</button>
+/* ---------------- Volunteer profile (every account) ---------------- */
+
+const dayOf = (v: unknown) => (v ? new Date(String(v)).toISOString().slice(0, 10) : '')
+
+/**
+ * The volunteer's own information: name, e-mail, education, birth date (age) and gender — all a
+ * volunteer needs to apply. When a membership form has been sent, the fields it shares with that form
+ * stay locked (they belong to the submitted form); gender is never part of the membership form.
+ */
+export function VolunteerProfileForm({ lang, initial, locked }: { lang: Lang; initial: Record<string, unknown> & { id: number }; locked: boolean }) {
+  const t = ta(lang).me
+  const tr = ta(lang).register
+  const router = useRouter()
+  const [status, setStatus] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [back, setBack] = useState('')
+  useEffect(() => setBack(optionalInternalPath(new URLSearchParams(window.location.search).get('next'), { prefix: `/${lang}/` })), [lang])
+  const missing = volunteerProfileMissing(initial)
+  const labelOf: Record<VolunteerProfileField, string> = { firstName: tr.firstName, familyName: tr.familyName, email: tr.email, educationLevel: t.education, birthDate: t.birthDate, gender: t.gender }
+
+  const save = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const data: Record<string, unknown> = {}
+    if (!locked) {
+      data.firstName = String(f.get('firstName') ?? '').trim()
+      data.familyName = String(f.get('familyName') ?? '').trim()
+      data.email = String(f.get('email') ?? '').trim().toLowerCase()
+      data.educationLevel = f.get('educationLevel') || null
+      const birth = String(f.get('birthDate') ?? '')
+      data.birthDate = birth ? new Date(`${birth}T12:00:00Z`).toISOString() : null
+    }
+    data.gender = f.get('gender') || null
+    setBusy(true)
+    setStatus(null)
+    const res = await postJSON(`/api/volunteers/${initial.id}`, data, 'PATCH').catch(() => null)
+    setBusy(false)
+    if (!res?.ok) return setStatus({ tone: 'err', text: res ? await errorOf(res, lang) : ta(lang).error })
+    setStatus({ tone: 'ok', text: t.saved })
+    router.refresh()
+  }
+
+  return (
+    <form className="form volunteer-profile" onSubmit={save}>
+      <h2>{t.title}</h2>
+      <p className="muted">{t.lead}</p>
+      {missing.length > 0 && <p className="notice notice-info"><Icon name="shield" /><span>{t.missing} {missing.map((m) => labelOf[m]).join(lang === 'ar' ? '، ' : ', ')}</span></p>}
+      {locked && <p className="muted lock-note">{t.locked}</p>}
+      <div className="form-row">
+        <Field label={tr.firstName}><input name="firstName" required defaultValue={String(initial.firstName ?? '')} disabled={locked} autoComplete="given-name" maxLength={150} /></Field>
+        <Field label={tr.familyName}><input name="familyName" required defaultValue={String(initial.familyName ?? '')} disabled={locked} autoComplete="family-name" maxLength={150} /></Field>
+      </div>
+      <Field label={tr.email}><input name="email" type="email" required defaultValue={String(initial.email ?? '')} disabled={locked} dir="ltr" autoComplete="email" /></Field>
+      <div className="form-row">
+        <Field label={t.education}>
+          <select name="educationLevel" required defaultValue={String(initial.educationLevel ?? '')} disabled={locked}>
+            <option value="" disabled>{t.choose}</option>
+            {educationLevelOptions.map((o) => <option key={o.value} value={o.value}>{o.label[lang]}</option>)}
+          </select>
+        </Field>
+        <Field label={t.birthDate}><input name="birthDate" type="date" required defaultValue={dayOf(initial.birthDate)} disabled={locked} dir="ltr" max={new Date().toISOString().slice(0, 10)} /></Field>
+      </div>
+      <fieldset className="choice-row">
+        <legend>{t.gender}</legend>
+        {genderOptions.map((o) => <label key={o.value} className="check"><input type="radio" name="gender" value={o.value} required defaultChecked={initial.gender === o.value} /><span>{o.label[lang]}</span></label>)}
+      </fieldset>
+      {status && <Alert tone={status.tone}>{status.text}</Alert>}
+      <div className="form-actions">
+        <button className="btn btn-primary" disabled={busy}>{t.save}</button>
+        {back && status?.tone === 'ok' && <Link className="btn btn-outline" href={`${back}${back.includes('?') ? '&' : '?'}ready=1`}>{t.back}</Link>}
+      </div>
+    </form>
+  )
+}
+
+/* ---------------- Member file tabs ---------------- */
+
+export type AccountTab = { id: string; label: string; icon: string; badge?: number; content: ReactNode }
+
+/**
+ * The member file in tabs (WAI-ARIA tabs pattern). The first tab (the QR) is shown when the page opens;
+ * a link to #tab-<id>, or to an element inside a panel (e.g. #applications), opens that tab instead.
+ * Arrow keys move between tabs (mirrored in Arabic), Home / End jump to the first / last.
+ * All panels are rendered on the server, so nothing is lost; inactive ones are only hidden.
+ */
+export function AccountTabs({ label, tabs }: { label: string; tabs: AccountTab[] }) {
+  const [active, setActive] = useState(tabs[0]?.id ?? '')
+  const list = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const fromHash = () => {
+      const hash = decodeURIComponent(window.location.hash.slice(1))
+      if (!hash) return
+      const direct = hash.startsWith('tab-') ? hash.slice(4) : null
+      const target = direct && tabs.some((t) => t.id === direct) ? direct : document.getElementById(hash)?.closest<HTMLElement>('[role="tabpanel"]')?.dataset.tab
+      if (target) {
+        setActive(target)
+        // Scroll to the anchored element once its panel is visible.
+        requestAnimationFrame(() => { if (!direct) document.getElementById(hash)?.scrollIntoView({ block: 'start' }) })
+      }
+    }
+    fromHash()
+    window.addEventListener('hashchange', fromHash)
+    return () => window.removeEventListener('hashchange', fromHash)
+  }, [tabs])
+
+  useEffect(() => {
+    // Keep the chosen tab visible when the tab bar scrolls sideways on phones.
+    list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [active])
+
+  const select = (id: string, focus = false) => {
+    setActive(id)
+    history.replaceState(null, '', `${window.location.pathname}${window.location.search}#tab-${id}`)
+    if (focus) document.getElementById(`tab-${id}`)?.focus()
+  }
+
+  const onKey = (e: React.KeyboardEvent) => {
+    const i = tabs.findIndex((t) => t.id === active)
+    const rtl = document.documentElement.dir === 'rtl'
+    const next = { ArrowRight: rtl ? i - 1 : i + 1, ArrowLeft: rtl ? i + 1 : i - 1, Home: 0, End: tabs.length - 1 }[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    select(tabs[(next + tabs.length) % tabs.length]!.id, true)
+  }
+
+  return (
+    <div className="account-tabs">
+      <div ref={list} className="tab-list" role="tablist" aria-label={label} onKeyDown={onKey}>
+        {tabs.map((t) => (
+          <button
+            key={t.id} id={`tab-${t.id}`} type="button" role="tab" className="tab"
+            aria-selected={active === t.id} aria-controls={`panel-${t.id}`} tabIndex={active === t.id ? 0 : -1}
+            onClick={() => select(t.id)}
+          >
+            <Icon name={t.icon} size={18} />
+            <span>{t.label}</span>
+            {typeof t.badge === 'number' && t.badge > 0 && <span className="tab-badge">{t.badge}</span>}
+          </button>
+        ))}
+      </div>
+      {tabs.map((t) => (
+        <div key={t.id} id={`panel-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} data-tab={t.id} tabIndex={0} hidden={active !== t.id} className="tab-panel">
+          {t.content}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** The signed-in member changes their own password (current password required; checked on the server). */
+export function ChangePassword({ lang }: { lang: Lang }) {
+  const t = ta(lang).pw
+  const [status, setStatus] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [show, setShow] = useState(false)
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const form = e.currentTarget
+    const f = new FormData(form)
+    const current = String(f.get('current') ?? '')
+    const password = String(f.get('password') ?? '')
+    const confirm = String(f.get('confirm') ?? '')
+    // Same rules as the server (lib/password.ts), checked first for a quick answer.
+    const problem = passwordChangeProblem({ current, password, confirm })
+    if (problem) return setStatus({ tone: 'err', text: t.errors[problem === 'missing' ? 'wrong' : problem] ?? t.errors.error! })
+    setBusy(true)
+    setStatus(null)
+    const res = await postJSON('/api/volunteers/change-password', { current, password, confirm }).catch(() => null)
+    setBusy(false)
+    if (res?.ok) {
+      form.reset()
+      return setStatus({ tone: 'ok', text: t.done })
+    }
+    const code = ((await res?.json().catch(() => null)) as { code?: string } | null)?.code ?? 'error'
+    setStatus({ tone: 'err', text: t.errors[code] ?? t.errors.error! })
+  }
+  return (
+    <form className="form change-password" onSubmit={submit} noValidate>
+      <h2>{t.title}</h2>
+      <Field label={t.current}><input name="current" type={show ? 'text' : 'password'} required autoComplete="current-password" dir="ltr" maxLength={128} /></Field>
+      <Field label={t.next}><input name="password" type={show ? 'text' : 'password'} required minLength={8} maxLength={128} autoComplete="new-password" dir="ltr" /></Field>
+      <Field label={t.confirm}><input name="confirm" type={show ? 'text' : 'password'} required minLength={8} maxLength={128} autoComplete="new-password" dir="ltr" /></Field>
+      <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /><span>{t.show}</span></label>
+      {status && <Alert tone={status.tone}>{status.text}</Alert>}
+      <button className="btn btn-primary" disabled={busy}>{t.submit}</button>
+    </form>
+  )
+}
+
+/** In-app browsers (WhatsApp, Instagram, Facebook, Android web views) ignore window.print(). */
+export const inAppBrowser = (ua: string) => /\b(FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Messenger)\b|; wv\)/i.test(ua)
+
+/** Waits for web fonts and images, so the PDF never falls back to another font or misses the logo. */
+export async function readyToPrint() {
+  try { await document.fonts?.ready } catch {}
+  await Promise.all(Array.from(document.images).filter((img) => !img.complete).map((img) => new Promise((done) => { img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true }) })))
+}
+
+/**
+ * "Download / print PDF": opens the browser's print dialog, where phones offer "Save as PDF"
+ * (Android Chrome) or Share → Save to Files (iPhone). Inside an app's own browser, where printing does
+ * nothing, it explains how to open the page in the real browser instead.
+ */
+export function PrintButton({ label, lang }: { label: string; lang?: Lang }) {
+  const t = ta(lang ?? 'ar').cert
+  const [inApp, setInApp] = useState(false)
+  useEffect(() => setInApp(inAppBrowser(navigator.userAgent)), [])
+  return (
+    <div className="print-action no-print">
+      <button type="button" className="btn btn-primary" onClick={async () => { await readyToPrint(); window.print() }}>
+        <Icon name="download" size={18} />{label}
+      </button>
+      {lang && <p className={`print-hint${inApp ? ' is-warning' : ''}`} role={inApp ? 'alert' : undefined}>{inApp ? t.inApp : t.pdfHint}</p>}
+    </div>
+  )
 }
 
 /* ---------------- Profile (official form) ---------------- */

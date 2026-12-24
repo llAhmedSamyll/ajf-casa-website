@@ -3,6 +3,7 @@ import {
   type Option,
 } from './officialForm.ts'
 import { decrypt, isEncrypted } from './crypto.ts'
+import { PRINT_SCRIPT } from './printScript.ts'
 
 type Lang = 'ar' | 'fr'
 type FileDoc = { id: number; url?: string | null; filename?: string | null; mimeType?: string | null } | number | null | undefined
@@ -17,7 +18,7 @@ const day = (lang: Lang, v: unknown) =>
 
 const L = {
   ar: {
-    title: 'ملف الانخراط', next: 'مسح التالي', form2: 'الاستمارة الرسمية', print: 'طباعة / حفظ PDF', admin: 'فتح في لوحة التحكم', download: 'تحميل', open: 'فتح',
+    title: 'ملف الانخراط', inApp: 'لحفظ PDF افتح هذه الصفحة في Chrome أو Safari (القائمة ⋮ ← فتح في المتصفح).', next: 'مسح التالي', form2: 'الاستمارة الرسمية', print: 'طباعة / حفظ PDF', admin: 'فتح في لوحة التحكم', download: 'تحميل', open: 'فتح',
     official: 'بيانات الاستمارة الرسمية', identity: 'إثبات الهوية', extra: 'بيانات إضافية', membership: 'الانخراط', paper: 'الملف الورقي',
     photo1: 'الصورة 1', photo2: 'الصورة 2', noPhoto: 'لا توجد صورة',
     familyName: 'الاسم العائلي', firstName: 'الاسم الشخصي', educationLevel: 'المستوى الدراسي', specialization: 'التخصص الدراسي', profession: 'المهنة',
@@ -33,7 +34,7 @@ const L = {
     watermark: 'وثيقة داخلية — بيانات شخصية محمية بالقانون 09-08',
   },
   fr: {
-    title: 'Dossier d’adhésion', next: 'Scanner le suivant', form2: 'Formulaire officiel', print: 'Imprimer / PDF', admin: 'Ouvrir dans l’administration', download: 'Télécharger', open: 'Ouvrir',
+    title: 'Dossier d’adhésion', inApp: 'Pour enregistrer en PDF, ouvrez cette page dans Chrome ou Safari (menu ⋮ → Ouvrir dans le navigateur).', next: 'Scanner le suivant', form2: 'Formulaire officiel', print: 'Imprimer / PDF', admin: 'Ouvrir dans l’administration', download: 'Télécharger', open: 'Ouvrir',
     official: 'Formulaire officiel', identity: 'Pièce d’identité', extra: 'Données supplémentaires', membership: 'Adhésion', paper: 'Dossier papier',
     photo1: 'Photo 1', photo2: 'Photo 2', noPhoto: 'Pas de photo',
     familyName: 'Nom', firstName: 'Prénom', educationLevel: 'Niveau d’études', specialization: 'Spécialité', profession: 'Profession',
@@ -83,7 +84,7 @@ export function renderMemberFile(v: MemberDoc, { lang, canDecide, adminUrl, idEn
 *{box-sizing:border-box}body{margin:0;background:#EEE9DF;color:var(--t);font:15px/1.6 ${lang === 'ar' ? "'IBM Plex Sans Arabic'," : ''}system-ui,-apple-system,'Segoe UI',sans-serif}
 .bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#0F2419;color:#fff}
 .bar strong{margin-inline-end:auto}.bar a,.bar button{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:999px;border:0;background:#ffffff1f;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
-.bar .go{background:var(--g)}.bar .ret{background:var(--a)}
+.bar .go{background:var(--g)}.bar .ret{background:var(--a)}.bar .inapp{flex-basis:100%;padding:8px 12px;border-radius:10px;background:#B4470A;font-weight:700}.bar .inapp[hidden]{display:none}
 .page{max-width:900px;margin:18px auto;background:#fff;border-radius:16px;padding:28px;box-shadow:0 8px 30px #0001}
 header{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;border-bottom:2px solid var(--g);padding-bottom:16px;margin-bottom:18px}
 header img.logo{width:64px}header h1{margin:0;font-size:1.5rem}header p{margin:2px 0 0;color:var(--m)}
@@ -106,7 +107,7 @@ dialog menu{display:flex;gap:8px;padding:0;margin:12px 0 0;justify-content:flex-
 </style></head><body>
 <div class="bar no-print"><strong>${esc(t.title)}</strong>
 ${canDecide && (status === 'pending' || status === 'rejected') ? `<button class="go" id="approve">✓ ${esc(t.approve)}</button><button class="ret" id="return">↺ ${esc(t.ret)}</button>` : ''}
-<a class="go" href="/admin?scan=1">⌗ ${esc(t.next)}</a>${formUrl ? `<a href="${esc(formUrl)}" target="_blank" rel="noopener noreferrer">▤ ${esc(t.form2)}</a>` : ''}<button onclick="window.print()">⎙ ${esc(t.print)}</button><a href="${esc(adminUrl)}">${esc(t.admin)}</a></div>
+<a class="go" href="/admin?scan=1">⌗ ${esc(t.next)}</a>${formUrl ? `<a href="${esc(formUrl)}" target="_blank" rel="noopener noreferrer">▤ ${esc(t.form2)}</a>` : ''}<button type="button" onclick="ajfPrint()">⎙ ${esc(t.print)}</button><a href="${esc(adminUrl)}">${esc(t.admin)}</a><small class="inapp" data-inapp hidden>${esc(t.inApp)}</small></div>
 <main class="page">
 <header><img class="logo" src="/brand/mark.png" alt=""><div><h1>${esc(v.fullName)}</h1><p>${esc(t.title)} · AJF CASA · #${esc(v.id)}</p></div><span class="status ${esc(status)}">${esc(t.statuses[status] ?? status)}</span></header>
 ${status === 'rejected' && v.membershipNote ? `<p class="note">${esc(v.membershipNote)}</p>` : ''}
@@ -143,6 +144,6 @@ var a=document.getElementById('approve');if(a)a.onclick=function(){if(confirm(${
 var r=document.getElementById('return'),d=document.getElementById('dlg');if(r)r.onclick=function(){d.showModal()};
 d.addEventListener('close',function(){if(d.returnValue==='ok'){var n=document.getElementById('note').value.trim();if(n)send({decision:'return',note:n})}});})();
 </script>` : ''}
-<script>if(new URLSearchParams(location.search).get('print'))addEventListener('load',function(){setTimeout(function(){window.print()},300)})</script>
+<script>${PRINT_SCRIPT}</script>
 </body></html>`
 }

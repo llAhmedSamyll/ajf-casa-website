@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import QRCode from 'qrcode'
 
-import { DeleteAccount, LogoutButton, WithdrawButton } from '@/site/components/account'
+import { AccountTabs, ChangePassword, DeleteAccount, VolunteerProfileForm, WithdrawButton } from '@/site/components/account'
+import { AccountHead } from '@/site/components/AccountHead'
 import { MembershipFile } from '@/site/components/MembershipFile'
 import { Icon } from '@/site/components/Icons'
 import { ta } from '@/site/accountDictionary'
@@ -11,9 +12,9 @@ import { payloadClient } from '@/site/data'
 import { formatDate, formatNumber, href, isLang } from '@/site/i18n'
 import { currentVolunteer } from '@/site/volunteer'
 import { attendanceToken, qrVisible } from '@/lib/attendance'
-import { missingProfileFields } from '@/lib/officialForm'
+import { FORM_LOCKED_STATUSES, missingProfileFields } from '@/lib/officialForm'
 import { memberUrl } from '@/lib/memberCard'
-import { optionalInternalPath } from '@/lib/safeRedirect'
+import { accountLayout, volunteerProfileMissing } from '@/lib/volunteerProfile'
 import { getVolunteerRules } from '@/globals/VolunteerSettings'
 
 export const metadata: Metadata = { robots: { index: false } }
@@ -35,35 +36,30 @@ export default async function Account({ params, searchParams }: Props) {
     where: { volunteer: { equals: me.id } },
   })
   const rules = await getVolunteerRules(payload)
-  const missing = missingProfileFields(me as never, { requireId: rules.collectNationalId })
   const status = String(me.memberStatus ?? 'applicant')
-  const submittedOrMore = ['pending', 'member', 'former'].includes(status)
-  const isMember = status === 'member'
+  // Two separate roles on one account:
+  //  - volunteer: everyone; needs only the simple volunteer profile to apply;
+  //  - member (منخرط): optional, via the membership form + fee + approval. Only an approved member
+  //    has the membership card QR and the member-file tabs.
+  const profileMissing = volunteerProfileMissing(me as never)
+  const layout = accountLayout({ memberStatus: status, profileMissing: profileMissing.length, applications: apps.length })
+  const isMember = layout.memberCard
+  const inMembership = layout.inMembership // form sent at least once (pending, member, rejected, former)
+  const isVolunteer = layout.volunteer
+  const missing = missingProfileFields(me as never, { requireId: rules.collectNationalId })
   const labels = t.profile as unknown as Record<string, string>
   const certificates = apps.filter((a) => a.certificateCode)
   const notice = one(q.notice)
   const ref = one(q.ref)
-  // Return address after the profile step: internal same-language path only, else no "back" link.
-  const back = optionalInternalPath(one(q.next), { prefix: `/${lang}/` })
-  const attendedAny = apps.some((a) => a.attendedAt)
-  const steps = [
-    { label: t.flow.step1, done: submittedOrMore },
-    { label: t.flow.step2, done: isMember || status === 'former' },
-    { label: t.flow.step3, done: apps.length > 0 },
-    { label: t.flow.step4, done: attendedAny },
-  ]
-  const current = steps.findIndex((s) => !s.done)
-  const profileHref = `${href(lang, 'account', 'profile')}${back ? `?next=${encodeURIComponent(back)}` : ''}`
-  const cta = status === 'applicant' ? { href: profileHref, label: t.flow.fill }
-    : status === 'rejected' ? { href: profileHref, label: t.flow.fix }
-    : isMember ? (back ? { href: back, label: t.flow.back } : { href: href(lang, 'volunteer'), label: t.flow.browse })
-    : null
-  // Member card: a signed link to the member file, opened only by the association team.
+  const formLocked = FORM_LOCKED_STATUSES.includes(status) && me.editStatus !== 'approved'
+  // Membership card: a signed link to the member file, opened only by the association team.
+  // Generated for approved members only — never for a volunteer who is not a member.
   const memberQr = isMember
     ? await QRCode.toString(memberUrl(me.id), { type: 'svg', margin: 1, errorCorrectionLevel: 'Q', color: { dark: '#0F3D24', light: '#FFFFFF' } })
     : null
   const title = (a: (typeof apps)[number]) => (lang === 'fr' ? a.opportunityTitle?.fr : a.opportunityTitle?.ar) || a.reference
 
+  // Event check-in codes (volunteering, per accepted application) — separate from the membership card.
   const rows = await Promise.all(apps.map(async (a) => {
     const opp = typeof a.opportunity === 'object' && a.opportunity ? a.opportunity : null
     const showQr = a.status === 'accepted' && !a.attendedAt && opp && qrVisible(opp)
@@ -72,119 +68,179 @@ export default async function Account({ params, searchParams }: Props) {
     return { a, opp, qr, canWithdraw }
   }))
 
+  /* ---------- Membership (only for people who sent the membership form) ---------- */
+  const profileHref = href(lang, 'account', 'profile')
+  const membershipSteps = [
+    { label: t.flow.step1, done: ['pending', 'member', 'former'].includes(status) },
+    { label: t.flow.step2, done: isMember || status === 'former' },
+  ]
+  const membershipState = (
+    <section className={`membership-state is-${status}`} aria-labelledby="membership-state-title">
+      <Icon name={status === 'pending' ? 'clock' : status === 'rejected' ? 'close' : status === 'member' ? 'check' : 'shield'} size={26} />
+      <div>
+        <h2 id="membership-state-title">{status === 'pending' ? t.flow.pendingTitle : status === 'rejected' ? t.flow.rejectedTitle : t.dash.member[status] ?? status}</h2>
+        {status === 'pending' && <p>{t.flow.pendingText}</p>}
+        {status === 'rejected' && <p>{t.flow.rejectedText}</p>}
+        {status === 'rejected' && me.membershipNote && <p className="membership-note">{me.membershipNote}</p>}
+        {isMember && me.membershipDecidedAt && <p className="muted">{t.flow.memberSince} {formatDate(lang, me.membershipDecidedAt)}{me.feePaidYear ? ` · ${me.feePaidYear}` : ''}</p>}
+        {status === 'rejected' && missing.length > 0 && (
+          <p className="muted next-missing">{t.dash.missing} {missing.map((m) => labels[m === 'formConsent' ? 'consent' : m === 'guardianConsent' ? 'guardian' : m === 'priorMembershipName' ? 'which' : m === 'idDocType' ? 'idDocTypeL' : m] ?? m).join(lang === 'ar' ? '، ' : ', ')}</p>
+        )}
+        <p style={{ marginTop: 12 }}><Link className={`btn ${status === 'rejected' ? 'btn-primary' : 'btn-ghost'}`} href={profileHref}>{status === 'rejected' ? t.flow.fix : t.dash.profile}</Link></p>
+      </div>
+    </section>
+  )
+  const membershipTab = (
+    <>
+      {membershipState}
+      <section className="next-steps" aria-labelledby="membership-steps-title">
+        <h2 id="membership-steps-title">{t.flow.nextTitle}</h2>
+        <ol>
+          {membershipSteps.map((s, i) => (
+            <li key={s.label} className={s.done ? 'is-done' : i === membershipSteps.findIndex((x) => !x.done) ? 'is-current' : ''}>
+              <span className="step-dot" aria-hidden="true">{s.done ? <Icon name="check" size={16} /> : formatNumber(lang, i + 1)}</span>
+              <span>{s.label}{s.done && <span className="sr-only"> ({t.flow.done})</span>}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <MembershipFile lang={lang} status={{ filePhotos: me.filePhotos, fileIdCopy: me.fileIdCopy, fileForm: me.fileForm, feePaidYear: me.feePaidYear }} compact />
+    </>
+  )
+  const memberCardTab = memberQr && (
+    <section className="member-card" aria-labelledby="member-card-title">
+      <div className="member-card-qr" role="img" aria-label={t.flow.memberTitle} dangerouslySetInnerHTML={{ __html: memberQr }} />
+      <div className="member-card-info">
+        <span className="member-card-badge"><Icon name="check" size={16} />{t.dash.member.member}</span>
+        <h2 id="member-card-title">{t.flow.memberTitle}</h2>
+        <p className="member-card-name">{me.fullName}</p>
+        {me.membershipDecidedAt && <p className="muted">{t.flow.memberSince} {formatDate(lang, me.membershipDecidedAt)}{me.feePaidYear ? ` · ${me.feePaidYear}` : ''}</p>}
+        <p>{t.flow.memberText}</p>
+      </div>
+    </section>
+  )
+
+  /* ---------- Volunteer profile (every account) ---------- */
+  const attendanceQr = (r: (typeof rows)[number]) => (
+    <div className="qr-card attendance-qr">
+      <strong>{t.dash.qrTitle}</strong>
+      <div className="qr" role="img" aria-label={`${t.dash.qrTitle} — ${title(r.a)}`} dangerouslySetInnerHTML={{ __html: r.qr! }} />
+      <p>{t.dash.qrText}</p>
+    </div>
+  )
+  const activitiesTab = (
+    <>
+      <h2 id="applications">{t.dash.myApplications}</h2>
+      {rows.length === 0 ? (
+        <p className="empty">{t.dash.none} <Link href={href(lang, 'volunteer')}>{t.dash.browse}</Link></p>
+      ) : (
+        <ul className="app-list">
+          {rows.map((r) => {
+            const { a, opp, canWithdraw } = r
+            return (
+              <li key={a.id} className={`app-card ${ref && a.reference === ref ? 'is-new' : ''}`}>
+                <div className="app-main">
+                  <h3>{opp?.slug ? <Link href={href(lang, 'volunteer', opp.slug)}>{title(a)}</Link> : title(a)}</h3>
+                  <ul className="meta">
+                    <li><Icon name="calendar" />{formatDate(lang, a.opportunityTitle?.startsAt ?? opp?.startsAt)}</li>
+                    <li>{t.dash.reference}: <bdi dir="ltr">{a.reference}</bdi></li>
+                  </ul>
+                  <p style={{ margin: '10px 0 0' }}>
+                    <span className={`chip ${a.status === 'accepted' ? 'chip-open' : a.status === 'rejected' || a.status === 'withdrawn' ? 'chip-closed' : 'chip-ongoing'}`}>{t.dash.status[a.status]}</span>
+                    {a.hoursCredited ? <span className="chip chip-open" style={{ marginInlineStart: 8 }}>{t.dash.credited(a.hoursCredited)}</span> : null}
+                  </p>
+                  {a.attendedAt && !a.creditedAt && <p className="muted" style={{ marginTop: 8 }}>{t.dash.attended}</p>}
+                  <div className="app-actions">
+                    {a.certificateCode && <Link className="btn btn-primary btn-sm" href={href(lang, 'certificate', a.certificateCode)}>{t.dash.certificate}</Link>}
+                    {canWithdraw && <WithdrawButton lang={lang} applicationId={a.id} />}
+                  </div>
+                </div>
+                {r.qr && attendanceQr(r)}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </>
+  )
+  const certificatesTab = (
+    <>
+      <h2 id="certificates">{t.tabs.certificates}</h2>
+      {certificates.length === 0 ? (
+        <p className="empty">{t.tabs.noCertificates}</p>
+      ) : (
+        <ul className="cert-list">
+          {certificates.map((a) => (
+            <li key={a.id} className="cert-item">
+              <span className="icon-bubble tone-education"><Icon name="education" size={22} /></span>
+              <div>
+                <h3>{title(a)}</h3>
+                <p className="muted">{formatDate(lang, a.opportunityTitle?.startsAt ?? a.creditedAt)}{a.hoursCredited ? ` · ${t.dash.credited(a.hoursCredited)}` : ''}</p>
+              </div>
+              <Link className="btn btn-primary btn-sm" href={href(lang, 'certificate', a.certificateCode!)}>{t.tabs.certificateOpen}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+  const meTab = <VolunteerProfileForm lang={lang} initial={me as never} locked={formLocked} />
+  const settingsTab = (
+    <>
+      <ChangePassword lang={lang} />
+      {layout.offerMembership && (
+        <section className="join-card" aria-labelledby="join-title">
+          <h2 id="join-title">{t.join.title}</h2>
+          <p className="muted">{t.join.text}</p>
+          <Link className="btn btn-ghost btn-sm" href={profileHref}>{t.join.cta}</Link>
+        </section>
+      )}
+      <details className="danger-zone">
+        <summary>{t.dash.danger}</summary>
+        <p className="muted">{t.dash.dangerText}</p>
+        <DeleteAccount lang={lang} />
+      </details>
+    </>
+  )
+
+  // Which tabs, in which order, comes from accountLayout (lib/volunteerProfile.ts): the membership card
+  // tab exists only for an approved member; a plain volunteer gets the volunteer profile only.
+  const allTabs = {
+    qr: { id: 'qr', label: t.tabs.qr, icon: 'shield', content: memberCardTab },
+    file: { id: 'file', label: t.tabs.file, icon: 'box', content: membershipTab },
+    membership: { id: 'membership', label: t.tabs.membership, icon: 'box', content: membershipTab },
+    activities: { id: 'activities', label: t.tabs.activities, icon: 'calendar', badge: apps.length, content: activitiesTab },
+    certificates: { id: 'certificates', label: t.tabs.certificates, icon: 'education', badge: certificates.length, content: certificatesTab },
+    me: { id: 'me', label: t.tabs.me, icon: 'users', content: meTab },
+    settings: { id: 'settings', label: t.tabs.settings, icon: 'shield', content: settingsTab },
+  }
+  const tabs = layout.tabs.map((id) => allTabs[id])
+
+  const chips = [
+    ...(isVolunteer ? [t.roles.volunteer] : []),
+    ...(isMember ? [t.roles.member] : inMembership ? [t.dash.member[status] ?? status] : []),
+  ]
+
   return (
     <>
-      <section className="page-hero">
-        <div className="container account-head">
-          <div>
-            <h1>{t.dash.hello(me.firstName || me.fullName || '')}</h1>
-            <p className="muted">
-              <span className="chip">{t.dash.member[status] ?? status}</span>
-            </p>
-          </div>
-          <LogoutButton lang={lang} />
-        </div>
-      </section>
+      <AccountHead
+        lang={lang} name={me.firstName || me.fullName || ''} chips={chips}
+        numbers={layout.showNumbers ? { hours: me.totalHours, applications: apps.length, certificates: certificates.length } : null}
+      />
 
       <section className="section-tight">
         <div className="container">
-          <ul className="stats" style={{ listStyle: 'none', margin: '0 0 28px', padding: 0 }}>
-            <li className="stat"><span className="stat-value">{formatNumber(lang, me.totalHours ?? 0)}</span><span className="stat-label">{t.dash.hours}</span></li>
-            <li className="stat"><span className="stat-value">{formatNumber(lang, apps.length)}</span><span className="stat-label">{t.dash.applications}</span></li>
-            <li className="stat"><span className="stat-value">{formatNumber(lang, certificates.length)}</span><span className="stat-label">{t.dash.certificates}</span></li>
-          </ul>
-
           {notice && (
             <p className="flow-banner" role="status">
               <Icon name="check" size={20} />
               <span>{notice === 'welcome' ? t.flow.welcome : notice === 'saved' ? t.flow.saved : notice === 'submitted' ? t.flow.submitted : notice === 'applied' ? t.flow.applied(ref) : ''}</span>
             </p>
           )}
-
-          {isMember && memberQr ? (
-            <section className="member-card" aria-labelledby="member-card-title">
-              <div className="member-card-qr" role="img" aria-label={t.flow.memberTitle} dangerouslySetInnerHTML={{ __html: memberQr }} />
-              <div className="member-card-info">
-                <span className="member-card-badge"><Icon name="check" size={16} />{t.dash.member.member}</span>
-                <h2 id="member-card-title">{t.flow.memberTitle}</h2>
-                <p className="member-card-name">{me.fullName}</p>
-                {me.membershipDecidedAt && <p className="muted">{t.flow.memberSince} {formatDate(lang, me.membershipDecidedAt)}{me.feePaidYear ? ` · ${me.feePaidYear}` : ''}</p>}
-                <p>{t.flow.memberText}</p>
-              </div>
-            </section>
-          ) : (
-            <section className={`membership-state is-${status}`} aria-labelledby="membership-state-title">
-              <Icon name={status === 'pending' ? 'clock' : status === 'rejected' ? 'close' : 'shield'} size={26} />
-              <div>
-                <h2 id="membership-state-title">{status === 'pending' ? t.flow.pendingTitle : status === 'rejected' ? t.flow.rejectedTitle : t.flow.applicantTitle}</h2>
-                <p>{status === 'pending' ? t.flow.pendingText : status === 'rejected' ? t.flow.rejectedText : t.flow.applicantText}</p>
-                {status === 'rejected' && me.membershipNote && <p className="membership-note">{me.membershipNote}</p>}
-                {status === 'applicant' && missing.length > 0 && (
-                  <p className="muted next-missing">{t.dash.missing} {missing.map((m) => labels[m === 'formConsent' ? 'consent' : m === 'guardianConsent' ? 'guardian' : m === 'priorMembershipName' ? 'which' : m === 'idDocType' ? 'idDocTypeL' : m] ?? m).join(lang === 'ar' ? '، ' : ', ')}</p>
-                )}
-                {cta && <p style={{ marginTop: 12 }}><Link className="btn btn-primary" href={cta.href}>{cta.label}</Link></p>}
-              </div>
-            </section>
+          {profileMissing.length > 0 && (
+            <p className="notice notice-info profile-missing"><Icon name="shield" /><span>{t.me.missing} {profileMissing.map((m) => ({ firstName: t.register.firstName, familyName: t.register.familyName, email: t.register.email, educationLevel: t.me.education, birthDate: t.me.birthDate, gender: t.me.gender })[m]).join(lang === 'ar' ? '، ' : ', ')} <a href="#tab-me">{t.apply.complete}</a></span></p>
           )}
 
-          <section className="next-steps" aria-labelledby="next-steps-title">
-            <h2 id="next-steps-title">{t.flow.nextTitle}</h2>
-            <ol>
-              {steps.map((s, i) => (
-                <li key={s.label} className={s.done ? 'is-done' : i === current ? 'is-current' : ''} aria-current={i === current ? 'step' : undefined}>
-                  <span className="step-dot" aria-hidden="true">{s.done ? <Icon name="check" size={16} /> : formatNumber(lang, i + 1)}</span>
-                  <span>{s.label}{s.done && <span className="sr-only"> ({t.flow.done})</span>}</span>
-                </li>
-              ))}
-            </ol>
-            <div className="next-actions">
-              {isMember && cta && <Link className="btn btn-primary" href={cta.href}>{cta.label}</Link>}
-              <Link className="btn btn-ghost" href={href(lang, 'account', 'profile')}>{t.dash.profile}</Link>
-            </div>
-          </section>
-
-          <MembershipFile lang={lang} status={{ filePhotos: me.filePhotos, fileIdCopy: me.fileIdCopy, fileForm: me.fileForm, feePaidYear: me.feePaidYear }} compact />
-
-          <h2 id="applications" style={{ marginTop: 40 }}>{t.dash.myApplications}</h2>
-          {rows.length === 0 ? (
-            <p className="empty">{t.dash.none} <Link href={href(lang, 'volunteer')}>{t.dash.browse}</Link></p>
-          ) : (
-            <ul className="app-list">
-              {rows.map(({ a, opp, qr, canWithdraw }) => (
-                <li key={a.id} className={`app-card ${ref && a.reference === ref ? 'is-new' : ''}`}>
-                  <div className="app-main">
-                    <h3>{opp?.slug ? <Link href={href(lang, 'volunteer', opp.slug)}>{title(a)}</Link> : title(a)}</h3>
-                    <ul className="meta">
-                      <li><Icon name="calendar" />{formatDate(lang, a.opportunityTitle?.startsAt ?? opp?.startsAt)}</li>
-                      <li>{t.dash.reference}: <bdi dir="ltr">{a.reference}</bdi></li>
-                    </ul>
-                    <p style={{ margin: '10px 0 0' }}>
-                      <span className={`chip ${a.status === 'accepted' ? 'chip-open' : a.status === 'rejected' || a.status === 'withdrawn' ? 'chip-closed' : 'chip-ongoing'}`}>{t.dash.status[a.status]}</span>
-                      {a.hoursCredited ? <span className="chip chip-open" style={{ marginInlineStart: 8 }}>{t.dash.credited(a.hoursCredited)}</span> : null}
-                    </p>
-                    {a.attendedAt && !a.creditedAt && <p className="muted" style={{ marginTop: 8 }}>{t.dash.attended}</p>}
-                    <div className="app-actions">
-                      {a.certificateCode && <Link className="btn btn-primary btn-sm" href={href(lang, 'certificate', a.certificateCode)}>{t.dash.certificate}</Link>}
-                      {canWithdraw && <WithdrawButton lang={lang} applicationId={a.id} />}
-                    </div>
-                  </div>
-                  {qr && (
-                    <div className="qr-card attendance-qr">
-                      <strong>{t.dash.qrTitle}</strong>
-                      <div className="qr" role="img" aria-label={t.dash.qrTitle} dangerouslySetInnerHTML={{ __html: qr }} />
-                      <p>{t.dash.qrText}</p>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <details className="danger-zone">
-            <summary>{t.dash.danger}</summary>
-            <p className="muted">{t.dash.dangerText}</p>
-            <DeleteAccount lang={lang} />
-          </details>
+          <AccountTabs label={t.tabs.label} tabs={tabs} />
         </div>
       </section>
     </>

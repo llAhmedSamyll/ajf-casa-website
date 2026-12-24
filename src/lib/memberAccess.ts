@@ -5,6 +5,7 @@ import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
 import { hasRole } from './access.ts'
 import { audit } from './audit.ts'
 import { readMemberToken } from './memberCard.ts'
+import { hasMembershipFile } from './volunteerProfile.ts'
 
 export const htmlHeaders = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' }
 
@@ -35,6 +36,10 @@ export async function loadMember(request: Request, token: string, what: string):
 
   const volunteer = await payload.findByID({ collection: 'volunteers', id, depth: 1, overrideAccess: true, disableErrors: true })
   if (!volunteer) return { ok: false, response: new Response('Not found', { status: 404, headers: htmlHeaders }) }
+  // Member file and official form exist only for people who sent the membership form. A plain
+  // volunteer account has no member file and no membership QR, whatever link or code is tried.
+  if (!hasMembershipFile((volunteer as { memberStatus?: unknown }).memberStatus))
+    return { ok: false, response: new Response('لا يوجد ملف انخراط لهذا الحساب (متطوع فقط). / Aucun dossier d’adhésion pour ce compte (bénévole uniquement).', { status: 404, headers: htmlHeaders }) }
   await audit({ payload, user } as never, { action: 'membership.fileViewed', targetCollection: 'volunteers', targetId: id, summary: what })
 
   const cookieLang = /(?:^|;\s*)payload-lng=(fr|ar)/.exec(request.headers.get('cookie') ?? '')?.[1]

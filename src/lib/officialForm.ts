@@ -99,7 +99,7 @@ export const idDocTypeOptions: Option[] = [
   { value: 'passport', label: { ar: 'جواز السفر', fr: 'Passeport' } },
 ]
 
-/** Membership states. Only "member" may apply to missions. */
+/** Membership states (membership is optional and separate from volunteering; applying never requires it). */
 export const MEMBER_STATUSES = ['applicant', 'pending', 'member', 'rejected', 'former'] as const
 export type MemberStatus = (typeof MEMBER_STATUSES)[number]
 /** States in which the volunteer can no longer change the form without an approved edit. */

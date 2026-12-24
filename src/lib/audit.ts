@@ -3,7 +3,7 @@ import type { PayloadRequest } from 'payload'
 export type AuditAction =
   | 'volunteer.registered' | 'volunteer.updated' | 'volunteer.deleted' | 'volunteer.nationalIdViewed'
   | 'membership.submitted' | 'membership.approved' | 'membership.returned' | 'membership.changed' | 'membership.fileViewed'
-  | 'volunteer.editRequested' | 'volunteer.editApproved' | 'volunteer.editRefused' | 'volunteer.editUsed' | 'volunteer.editLocked'
+  | 'volunteer.passwordChanged' | 'volunteer.editRequested' | 'volunteer.editApproved' | 'volunteer.editRefused' | 'volunteer.editUsed' | 'volunteer.editLocked'
   | 'application.submitted' | 'application.statusChanged' | 'application.withdrawn'
   | 'attendance.scanned' | 'attendance.credited' | 'event.closed'
   | 'retention.cleanup' | 'settings.changed'

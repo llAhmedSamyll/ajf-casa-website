@@ -439,6 +439,7 @@ export interface Volunteer {
   formConsentAt?: string | null;
   formConsentVersion?: string | null;
   birthDate?: string | null;
+  gender?: ('male' | 'female') | null;
   isMinor?: boolean | null;
   guardianConsent?: boolean | null;
   privacyConsent?: boolean | null;
@@ -866,6 +867,7 @@ export interface VolunteersSelect<T extends boolean = true> {
   formConsentAt?: T;
   formConsentVersion?: T;
   birthDate?: T;
+  gender?: T;
   isMinor?: T;
   guardianConsent?: T;
   privacyConsent?: T;
@@ -1162,7 +1164,7 @@ export interface SiteSetting {
       }[]
     | null;
   /**
-   * من الأقدم إلى الأحدث. / Du plus ancien au plus récent.
+   * يُرتَّب تلقائيًا حسب التاريخ المكتوب (مثل «20 مارس 2016» أو «فبراير 2026» أو «رمضان 2026»)، ويظهر «جارٍ الآن» أو «قريبًا» حسب تاريخ اليوم. لا حاجة لإعادة الترتيب. / Classé automatiquement selon la date saisie (ex. « 20 mars 2016 », « Février 2026 », « Ramadan 2026 ») ; « En cours » ou « À venir » s’affiche selon la date du jour. Inutile de réordonner.
    */
   timeline?:
     | {

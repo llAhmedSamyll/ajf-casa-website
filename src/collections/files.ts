@@ -5,6 +5,7 @@ import { compressUpload } from '../hooks/compressUpload.ts'
 import { revalidateDeleted, revalidateDoc } from '../hooks/revalidate.ts'
 import { adminOnly, hasRole, isVolunteer, signedIn } from '../lib/access.ts'
 import { compressImage } from '../lib/compressImage.ts'
+import { privateFileHeaders, volunteerFileDeleteAccess, volunteerFileReadAccess } from '../lib/privateFiles.ts'
 import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
 import { groups } from './fields.ts'
 
@@ -50,7 +51,7 @@ export const PrivateFiles: CollectionConfig = {
   labels: { singular: { ar: 'ملف خاص', fr: 'Fichier privé' }, plural: { ar: 'الملفات الخاصة', fr: 'Fichiers privés' } },
   admin: { group: groups.files },
   access: { read: adminOnly, create: adminOnly, update: adminOnly, delete: adminOnly },
-  upload: { staticDir: 'storage/private', mimeTypes: ['application/pdf'] },
+  upload: { staticDir: 'storage/private', mimeTypes: ['application/pdf'], modifyResponseHeaders: privateFileHeaders },
   fields: [{ name: 'description', type: 'text', label: { ar: 'وصف', fr: 'Description' } }],
 }
 
@@ -64,13 +65,10 @@ export const VolunteerFiles: CollectionConfig = {
   admin: { group: groups.volunteers, defaultColumns: ['filename', 'kind', 'owner', 'createdAt'], hidden: ({ user }) => !hasRole(user, 'admin', 'volunteerManager') },
   access: {
     create: ({ req }) => isVolunteer(req.user) || hasRole(req.user, 'admin', 'volunteerManager'),
-    read: ({ req }): boolean | Where => {
-      if (hasRole(req.user, 'admin', 'volunteerManager')) return true
-      if (isVolunteer(req.user)) return { owner: { equals: (req.user as { id: number }).id } }
-      return false
-    },
+    // Owner or the volunteer team only; enforced on every route that serves the file (lib/privateFiles.ts).
+    read: ({ req }): boolean | Where => volunteerFileReadAccess(req.user),
     update: () => false,
-    delete: ({ req }) => (hasRole(req.user, 'admin') ? true : isVolunteer(req.user) ? { owner: { equals: (req.user as { id: number }).id } } : false),
+    delete: ({ req }) => volunteerFileDeleteAccess(req.user),
   },
   hooks: {
     beforeOperation: [compressVolunteerFile],
@@ -84,7 +82,7 @@ export const VolunteerFiles: CollectionConfig = {
       },
     ],
   },
-  upload: { staticDir: 'storage/volunteer-files', mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] },
+  upload: { staticDir: 'storage/volunteer-files', mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], modifyResponseHeaders: privateFileHeaders },
   fields: [
     {
       name: 'kind', type: 'select', required: true, defaultValue: 'photo', label: { ar: 'النوع', fr: 'Type' },

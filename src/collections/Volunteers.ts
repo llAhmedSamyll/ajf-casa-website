@@ -7,6 +7,8 @@ import {
   FORM_LOCKED_STATUSES, LOCKED_PROFILE_FIELDS, educationLevelOptions, idDocTypeOptions,
   committeeOptions, CONSENT_VERSION, labelsFor, languageOptions, maritalStatusOptions, missingProfileFields, skillOptions, yesNoOptions,
 } from '../lib/officialForm.ts'
+import { passwordLengthOk } from '../lib/password.ts'
+import { genderOptions, volunteerProfileMissing } from '../lib/volunteerProfile.ts'
 import { formatPhone, normalizePhone } from '../lib/phone.ts'
 import { hasRole, isStaff, isVolunteer, volunteerTeam, volunteerTeamField } from '../lib/access.ts'
 import { groups } from './fields.ts'
@@ -25,8 +27,6 @@ const t = (ar: string, fr: string) => ({ ar, fr })
 const text = (name: string, ar: string, fr: string, extra: Partial<Field> = {}): Field =>
   ({ name, type: 'text', maxLength: 150, label: t(ar, fr), access: { read: selfOrTeamField, update: selfOrTeamField }, ...extra }) as Field
 
-const PASSWORD_MIN = 8
-const PASSWORD_MAX = 128
 const FILE_FIELDS = ['photo', 'photo2', 'idCopy', 'idCopyBack'] as const
 const relId = (v: unknown) => (v && typeof v === 'object' && 'id' in v ? (v as { id: unknown }).id : v)
 
@@ -173,11 +173,18 @@ export const Volunteers: CollectionConfig = {
       ({ data, operation, req }) => {
         if (!data) return data
         // Server-side password rule (the forms ask for 8+ characters; the API must too).
-        if (typeof data.password === 'string' && (data.password.length < PASSWORD_MIN || data.password.length > PASSWORD_MAX))
-          throw new APIError('كلمة المرور يجب أن تتكون من 8 أحرف على الأقل. / Le mot de passe doit comporter au moins 8 caractères.', 400)
+        if (data.password !== undefined && data.password !== null && !passwordLengthOk(data.password))
+          throw new APIError('كلمة المرور يجب أن تتكون من 8 إلى 128 حرفًا. / Le mot de passe doit comporter de 8 à 128 caractères.', 400)
+        // A volunteer changes their password only through /api/volunteers/change-password, which checks
+        // the current password first; a plain profile update can never set it.
+        if (operation === 'update' && isVolunteer(req.user) && data.password !== undefined && !req.context?.passwordChangeVerified)
+          throw new APIError('غيّر كلمة المرور من صفحة حسابك. / Changez votre mot de passe depuis votre espace.', 403)
         if (data.username !== undefined) data.username = normalizePhone(data.username as string) ?? data.username
         if (operation === 'create' && !isStaff(req.user)) {
           if (data.privacyConsent !== true) throw new APIError('يجب الموافقة على معالجة البيانات. / Le consentement au traitement des données est requis.', 400)
+          // A volunteer account needs the simple volunteer profile only — never the membership form or a fee.
+          if (volunteerProfileMissing(data).length)
+            throw new APIError('أكمل الاسم والبريد والمستوى الدراسي وتاريخ الازدياد والجنس. / Indiquez nom, e-mail, niveau d’études, date de naissance et genre.', 400)
           data.privacyConsentAt = new Date().toISOString()
         }
         return data
@@ -245,9 +252,9 @@ export const Volunteers: CollectionConfig = {
               to: doc.email,
               subject: 'مرحبًا بك في جمعية شباب المستقبل / Bienvenue à l’Association Jeunesse de Futur',
               html: bilingualHtml(
-                { title: 'تم إنشاء حسابك كمتطوع', lines: ['أكمل ملفك (بيانات استمارة الانخراط) لتتمكن من التقديم على فرص التطوع.'] },
-                { title: 'Votre compte bénévole est créé', lines: ['Complétez votre profil (formulaire d’adhésion) pour postuler aux missions.'] },
-                { url: `${siteUrl()}/ar/account/profile`, ar: 'إكمال الملف', fr: 'Compléter mon profil' },
+                { title: 'تم إنشاء حسابك كمتطوع', lines: ['يمكنك الآن التقديم على فرص التطوع المفتوحة. الانخراط في الجمعية اختياري ومنفصل عن التطوع.'] },
+                { title: 'Votre compte bénévole est créé', lines: ['Vous pouvez dès maintenant postuler aux missions ouvertes. L’adhésion à l’association est facultative et distincte du bénévolat.'] },
+                { url: `${siteUrl()}/ar/volunteer`, ar: 'فرص التطوع', fr: 'Voir les missions' },
               ),
             })
           }
@@ -419,6 +426,11 @@ export const Volunteers: CollectionConfig = {
                 return (age >= 10 && age <= 100) || 'تاريخ غير منطقي / Date invalide'
               },
             },
+            {
+              // Volunteer profile (name, e-mail, education, age, gender) — not part of the membership form.
+              name: 'gender', type: 'select', label: t('الجنس', 'Genre'), options: genderOptions as never,
+              access: { read: selfOrTeamField, update: selfOrTeamField },
+            },
             { name: 'isMinor', type: 'checkbox', label: t('قاصر (أقل من 18 سنة)', 'Mineur (moins de 18 ans)'), admin: { readOnly: true }, access: { read: selfOrTeamField, update: () => false } },
             {
               name: 'guardianConsent', type: 'checkbox',
@@ -508,7 +520,7 @@ export const Volunteers: CollectionConfig = {
               access: { read: selfOrTeamField, update: volunteerTeamField, create: volunteerTeamField },
             },
             {
-              name: 'profileComplete', type: 'checkbox', label: t('الملف مكتمل', 'Profil complet'), index: true,
+              name: 'profileComplete', type: 'checkbox', label: t('استمارة الانخراط مكتملة', 'Formulaire d’adhésion complet'), index: true,
               admin: { readOnly: true, components: { Cell: '/components/admin/YesNoCell#YesNoCell' } },
               access: { read: selfOrTeamField, update: () => false, create: () => false },
             },

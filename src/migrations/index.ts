@@ -8,6 +8,7 @@ import * as migration_20261223_161353_membership_file_video from './20261223_161
 import * as migration_20261223_162703_form_lock_dropdowns from './20261223_162703_form_lock_dropdowns';
 import * as migration_20261223_163121_membership_review from './20261223_163121_membership_review';
 import * as migration_20261223_171708_users_name from './20261223_171708_users_name';
+import * as migration_20261224_163924_volunteer_gender from './20261224_163924_volunteer_gender';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261223_171708_users_name.up,
     down: migration_20261223_171708_users_name.down,
-    name: '20261223_171708_users_name'
+    name: '20261223_171708_users_name',
+  },
+  {
+    up: migration_20261224_163924_volunteer_gender.up,
+    down: migration_20261224_163924_volunteer_gender.down,
+    name: '20261224_163924_volunteer_gender'
   },
 ];

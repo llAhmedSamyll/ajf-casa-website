@@ -18,7 +18,7 @@ import { SiteSettings } from './globals/SiteSettings.ts'
 import { VolunteerSettings } from './globals/VolunteerSettings.ts'
 import {
   applyEndpoint, attendanceCloseEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, dailyJobEndpoint,
-  deleteAccountEndpoint, membershipDecisionEndpoint, myPassEndpoint, requestEditEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
+  changePasswordEndpoint, deleteAccountEndpoint, membershipDecisionEndpoint, myPassEndpoint, requestEditEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
 } from './endpoints/volunteer.ts'
 import { resendAdapter } from './lib/mail.ts'
 import { readEnv } from './lib/env.ts'
@@ -51,7 +51,7 @@ export default buildConfig({
   },
   collections: [
     Pages, Projects, Opportunities, News, Partners,
-    { ...Volunteers, endpoints: [deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint] },
+    { ...Volunteers, endpoints: [changePasswordEndpoint, deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint] },
     { ...Applications, endpoints: [applyEndpoint, withdrawEndpoint, myPassEndpoint] },
     Media, VolunteerFiles, PrivateFiles, Users, AuditLogs,
   ],

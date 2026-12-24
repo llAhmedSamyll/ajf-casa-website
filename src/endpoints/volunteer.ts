@@ -8,6 +8,8 @@ import { attendanceToken, closeEndedOpportunities, closeOpportunity, QR_SHOWN_BE
 import { audit } from '../lib/audit.ts'
 import { randomCode } from '../lib/crypto.ts'
 import { bilingualHtml, mailConfigured, sendMailSafe, siteUrl } from '../lib/mail.ts'
+import { passwordChangeProblem } from '../lib/password.ts'
+import { volunteerProfileMissing } from '../lib/volunteerProfile.ts'
 import { deleteVolunteerData, runRetention } from '../lib/retention.ts'
 
 const json = async (req: PayloadRequest) => {
@@ -60,11 +62,10 @@ export const applyEndpoint: Endpoint = {
 
     const volunteer = await req.payload.findByID({ collection: 'volunteers', id: vid, depth: 0, overrideAccess: true })
     if (volunteer.accountStatus === 'suspended') throw err('حسابك موقوف. تواصل مع الجمعية.', 'Votre compte est suspendu. Contactez l’association.', 403)
-    if (volunteer.memberStatus !== 'member') {
-      if (volunteer.memberStatus === 'pending')
-        throw err('استمارة انخراطك في انتظار موافقة الجمعية (بعد أداء 100 درهم بالمقر). يمكنك التقديم بعد الموافقة.', 'Votre adhésion attend la validation de l’association (après paiement de 100 MAD au siège). Vous pourrez postuler ensuite.', 403)
-      throw err('أرسل استمارة الانخراط أولًا. التقديم متاح للأعضاء المنخرطين.', 'Envoyez d’abord votre formulaire d’adhésion. Les candidatures sont réservées aux membres.', 403)
-    }
+    // Volunteering needs the simple volunteer profile only. Membership (form, fee, approval) is a separate
+    // path and is never required to apply.
+    if (volunteerProfileMissing(volunteer as never).length)
+      throw err('أكمل معلوماتك (الاسم، البريد، المستوى الدراسي، تاريخ الازدياد، الجنس) قبل التقديم.', 'Complétez vos informations (nom, e-mail, niveau d’études, date de naissance, genre) avant de postuler.', 403)
 
     const opp = (await req.payload.findByID({ collection: 'opportunities', id: oppId, depth: 0, overrideAccess: true, locale: 'all' }).catch(() => null)) as
       | { id: number; title: { ar?: string; fr?: string }; published?: boolean; state?: string; startsAt: string; endsAt: string; hours: number; applyUntil?: string | null }
@@ -185,6 +186,53 @@ export const deleteAccountEndpoint: Endpoint = {
     const res = Response.json({ ok: true })
     res.headers.append('Set-Cookie', 'payload-token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax')
     return res
+  },
+}
+
+/**
+ * POST /api/volunteers/change-password { current, password, confirm } — the signed-in volunteer changes
+ * their OWN password (the id comes from the session, never from the request). The current password is
+ * checked through Payload's login, so wrong guesses count towards the usual lock (5 tries, 15 minutes).
+ * Answers carry a short code ("wrong", "short"…) for the page to translate; no password is logged or returned.
+ * Payload keeps this session and signs the account out everywhere else.
+ */
+export const changePasswordEndpoint: Endpoint = {
+  path: '/change-password',
+  method: 'post',
+  handler: async (req) => {
+    const headers = { 'Cache-Control': 'no-store' }
+    const fail = (code: string, status: number) => Response.json({ ok: false, code }, { status, headers })
+    const vid = volunteerId(req)
+    if (!vid) return fail('signin', 401)
+    const body = await json(req)
+    const problem = passwordChangeProblem({ current: body.current, password: body.password, confirm: body.confirm })
+    if (problem) return fail(problem === 'missing' ? 'wrong' : problem, 400)
+
+    const me = (await req.payload.findByID({ collection: 'volunteers', id: vid, depth: 0, overrideAccess: true, disableErrors: true })) as { email?: string | null; username?: string | null } | null
+    if (!me) return fail('signin', 401)
+    try {
+      await req.payload.login({
+        collection: 'volunteers', overrideAccess: true,
+        data: (me.email ? { email: me.email, password: body.current } : { username: me.username ?? '', password: body.current }) as never,
+      })
+    } catch (e) {
+      const name = (e as { name?: string })?.name ?? ''
+      return name === 'LockedAuth' ? fail('locked', 429) : fail('wrong', 400)
+    }
+
+    req.context = { ...req.context, passwordChangeVerified: true }
+    await req.payload.update({ collection: 'volunteers', id: vid, req, overrideAccess: true, data: { password: body.password } as never })
+    await audit(req, { action: 'volunteer.passwordChanged', targetCollection: 'volunteers', targetId: vid })
+    if (me.email)
+      await sendMailSafe(req.payload.logger, {
+        to: me.email,
+        subject: 'تم تغيير كلمة المرور / Mot de passe modifié',
+        html: bilingualHtml(
+          { title: 'تم تغيير كلمة مرور حسابك', lines: ['إذا لم تقم بهذا التغيير، تواصل مع الجمعية فورًا.'] },
+          { title: 'Le mot de passe de votre compte a été modifié', lines: ['Si vous n’êtes pas à l’origine de ce changement, contactez l’association immédiatement.'] },
+        ),
+      })
+    return Response.json({ ok: true }, { headers })
   },
 }
 
