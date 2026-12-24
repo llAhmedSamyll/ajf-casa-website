@@ -3,6 +3,7 @@ import { useTranslation } from '@payloadcms/ui'
 import type { ReactNode } from 'react'
 
 import { FileViewerHost } from '../FileViewer.tsx'
+import { SafePart } from './SafePart.tsx'
 
 /**
  * Admin-wide provider: every photo, identity copy, member file, form or other private file opened in
@@ -14,7 +15,7 @@ export function AdminFileViewer({ children }: { children?: ReactNode }) {
   return (
     <>
       {children}
-      <FileViewerHost lang={i18n.language === 'fr' ? 'fr' : 'ar'} intercept />
+      <SafePart quiet><FileViewerHost lang={i18n.language === 'fr' ? 'fr' : 'ar'} intercept /></SafePart>
     </>
   )
 }

@@ -1429,3 +1429,22 @@ html.is-embedded main { padding-top: 0; }
 }
 @keyframes launch-out { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) and (display-mode: standalone) { html:not(.is-launched) .launch { animation-duration: .01s; } }
+
+/* Copy buttons: a clear answer after the tap, without moving the row. */
+.copy-btn { transition: background-color .15s, color .15s, border-color .15s; }
+.copy-btn.is-copied, .copy-btn.is-copied:hover { background: #1B6B3D; border-color: #1B6B3D; color: #FFFFFF; }
+.copy-btn.is-failed { background: #FBE9EB; border-color: #C9364B; color: #8E0F22; white-space: normal; }
+
+/* Donate page without a campaign: the bank details place stays visible and says why it is closed. */
+.bank-closed { margin-bottom: 32px; }
+.bank-closed h2 { display: flex; align-items: center; gap: 10px; }
+.bank-closed h2 svg { flex: none; }
+.bank-closed .btn-lg { width: 100%; max-width: 420px; margin-top: 6px; }
+.bank-closed-other { font-size: 1.4rem; margin: 0 0 16px; }
+.bank-row .copy-btn.is-failed { grid-column: 1 / -1; }
+@media (max-width: 480px) {
+  /* The number gets the whole line and its copy button a full-width tap target below it. */
+  .bank-dialog .bank-row { grid-template-columns: minmax(0, 1fr); }
+  .bank-dialog .bank-row .copy-btn { width: 100%; min-height: 48px; justify-content: center; font-size: 1rem; }
+  .bank-dialog .bank-row dd.mono { font-size: clamp(.92rem, 4.3vw, 1.08rem); }
+}

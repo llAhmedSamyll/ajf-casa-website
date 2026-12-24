@@ -48,6 +48,12 @@ export default buildConfig({
     meta: { titleSuffix: ' | AJF CASA' },
     // Local icon instead of Gravatar: no request about the team's e-mail addresses to an outside service.
     avatar: 'default',
+    // Only registered at run time when S3 storage is configured (lib/storage.ts). Listed here so that
+    // importMap.js always contains them, whatever the storage settings of the computer that generates it.
+    dependencies: {
+      mediaUploadHandler: { type: 'component', path: '/components/admin/MediaUploadHandler#MediaUploadHandler' },
+      s3UploadHandler: { type: 'component', path: '@payloadcms/storage-s3/client#S3ClientUploadHandler' },
+    },
     components: {
       views: {
         dashboard: { Component: '/components/admin/Dashboard#Dashboard' },

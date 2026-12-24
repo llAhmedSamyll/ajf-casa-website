@@ -84,13 +84,13 @@ export default async function Donate({ params }: PageProps) {
                     <div className="bank-row" key={label}>
                       <dt>{label}</dt>
                       <dd className={copyable ? 'mono' : undefined}>{value}</dd>
-                      {copyable && <CopyButton text={String(value).replace(/\s+/g, ' ').trim()} label={d.cta.copy} done={d.cta.copied} />}
+                      {copyable && <CopyButton text={String(value).replace(/\s+/g, '')} label={`${d.cta.copy} ${label}`} done={d.cta.copied} failed={dn.copyFailed} />}
                     </div>
                   ))}
                 </dl>
                 {donation.instructions && <p className="bank-instructions">{donation.instructions}</p>}
                 <div className="bank-actions">
-                  <CopyButton text={copyAll} label={dn.copyAll} done={d.cta.copied} className="btn btn-primary" />
+                  <CopyButton text={copyAll} label={dn.copyAll} done={d.cta.copied} failed={dn.copyFailed} className="btn btn-primary" />
                   <WhatsAppButton lang={lang} settings={s} text={dn.confirmMsg} label={dn.confirm} className="btn btn-outline" />
                 </div>
                 <p className="notice bank-safety"><Icon name="shield" /><span>{dn.safety}</span></p>
@@ -124,10 +124,17 @@ export default async function Donate({ params }: PageProps) {
       ) : (
         <section className="section-tight">
           <div className="container">
-            <div className="notice notice-info" style={{ marginBottom: 28 }}>
-              <Icon name="shield" />
-              <div><p><strong>{dn.noCampaign.title}</strong></p><p>{dn.noCampaign.text}</p></div>
+            {/* No authorised campaign now: say plainly where the bank details went instead of hiding the button silently.
+                The dashboard (Settings, and the donation settings page) tells the team exactly what is missing. */}
+            <div className="bank-card bank-closed" id="bank">
+              <div className="bank-head">
+                <h2><Icon name="card" size={26} /> {dn.showDetails}</h2>
+                <span className="chip chip-closed">{dn.noCampaign.badge}</span>
+              </div>
+              <p className="bank-lead"><strong>{dn.noCampaign.title}.</strong> {dn.noCampaign.text}</p>
+              <WhatsAppButton lang={lang} settings={s} text={dn.noCampaign.msg} label={dn.noCampaign.ask} className="btn btn-primary btn-lg" />
             </div>
+            <h2 className="bank-closed-other">{dn.noCampaign.other}</h2>
             {alternatives}
           </div>
         </section>

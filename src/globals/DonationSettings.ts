@@ -1,5 +1,6 @@
 import { groups } from '../collections/fields.ts'
 import type { Field, GlobalConfig } from 'payload'
+import { revalidateGlobal } from '../hooks/revalidate.ts'
 import { adminOnly } from '../lib/access.ts'
 
 const text = (name: string, ar: string, fr: string): Field => ({ name, type: 'text', label: { ar, fr } })
@@ -17,8 +18,11 @@ export const DonationSettings: GlobalConfig = {
     beforeChange: [
       ({ data, req }) => ({ ...data, lastChangedBy: req.user?.email ?? 'system', lastChangedAt: new Date().toISOString() }),
     ],
+    // The home page is cached: the bank button must follow this page at once, both ways.
+    afterChange: [revalidateGlobal],
   },
   fields: [
+    { name: 'bankStatus', type: 'ui', admin: { components: { Field: '/components/admin/BankStatus#BankStatusField' } } },
     {
       name: 'campaignActive', type: 'checkbox', defaultValue: false,
       label: { ar: 'حملة تبرع مرخصة مفعلة', fr: 'Campagne autorisée active' },

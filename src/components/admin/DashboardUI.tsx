@@ -2,6 +2,8 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import { SafePart } from './SafePart.tsx'
+
 type L = 'ar' | 'fr'
 
 /* ------------------------------------------------------------------ */
@@ -67,7 +69,7 @@ export function DashTabs({ label, tabs, lang }: { label: string; tabs: DashTab[]
       </div>
       {tabs.map((t) => (
         <section key={t.id} id={`dash-panel-${t.id}`} role="tabpanel" aria-labelledby={`dash-tab-${t.id}`} hidden={active !== t.id} tabIndex={0} className="ajf-tabs__panel">
-          {t.content}
+          <SafePart lang={lang}>{t.content}</SafePart>
         </section>
       ))}
     </div>

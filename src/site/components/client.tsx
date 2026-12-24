@@ -232,20 +232,24 @@ async function copyText(text: string, from: HTMLElement) {
   }
 }
 
-export function CopyButton({ text, label, done, className = 'btn btn-ghost btn-sm' }: { text: string; label: string; done: string; className?: string }) {
-  const [copied, setCopied] = useState(false)
+/** Copies and says so clearly: the button turns green with a tick; if the browser refuses, it says that too. */
+export function CopyButton({ text, label, done, failed, className = 'btn btn-ghost btn-sm' }: { text: string; label: string; done: string; failed?: string; className?: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <button
       type="button"
-      className={className}
+      className={`${className} copy-btn${state === 'copied' ? ' is-copied' : state === 'failed' ? ' is-failed' : ''}`}
       onClick={async (e) => {
-        if (!(await copyText(text, e.currentTarget))) return
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
+        const ok = await copyText(text, e.currentTarget)
+        clearTimeout(timer.current)
+        setState(ok ? 'copied' : 'failed')
+        timer.current = setTimeout(() => setState('idle'), ok ? 2500 : 5000)
       }}
     >
-      <Icon name={copied ? 'check' : 'copy'} size={18} />
-      <span aria-live="polite">{copied ? done : label}</span>
+      <Icon name={state === 'copied' ? 'check' : 'copy'} size={18} />
+      <span aria-live="polite">{state === 'copied' ? done : state === 'failed' ? failed ?? label : label}</span>
     </button>
   )
 }

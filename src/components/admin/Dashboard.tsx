@@ -1,8 +1,10 @@
 import { Gutter } from '@payloadcms/ui'
 import type { ServerProps, Where } from 'payload'
 
+import { donationStatus } from '../../lib/donation.ts'
 import { getVolunteerRules } from '../../globals/VolunteerSettings.ts'
 import { applicationCounts, membersWhere, membersWhoVolunteer, volunteersWhere } from '../../lib/people.ts'
+import { BankStatus } from './BankStatus.tsx'
 import { ActionButton, DashTabs, FeedbackHost, TabLink, type DashTab } from './DashboardUI.tsx'
 import { DataList, Help, SectionHead, Status } from './DashList.tsx'
 import { EditRequests, MemberList, MembershipRequests, PeopleFigures, VolunteerList, type Person } from './PeopleLists.tsx'
@@ -14,6 +16,7 @@ type Role = 'admin' | 'editor' | 'volunteerManager' | undefined
 const copy = {
   ar: {
     hello: 'مرحبًا', tabsLabel: 'أقسام لوحة التحكم',
+    partial: 'تعذّر تحميل بعض البيانات الآن، وقد تكون بعض الأرقام والقوائم ناقصة. أعد فتح الصفحة بعد قليل.',
     roles: { admin: 'مدير', editor: 'محرر المحتوى', volunteerManager: 'مسؤول التطوع' } as Record<string, string>,
     roleCan: {
       admin: 'يمكنك كل شيء: الطلبات، الانخراط، فرص التطوع، المحتوى، إعدادات الموقع والمستخدمون.',
@@ -105,6 +108,7 @@ const copy = {
     } as Record<string, string>,
   },
   fr: {
+    partial: 'Certaines données n’ont pas pu être chargées ; des chiffres ou des listes peuvent manquer. Rouvrez la page dans un instant.',
     hello: 'Bonjour', tabsLabel: 'Sections du tableau de bord',
     roles: { admin: 'Administrateur', editor: 'Éditeur', volunteerManager: 'Responsable bénévoles' } as Record<string, string>,
     roleCan: {
@@ -228,48 +232,60 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const oppTitle = (a: AppDoc) => (lang === 'fr' ? a.opportunityTitle?.fr : a.opportunityTitle?.ar) || a.opportunityTitle?.ar || '—'
 
   /* ---------- data, by role ---------- */
-  const both = people ? await membersWhoVolunteer(payload) : []
+  // One failing query must not take the dashboard down: its figures stay empty, the rest shows, and a notice says so.
+  let partial = false
+  async function safe<T>(work: () => Promise<T>, empty: T): Promise<T> {
+    try { return await work() } catch (err) {
+      partial = true
+      payload.logger.error({ err, msg: 'Dashboard: one part could not load' })
+      return empty
+    }
+  }
+  const both = people ? await safe(() => membersWhoVolunteer(payload), []) : []
   const year = new Date().getFullYear()
   const [pendingApps, decidedApps, pendingMembers, editRequests, members, volunteers, openMissions, todayEvents, paidMembers, latestVolunteers, latestMembers] = await Promise.all([
-    people ? payload.find({ collection: 'applications', where: { status: { in: ['submitted', 'reviewing'] } }, sort: 'createdAt', limit: 50, ...sys }).then((r) => r.docs as unknown as AppDoc[]) : [],
-    people ? payload.find({ collection: 'applications', where: { status: { in: ['accepted', 'waitlisted', 'rejected'] } }, sort: '-updatedAt', limit: 8, ...sys }).then((r) => r.docs as unknown as AppDoc[]) : [],
-    people ? payload.find({ collection: 'volunteers', where: { memberStatus: { equals: 'pending' } }, sort: 'membershipSubmittedAt', limit: 50, ...sys }).then((r) => r.docs as unknown as Person[]) : [],
-    people ? payload.find({ collection: 'volunteers', where: { editStatus: { equals: 'requested' } }, sort: 'editRequestedAt', limit: 50, ...sys }).then((r) => r.docs as unknown as Person[]) : [],
-    people ? count('volunteers', { memberStatus: { equals: 'member' } }) : null,
-    people ? count('volunteers', volunteersWhere(both)) : null,
-    missions ? count('opportunities', { and: [{ published: { equals: true } }, { state: { equals: 'open' } }] }) : null,
-    people ? count('opportunities', { and: [{ startsAt: { less_than: endOfDay.toISOString() } }, { endsAt: { greater_than: startOfDay.toISOString() } }, { state: { not_equals: 'finished' } }] }) : null,
-    people ? count('volunteers', { and: [membersWhere, { feePaidYear: { greater_than_equal: year } }] }) : 0,
-    people ? payload.find({ collection: 'volunteers', where: volunteersWhere(both), sort: '-createdAt', limit: 5, ...sys }).then((r) => r.docs as unknown as Person[]) : [],
-    people ? payload.find({ collection: 'volunteers', where: membersWhere, sort: '-membershipDecidedAt', limit: 5, ...sys }).then((r) => r.docs as unknown as Person[]) : [],
+    people ? safe(() => payload.find({ collection: 'applications', where: { status: { in: ['submitted', 'reviewing'] } }, sort: 'createdAt', limit: 50, ...sys }).then((r) => r.docs as unknown as AppDoc[]), []) : [],
+    people ? safe(() => payload.find({ collection: 'applications', where: { status: { in: ['accepted', 'waitlisted', 'rejected'] } }, sort: '-updatedAt', limit: 8, ...sys }).then((r) => r.docs as unknown as AppDoc[]), []) : [],
+    people ? safe(() => payload.find({ collection: 'volunteers', where: { memberStatus: { equals: 'pending' } }, sort: 'membershipSubmittedAt', limit: 50, ...sys }).then((r) => r.docs as unknown as Person[]), []) : [],
+    people ? safe(() => payload.find({ collection: 'volunteers', where: { editStatus: { equals: 'requested' } }, sort: 'editRequestedAt', limit: 50, ...sys }).then((r) => r.docs as unknown as Person[]), []) : [],
+    people ? safe(() => count('volunteers', { memberStatus: { equals: 'member' } }), null) : null,
+    people ? safe(() => count('volunteers', volunteersWhere(both)), null) : null,
+    missions ? safe(() => count('opportunities', { and: [{ published: { equals: true } }, { state: { equals: 'open' } }] }), null) : null,
+    people ? safe(() => count('opportunities', { and: [{ startsAt: { less_than: endOfDay.toISOString() } }, { endsAt: { greater_than: startOfDay.toISOString() } }, { state: { not_equals: 'finished' } }] }), null) : null,
+    people ? safe(() => count('volunteers', { and: [membersWhere, { feePaidYear: { greater_than_equal: year } }] }), 0) : 0,
+    people ? safe(() => payload.find({ collection: 'volunteers', where: volunteersWhere(both), sort: '-createdAt', limit: 5, ...sys }).then((r) => r.docs as unknown as Person[]), []) : [],
+    people ? safe(() => payload.find({ collection: 'volunteers', where: membersWhere, sort: '-membershipDecidedAt', limit: 5, ...sys }).then((r) => r.docs as unknown as Person[]), []) : [],
   ])
-  const volunteerCounts = await applicationCounts(payload, latestVolunteers.map((v) => v.id))
+  const volunteerCounts = await safe(() => applicationCounts(payload, latestVolunteers.map((v) => v.id)), {} as Awaited<ReturnType<typeof applicationCounts>>)
   let hours: number | null = null
   if (people) {
-    const { docs } = await payload.find({ collection: 'applications', where: { hoursCredited: { exists: true } }, limit: 10000, pagination: false, ...sys, select: { hoursCredited: true } })
-    hours = docs.reduce((sum, d) => sum + ((d as { hoursCredited?: number }).hoursCredited ?? 0), 0)
+    hours = await safe(async () => {
+      const { docs } = await payload.find({ collection: 'applications', where: { hoursCredited: { exists: true } }, limit: 10000, pagination: false, ...sys, select: { hoursCredited: true } })
+      return docs.reduce((sum, d) => sum + ((d as { hoursCredited?: number }).hoursCredited ?? 0), 0) as number | null
+    }, null)
   }
   const opps = missions
-    ? ((await payload.find({ collection: 'opportunities', where: { state: { not_equals: 'finished' } }, sort: 'startsAt', limit: 50, locale: lang, fallbackLocale: 'ar', ...sys })).docs as unknown as OppDoc[])
+    ? await safe(async () => (await payload.find({ collection: 'opportunities', where: { state: { not_equals: 'finished' } }, sort: 'startsAt', limit: 50, locale: lang, fallbackLocale: 'ar', ...sys })).docs as unknown as OppDoc[], [])
     : []
   const accepted: Record<number, number> = {}
   if (opps.length) {
-    const { docs } = await payload.find({ collection: 'applications', where: { and: [{ opportunity: { in: opps.map((o) => o.id) } }, { status: { equals: 'accepted' } }] }, limit: 5000, pagination: false, ...sys, select: { opportunity: true } })
+    const docs = await safe(async () => (await payload.find({ collection: 'applications', where: { and: [{ opportunity: { in: opps.map((o) => o.id) } }, { status: { equals: 'accepted' } }] }, limit: 5000, pagination: false, ...sys, select: { opportunity: true } })).docs as unknown[], [])
     for (const d of docs as { opportunity?: number | { id: number } }[]) { const id = typeof d.opportunity === 'object' ? d.opportunity?.id : d.opportunity; if (id) accepted[id] = (accepted[id] ?? 0) + 1 }
   }
   const draftCollections = ['projects', 'news', 'pages', 'partners'] as const
   const drafts = content
-    ? (await Promise.all(draftCollections.map(async (collection) => {
+    ? (await Promise.all(draftCollections.map((collection) => safe(async () => {
       const { docs } = await payload.find({ collection, where: { published: { not_equals: true } }, sort: '-updatedAt', limit: 20, locale: lang, fallbackLocale: 'ar', ...sys })
       return docs.map((d) => ({ collection, id: d.id as number, title: String((d as { title?: string; name?: string }).title || (d as { name?: string }).name || '—'), updatedAt: d.updatedAt as string }))
-    }))).flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    }, [])))).flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     : []
   const [publishedProjects, publishedNews] = content
-    ? await Promise.all([count('projects', { published: { equals: true } }), count('news', { published: { equals: true } })])
+    ? await Promise.all([safe<number | null>(() => count('projects', { published: { equals: true } }), null), safe<number | null>(() => count('news', { published: { equals: true } }), null)])
     : [null, null]
-  const rules = isAdmin ? await getVolunteerRules(payload as never) : null
+  const rules = isAdmin ? await safe<Awaited<ReturnType<typeof getVolunteerRules>> | null>(() => getVolunteerRules(payload as never), null) : null
+  const bank = isAdmin ? await safe(async () => donationStatus(await payload.findGlobal({ slug: 'donation-settings', ...sys }) as never), null) : null
   const activity = isAdmin
-    ? ((await payload.find({ collection: 'audit-logs', sort: '-createdAt', limit: 10, ...sys })).docs as { id: number; action: string; createdAt: string; actorEmail?: string; actorType?: string }[])
+    ? await safe(async () => (await payload.find({ collection: 'audit-logs', sort: '-createdAt', limit: 10, ...sys })).docs as { id: number; action: string; createdAt: string; actorEmail?: string; actorType?: string }[], [])
     : []
 
   /* ---------- overview ---------- */
@@ -541,6 +557,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const settingsTab = (
     <div className="ajf-stack">
       <Help>{t.set.help}</Help>
+      {bank && <BankStatus status={bank} lang={lang} link />}
       <ul className="ajf-settings">
         {([['site', '/admin/globals/site-settings'], ['volunteer', '/admin/globals/volunteer-settings'], ['donation', '/admin/globals/donation-settings'], ['users', '/admin/collections/users'], ['audit', '/admin/collections/audit-logs'], ['files', '/admin/collections/private-files']] as const).map(([k, href]) => (
           <li key={k}>
@@ -572,6 +589,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
           </div>
           <a className="ajf-btn ajf-btn--quiet" href={`/${lang}`} target="_blank" rel="noopener noreferrer">↗ {t.site}</a>
         </header>
+        {partial && <p className="ajf-partfail" role="status">{t.partial}</p>}
         <DashTabs label={t.tabsLabel} tabs={tabs} lang={lang} />
         <FeedbackHost lang={lang} />
       </div>

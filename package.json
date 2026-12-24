@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:deploy": "payload migrate && next build",
+    "build:deploy": "npm run check:admin && payload migrate && next build",
+    "check:admin": "node scripts/check-importmap.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\"",
