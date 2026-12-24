@@ -4,6 +4,7 @@ import {
 } from './officialForm.ts'
 import { decrypt, isEncrypted } from './crypto.ts'
 import { PRINT_SCRIPT } from './printScript.ts'
+import { VIEWER_CSS, viewerScript } from './inlineViewer.ts'
 
 type Lang = 'ar' | 'fr'
 type FileDoc = { id: number; url?: string | null; filename?: string | null; mimeType?: string | null } | number | null | undefined
@@ -57,7 +58,7 @@ function media(f: FileDoc, label: string, t: (typeof L)['ar'], big = false) {
   const pdf = (x.mimeType ?? '').includes('pdf') || /\.pdf$/i.test(x.filename ?? '')
   const url = esc(x.url)
   return `<figure class="doc${big ? ' big' : ''}">
-    ${pdf ? `<a class="ph pdf" href="${url}" target="_blank" rel="noopener noreferrer">PDF</a>` : `<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${esc(label)}"></a>`}
+    ${pdf ? `<a class="ph pdf" href="${url}" data-view="pdf" data-name="${esc(label)}" data-file="${esc(x.filename ?? 'file.pdf')}">PDF</a>` : `<a href="${url}" data-view="image" data-name="${esc(label)}" data-file="${esc(x.filename ?? 'photo')}" aria-label="${esc(label)}"><img src="${url}" alt="${esc(label)}"></a>`}
     <figcaption>${esc(label)} · <a href="${url}" download="${esc(x.filename ?? 'file')}">${esc(t.download)}</a></figcaption>
   </figure>`
 }
@@ -103,11 +104,12 @@ figcaption{font-size:.82rem;color:var(--m);margin-top:4px}figcaption a{color:var
 dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92vw}dialog textarea{width:100%;min-height:90px;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--b)}
 dialog menu{display:flex;gap:8px;padding:0;margin:12px 0 0;justify-content:flex-end}dialog button{min-height:40px;padding:6px 14px;border-radius:999px;border:0;font:inherit;font-weight:700;cursor:pointer}
 @media(max-width:640px){dl{grid-template-columns:1fr}header{grid-template-columns:auto 1fr}.status{grid-column:1/-1;justify-self:start}.page{padding:18px;margin:0;border-radius:0}}
+${VIEWER_CSS}
 @media print{body{background:#fff}.bar,.no-print{display:none!important}.page{box-shadow:none;margin:0;max-width:none;padding:0}@page{size:A4;margin:14mm}a{color:inherit;text-decoration:none}figcaption a{display:none}}
 </style></head><body>
 <div class="bar no-print"><strong>${esc(t.title)}</strong>
 ${canDecide && (status === 'pending' || status === 'rejected') ? `<button class="go" id="approve">✓ ${esc(t.approve)}</button><button class="ret" id="return">↺ ${esc(t.ret)}</button>` : ''}
-<a class="go" href="/admin?scan=1">⌗ ${esc(t.next)}</a>${formUrl ? `<a href="${esc(formUrl)}" target="_blank" rel="noopener noreferrer">▤ ${esc(t.form2)}</a>` : ''}<button type="button" onclick="ajfPrint()">⎙ ${esc(t.print)}</button><a href="${esc(adminUrl)}">${esc(t.admin)}</a><small class="inapp" data-inapp hidden>${esc(t.inApp)}</small></div>
+<a class="go" href="/admin?scan=1" data-nav>⌗ ${esc(t.next)}</a>${formUrl ? `<a href="${esc(formUrl)}" data-view="page" data-name="${esc(t.form2)}">▤ ${esc(t.form2)}</a>` : ''}<button type="button" onclick="ajfPrint()">⎙ ${esc(t.print)}</button><a href="${esc(adminUrl)}" data-nav>${esc(t.admin)}</a><small class="inapp" data-inapp hidden>${esc(t.inApp)}</small></div>
 <main class="page">
 <header><img class="logo" src="/brand/mark.png" alt=""><div><h1>${esc(v.fullName)}</h1><p>${esc(t.title)} · AJF CASA · #${esc(v.id)}</p></div><span class="status ${esc(status)}">${esc(t.statuses[status] ?? status)}</span></header>
 ${status === 'rejected' && v.membershipNote ? `<p class="note">${esc(v.membershipNote)}</p>` : ''}
@@ -145,5 +147,6 @@ var r=document.getElementById('return'),d=document.getElementById('dlg');if(r)r.
 d.addEventListener('close',function(){if(d.returnValue==='ok'){var n=document.getElementById('note').value.trim();if(n)send({decision:'return',note:n})}});})();
 </script>` : ''}
 <script>${PRINT_SCRIPT}</script>
+<script>${viewerScript(lang)}</script>
 </body></html>`
 }

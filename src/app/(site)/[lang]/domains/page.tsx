@@ -32,7 +32,7 @@ export default async function Domains({ params }: PageProps) {
           {(s.domains ?? []).map((x) => (
             <article key={x.id} id={x.key} className={`domain-card tone-${x.key}`} data-reveal>
               <span className="icon-bubble"><Icon name={x.key} size={30} /></span>
-              <h2 style={{ fontSize: '1.4rem' }}>{x.title}</h2>
+              <h2 className="domain-title">{x.title}</h2>
               {x.text && <p>{x.text}</p>}
               <Link className="link-arrow" href={`${href(lang, 'projects')}?domain=${x.key}`}>
                 {d.domains.see}{count(x.key) > 0 ? ` (${formatNumber(lang, count(x.key))})` : ''} <Icon name="arrow" size={16} />

@@ -111,7 +111,7 @@ export function HeroCarousel({ slides, labels, dir }: { slides: Slide[]; labels:
             aria-roledescription="slide"
             aria-label={fmt(labels.of, { a: i + 1, b: count })}
             aria-hidden={i !== index}
-            style={{ '--slide-duration': `${INTERVAL + 1500}ms` } as CSSProperties}
+            style={{ '--slide-duration': `${INTERVAL + 1500}ms`, '--slide-bg': `url("${(s.media.sizes?.card?.url ?? s.media.url ?? '').replace(/["\\]/g, '')}")` } as CSSProperties}
           >
             <Img media={s.media} priority={i === 0} sizes="100vw" />
           </div>

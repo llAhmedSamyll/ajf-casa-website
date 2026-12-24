@@ -68,16 +68,16 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    pages: Page;
-    projects: Project;
-    opportunities: Opportunity;
-    news: News;
-    partners: Partner;
-    volunteers: Volunteer;
     applications: Application;
+    opportunities: Opportunity;
+    projects: Project;
+    news: News;
+    pages: Page;
+    partners: Partner;
     media: Media;
-    'volunteer-files': VolunteerFile;
     'private-files': PrivateFile;
+    volunteers: Volunteer;
+    'volunteer-files': VolunteerFile;
     users: User;
     'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
@@ -87,16 +87,16 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
-    pages: PagesSelect<false> | PagesSelect<true>;
-    projects: ProjectsSelect<false> | ProjectsSelect<true>;
-    opportunities: OpportunitiesSelect<false> | OpportunitiesSelect<true>;
-    news: NewsSelect<false> | NewsSelect<true>;
-    partners: PartnersSelect<false> | PartnersSelect<true>;
-    volunteers: VolunteersSelect<false> | VolunteersSelect<true>;
     applications: ApplicationsSelect<false> | ApplicationsSelect<true>;
+    opportunities: OpportunitiesSelect<false> | OpportunitiesSelect<true>;
+    projects: ProjectsSelect<false> | ProjectsSelect<true>;
+    news: NewsSelect<false> | NewsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
+    partners: PartnersSelect<false> | PartnersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
-    'volunteer-files': VolunteerFilesSelect<false> | VolunteerFilesSelect<true>;
     'private-files': PrivateFilesSelect<false> | PrivateFilesSelect<true>;
+    volunteers: VolunteersSelect<false> | VolunteersSelect<true>;
+    'volunteer-files': VolunteerFilesSelect<false> | VolunteerFilesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -177,204 +177,43 @@ export interface UserAuthOperations {
   };
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages".
- */
-export interface Page {
-  id: number;
-  title: string;
-  slug?: string | null;
-  body?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  cover?: (number | null) | Media;
-  /**
-   * اختر «من نحن» لصفحة التعريف. اتركه فارغًا لصفحة عادية. / « Qui sommes-nous » pour la page de présentation ; vide pour une page simple.
-   */
-  key?: ('about' | 'privacy' | 'transparency') | null;
-  published?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * لاختيار الجزء الذي يبقى ظاهرًا عند قصّ الصورة في البطاقات والواجهة: افتح الصورة ← زر «تعديل الصورة» (القلم) ← اسحب نقطة التركيز إلى الوجوه أو موضوع الصورة ← تطبيق ← حفظ.
+ * قائمة المراجعة: صفِّ حسب الحالة «جديد».
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
+ * via the `definition` "applications".
  */
-export interface Media {
+export interface Application {
   id: number;
-  alt?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
+  reference: string;
+  volunteer?: (number | null) | Volunteer;
+  opportunity?: (number | null) | Opportunity;
+  volunteerName?: string | null;
+  /**
+   * تبقى محفوظة حتى لو حُذفت الفرصة.
+   */
+  opportunityTitle?: {
+    ar?: string | null;
+    fr?: string | null;
+    startsAt?: string | null;
+    endsAt?: string | null;
+    hours?: number | null;
   };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "projects".
- */
-export interface Project {
-  id: number;
-  title: string;
-  slug?: string | null;
-  summary?: string | null;
-  body?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  domain?: ('solidarity' | 'health' | 'education' | 'environment' | 'social') | null;
-  date?: string | null;
-  location?: string | null;
-  state?: ('ongoing' | 'completed') | null;
-  cover?: (number | null) | Media;
-  photos?: (number | Media)[] | null;
-  published?: boolean | null;
+  status: 'submitted' | 'reviewing' | 'accepted' | 'waitlisted' | 'rejected' | 'withdrawn';
+  assignedTo?: (number | null) | User;
+  decidedAt?: string | null;
+  decidedBy?: (number | null) | User;
+  motivation?: string | null;
+  internalNotes?: string | null;
+  attendedAt?: string | null;
+  attendanceBy?: (number | null) | User;
+  hoursCredited?: number | null;
+  creditedAt?: string | null;
+  certificateCode?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "opportunities".
- */
-export interface Opportunity {
-  id: number;
-  title: string;
-  slug?: string | null;
-  summary?: string | null;
-  body?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  location?: string | null;
-  domain?: ('solidarity' | 'health' | 'education' | 'environment' | 'social') | null;
-  startsAt: string;
-  startsAt_tz: 'Africa/Casablanca';
-  endsAt: string;
-  endsAt_tz: 'Africa/Casablanca';
-  /**
-   * تُمنح كاملة لكل من سُجل حضوره بمسح QR. / Accordées en entier à chaque présence scannée.
-   */
-  hours: number;
-  capacity: number;
-  applyUntil?: string | null;
-  applyUntil_tz?: 'Africa/Casablanca' | null;
-  /**
-   * تلقائيًا عند احتساب الساعات في نهاية اليوم.
-   */
-  archivedAt?: string | null;
-  skills?:
-    | {
-        name?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  state: 'open' | 'closed' | 'finished';
-  cover?: (number | null) | Media;
-  published?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "news".
- */
-export interface News {
-  id: number;
-  title: string;
-  slug?: string | null;
-  summary?: string | null;
-  body?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  publishedAt: string;
-  cover?: (number | null) | Media;
-  published?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "partners".
- */
-export interface Partner {
-  id: number;
-  name: string;
-  url?: string | null;
-  logo?: (number | null) | Media;
-  logoAllowed?: boolean | null;
-  order?: number | null;
-  published?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * بيانات شخصية: الاطلاع للمدير ومسؤول التطوع فقط. «اسم المستخدم» هو رقم الهاتف بصيغة دولية (2126…) ويُستعمل للدخول.
+ * سجل كل الحسابات، متطوعين ومنخرطين معًا. للعمل اليومي استعمل صفحتي «المتطوعون» و«المنخرطون» في لوحة التحكم. بيانات شخصية: للمدير ومسؤول التطوع فقط.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "volunteers".
@@ -382,13 +221,40 @@ export interface Partner {
 export interface Volunteer {
   id: number;
   fullName?: string | null;
-  photo?: (number | null) | VolunteerFile;
-  photo2?: (number | null) | VolunteerFile;
   familyName?: string | null;
   firstName?: string | null;
   educationLevel?:
     ('none' | 'primary' | 'middle' | 'secondary' | 'bac' | 'vocational' | 'bachelor' | 'master' | 'doctorate') | null;
+  birthDate?: string | null;
+  gender?: ('male' | 'female') | null;
+  isMinor?: boolean | null;
+  guardianConsent?: boolean | null;
+  accountStatus?: ('active' | 'suspended') | null;
+  totalHours?: number | null;
+  notes?: string | null;
+  privacyConsent?: boolean | null;
+  privacyConsentAt?: string | null;
+  deletionRequestedAt?: string | null;
+  /**
+   * منفصل عن التطوع: لا يؤثر على التقديم على الفرص. وافق على الطلبات من صفحة «المنخرطون» بعد أداء 100 درهم بالمقر.
+   */
+  memberStatus?: ('applicant' | 'pending' | 'member' | 'rejected' | 'former') | null;
+  membershipNote?: string | null;
+  feePaidYear?: number | null;
+  membershipSubmittedAt?: string | null;
+  membershipDecidedAt?: string | null;
+  membershipDecidedBy?: string | null;
+  filePhotos?: boolean | null;
+  fileIdCopy?: boolean | null;
+  fileForm?: boolean | null;
+  editStatus?: ('locked' | 'requested' | 'approved') | null;
+  editRequestNote?: string | null;
+  editRequestedAt?: string | null;
+  editApprovedAt?: string | null;
+  editApprovedBy?: string | null;
   specialization?: string | null;
+  photo?: (number | null) | VolunteerFile;
+  photo2?: (number | null) | VolunteerFile;
   profession?: string | null;
   /**
    * مشفّر في قاعدة البيانات. يظهر كاملًا للمدير ومسؤول التطوع فقط، وكل اطلاع يُسجَّل.
@@ -438,35 +304,8 @@ export interface Volunteer {
   formConsent?: boolean | null;
   formConsentAt?: string | null;
   formConsentVersion?: string | null;
-  birthDate?: string | null;
-  gender?: ('male' | 'female') | null;
-  isMinor?: boolean | null;
-  guardianConsent?: boolean | null;
-  privacyConsent?: boolean | null;
-  privacyConsentAt?: string | null;
-  editStatus?: ('locked' | 'requested' | 'approved') | null;
-  editRequestNote?: string | null;
-  editRequestedAt?: string | null;
-  editApprovedAt?: string | null;
-  editApprovedBy?: string | null;
-  submitForm?: boolean | null;
-  accountStatus?: ('active' | 'suspended') | null;
-  /**
-   * المتطوع لا يستطيع التقديم على الفرص إلا بعد «عضو منخرط». الموافقة من صفحة «طلبات الانخراط» بعد أداء 100 درهم بالمقر.
-   */
-  memberStatus?: ('applicant' | 'pending' | 'member' | 'rejected' | 'former') | null;
-  membershipNote?: string | null;
-  membershipSubmittedAt?: string | null;
-  membershipDecidedAt?: string | null;
-  membershipDecidedBy?: string | null;
-  filePhotos?: boolean | null;
-  fileIdCopy?: boolean | null;
-  fileForm?: boolean | null;
-  feePaidYear?: number | null;
   profileComplete?: boolean | null;
-  totalHours?: number | null;
-  notes?: string | null;
-  deletionRequestedAt?: string | null;
+  submitForm?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -514,40 +353,95 @@ export interface VolunteerFile {
   focalY?: number | null;
 }
 /**
- * قائمة المراجعة: صفِّ حسب الحالة «جديد».
+ * نشاط يمكن للمتطوعين التقديم عليه. املأ العنوان والموعد والعدد، ثم علّم «منشور على الموقع».
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "applications".
+ * via the `definition` "opportunities".
  */
-export interface Application {
+export interface Opportunity {
   id: number;
-  reference: string;
-  volunteer?: (number | null) | Volunteer;
-  opportunity?: (number | null) | Opportunity;
-  volunteerName?: string | null;
+  title: string;
+  slug?: string | null;
+  summary?: string | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  location?: string | null;
+  domain?: ('solidarity' | 'health' | 'education' | 'environment' | 'social') | null;
+  startsAt: string;
+  startsAt_tz: 'Africa/Casablanca';
+  endsAt: string;
+  endsAt_tz: 'Africa/Casablanca';
   /**
-   * تبقى محفوظة حتى لو حُذفت الفرصة.
+   * تُمنح كاملة لكل من سُجل حضوره بمسح QR.
    */
-  opportunityTitle?: {
-    ar?: string | null;
-    fr?: string | null;
-    startsAt?: string | null;
-    endsAt?: string | null;
-    hours?: number | null;
-  };
-  status: 'submitted' | 'reviewing' | 'accepted' | 'waitlisted' | 'rejected' | 'withdrawn';
-  assignedTo?: (number | null) | User;
-  decidedAt?: string | null;
-  decidedBy?: (number | null) | User;
-  motivation?: string | null;
-  internalNotes?: string | null;
-  attendedAt?: string | null;
-  attendanceBy?: (number | null) | User;
-  hoursCredited?: number | null;
-  creditedAt?: string | null;
-  certificateCode?: string | null;
+  hours: number;
+  capacity: number;
+  /**
+   * تلقائيًا عند احتساب الساعات في نهاية اليوم.
+   */
+  archivedAt?: string | null;
+  /**
+   * مفتوح: يقبل طلبات جديدة. مغلق: يوقف التقديم والطلبات السابقة تبقى. منتهٍ: بعد النشاط.
+   */
+  state: 'open' | 'closed' | 'finished';
+  cover?: (number | null) | Media;
+  applyUntil?: string | null;
+  applyUntil_tz?: 'Africa/Casablanca' | null;
+  skills?:
+    | {
+        name?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  published?: boolean | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * لاختيار الجزء الذي يبقى ظاهرًا عند قصّ الصورة في البطاقات والواجهة: افتح الصورة ← زر «تعديل الصورة» (القلم) ← اسحب نقطة التركيز إلى الوجوه أو موضوع الصورة ← تطبيق ← حفظ.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -579,6 +473,117 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects".
+ */
+export interface Project {
+  id: number;
+  title: string;
+  slug?: string | null;
+  summary?: string | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  domain?: ('solidarity' | 'health' | 'education' | 'environment' | 'social') | null;
+  date?: string | null;
+  location?: string | null;
+  state?: ('ongoing' | 'completed') | null;
+  cover?: (number | null) | Media;
+  photos?: (number | Media)[] | null;
+  published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news".
+ */
+export interface News {
+  id: number;
+  title: string;
+  slug?: string | null;
+  summary?: string | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  publishedAt: string;
+  cover?: (number | null) | Media;
+  published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  slug?: string | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  cover?: (number | null) | Media;
+  /**
+   * اختر «من نحن» لصفحة التعريف. اتركه فارغًا لصفحة عادية.
+   */
+  key?: ('about' | 'privacy' | 'transparency') | null;
+  published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partners".
+ */
+export interface Partner {
+  id: number;
+  name: string;
+  url?: string | null;
+  logo?: (number | null) | Media;
+  logoAllowed?: boolean | null;
+  order?: number | null;
+  published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -644,44 +649,44 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'pages';
-        value: number | Page;
-      } | null)
-    | ({
-        relationTo: 'projects';
-        value: number | Project;
+        relationTo: 'applications';
+        value: number | Application;
       } | null)
     | ({
         relationTo: 'opportunities';
         value: number | Opportunity;
       } | null)
     | ({
+        relationTo: 'projects';
+        value: number | Project;
+      } | null)
+    | ({
         relationTo: 'news';
         value: number | News;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
       } | null)
     | ({
         relationTo: 'partners';
         value: number | Partner;
       } | null)
     | ({
-        relationTo: 'volunteers';
-        value: number | Volunteer;
-      } | null)
-    | ({
-        relationTo: 'applications';
-        value: number | Application;
-      } | null)
-    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
     | ({
-        relationTo: 'volunteer-files';
-        value: number | VolunteerFile;
-      } | null)
-    | ({
         relationTo: 'private-files';
         value: number | PrivateFile;
+      } | null)
+    | ({
+        relationTo: 'volunteers';
+        value: number | Volunteer;
+      } | null)
+    | ({
+        relationTo: 'volunteer-files';
+        value: number | VolunteerFile;
       } | null)
     | ({
         relationTo: 'users';
@@ -745,174 +750,6 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages_select".
- */
-export interface PagesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  body?: T;
-  cover?: T;
-  key?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "projects_select".
- */
-export interface ProjectsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  summary?: T;
-  body?: T;
-  domain?: T;
-  date?: T;
-  location?: T;
-  state?: T;
-  cover?: T;
-  photos?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "opportunities_select".
- */
-export interface OpportunitiesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  summary?: T;
-  body?: T;
-  location?: T;
-  domain?: T;
-  startsAt?: T;
-  startsAt_tz?: T;
-  endsAt?: T;
-  endsAt_tz?: T;
-  hours?: T;
-  capacity?: T;
-  applyUntil?: T;
-  applyUntil_tz?: T;
-  archivedAt?: T;
-  skills?:
-    | T
-    | {
-        name?: T;
-        id?: T;
-      };
-  state?: T;
-  cover?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "news_select".
- */
-export interface NewsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  summary?: T;
-  body?: T;
-  publishedAt?: T;
-  cover?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "partners_select".
- */
-export interface PartnersSelect<T extends boolean = true> {
-  name?: T;
-  url?: T;
-  logo?: T;
-  logoAllowed?: T;
-  order?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "volunteers_select".
- */
-export interface VolunteersSelect<T extends boolean = true> {
-  fullName?: T;
-  photo?: T;
-  photo2?: T;
-  familyName?: T;
-  firstName?: T;
-  educationLevel?: T;
-  specialization?: T;
-  profession?: T;
-  nationalId?: T;
-  address?: T;
-  maritalStatus?: T;
-  priorMembership?: T;
-  priorMembershipWhen?: T;
-  priorMembershipName?: T;
-  languages?: T;
-  skills?: T;
-  otherSkills?: T;
-  committees?: T;
-  idDocType?: T;
-  idCopy?: T;
-  idCopyBack?: T;
-  formConsent?: T;
-  formConsentAt?: T;
-  formConsentVersion?: T;
-  birthDate?: T;
-  gender?: T;
-  isMinor?: T;
-  guardianConsent?: T;
-  privacyConsent?: T;
-  privacyConsentAt?: T;
-  editStatus?: T;
-  editRequestNote?: T;
-  editRequestedAt?: T;
-  editApprovedAt?: T;
-  editApprovedBy?: T;
-  submitForm?: T;
-  accountStatus?: T;
-  memberStatus?: T;
-  membershipNote?: T;
-  membershipSubmittedAt?: T;
-  membershipDecidedAt?: T;
-  membershipDecidedBy?: T;
-  filePhotos?: T;
-  fileIdCopy?: T;
-  fileForm?: T;
-  feePaidYear?: T;
-  profileComplete?: T;
-  totalHours?: T;
-  notes?: T;
-  deletionRequestedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  username?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "applications_select".
  */
 export interface ApplicationsSelect<T extends boolean = true> {
@@ -940,6 +777,100 @@ export interface ApplicationsSelect<T extends boolean = true> {
   hoursCredited?: T;
   creditedAt?: T;
   certificateCode?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "opportunities_select".
+ */
+export interface OpportunitiesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  body?: T;
+  location?: T;
+  domain?: T;
+  startsAt?: T;
+  startsAt_tz?: T;
+  endsAt?: T;
+  endsAt_tz?: T;
+  hours?: T;
+  capacity?: T;
+  archivedAt?: T;
+  state?: T;
+  cover?: T;
+  applyUntil?: T;
+  applyUntil_tz?: T;
+  skills?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects_select".
+ */
+export interface ProjectsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  body?: T;
+  domain?: T;
+  date?: T;
+  location?: T;
+  state?: T;
+  cover?: T;
+  photos?: T;
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news_select".
+ */
+export interface NewsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  body?: T;
+  publishedAt?: T;
+  cover?: T;
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  body?: T;
+  cover?: T;
+  key?: T;
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partners_select".
+ */
+export interface PartnersSelect<T extends boolean = true> {
+  name?: T;
+  url?: T;
+  logo?: T;
+  logoAllowed?: T;
+  order?: T;
+  published?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -979,11 +910,10 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "volunteer-files_select".
+ * via the `definition` "private-files_select".
  */
-export interface VolunteerFilesSelect<T extends boolean = true> {
-  kind?: T;
-  owner?: T;
+export interface PrivateFilesSelect<T extends boolean = true> {
+  description?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;
@@ -1000,10 +930,85 @@ export interface VolunteerFilesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "private-files_select".
+ * via the `definition` "volunteers_select".
  */
-export interface PrivateFilesSelect<T extends boolean = true> {
-  description?: T;
+export interface VolunteersSelect<T extends boolean = true> {
+  fullName?: T;
+  familyName?: T;
+  firstName?: T;
+  educationLevel?: T;
+  birthDate?: T;
+  gender?: T;
+  isMinor?: T;
+  guardianConsent?: T;
+  accountStatus?: T;
+  totalHours?: T;
+  notes?: T;
+  privacyConsent?: T;
+  privacyConsentAt?: T;
+  deletionRequestedAt?: T;
+  memberStatus?: T;
+  membershipNote?: T;
+  feePaidYear?: T;
+  membershipSubmittedAt?: T;
+  membershipDecidedAt?: T;
+  membershipDecidedBy?: T;
+  filePhotos?: T;
+  fileIdCopy?: T;
+  fileForm?: T;
+  editStatus?: T;
+  editRequestNote?: T;
+  editRequestedAt?: T;
+  editApprovedAt?: T;
+  editApprovedBy?: T;
+  specialization?: T;
+  photo?: T;
+  photo2?: T;
+  profession?: T;
+  nationalId?: T;
+  address?: T;
+  maritalStatus?: T;
+  priorMembership?: T;
+  priorMembershipWhen?: T;
+  priorMembershipName?: T;
+  languages?: T;
+  skills?: T;
+  otherSkills?: T;
+  committees?: T;
+  idDocType?: T;
+  idCopy?: T;
+  idCopyBack?: T;
+  formConsent?: T;
+  formConsentAt?: T;
+  formConsentVersion?: T;
+  profileComplete?: T;
+  submitForm?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  username?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "volunteer-files_select".
+ */
+export interface VolunteerFilesSelect<T extends boolean = true> {
+  kind?: T;
+  owner?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;
@@ -1140,7 +1145,7 @@ export interface SiteSetting {
   };
   contactEmail?: string | null;
   /**
-   * يُستعمل أيضًا لزر واتساب. / Sert aussi pour le bouton WhatsApp.
+   * يُستعمل أيضًا لزر واتساب.
    */
   contactPhone?: string | null;
   headquarters?: string | null;
@@ -1152,7 +1157,7 @@ export interface SiteSetting {
       }[]
     | null;
   /**
-   * أرقام موثقة فقط، مع مصدرها. / Chiffres vérifiés uniquement, avec leur source.
+   * أرقام موثقة فقط، مع مصدرها.
    */
   counters?:
     | {
@@ -1164,7 +1169,7 @@ export interface SiteSetting {
       }[]
     | null;
   /**
-   * يُرتَّب تلقائيًا حسب التاريخ المكتوب (مثل «20 مارس 2016» أو «فبراير 2026» أو «رمضان 2026»)، ويظهر «جارٍ الآن» أو «قريبًا» حسب تاريخ اليوم. لا حاجة لإعادة الترتيب. / Classé automatiquement selon la date saisie (ex. « 20 mars 2016 », « Février 2026 », « Ramadan 2026 ») ; « En cours » ou « À venir » s’affiche selon la date du jour. Inutile de réordonner.
+   * يُرتَّب تلقائيًا حسب التاريخ المكتوب (مثل «20 مارس 2016» أو «فبراير 2026» أو «رمضان 2026»)، ويظهر «جارٍ الآن» أو «قريبًا» حسب تاريخ اليوم. لا حاجة لإعادة الترتيب.
    */
   timeline?:
     | {
@@ -1190,7 +1195,7 @@ export interface SiteSetting {
       }[]
     | null;
   /**
-   * مبالغ حقيقية فقط، مثل كلفة قفة. تظهر خلال الحملة المرخصة. / Montants réels uniquement ; visibles pendant la campagne autorisée.
+   * مبالغ حقيقية فقط، مثل كلفة قفة. تظهر خلال الحملة المرخصة.
    */
   donationOutcomes?:
     | {

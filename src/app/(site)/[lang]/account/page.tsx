@@ -7,6 +7,7 @@ import { AccountTabs, ChangePassword, DeleteAccount, VolunteerProfileForm, Withd
 import { AccountHead } from '@/site/components/AccountHead'
 import { MembershipFile } from '@/site/components/MembershipFile'
 import { Icon } from '@/site/components/Icons'
+import { ViewFileLink } from '@/components/FileViewer'
 import { ta } from '@/site/accountDictionary'
 import { payloadClient } from '@/site/data'
 import { formatDate, formatNumber, href, isLang } from '@/site/i18n'
@@ -151,7 +152,7 @@ export default async function Account({ params, searchParams }: Props) {
                   </p>
                   {a.attendedAt && !a.creditedAt && <p className="muted" style={{ marginTop: 8 }}>{t.dash.attended}</p>}
                   <div className="app-actions">
-                    {a.certificateCode && <Link className="btn btn-primary btn-sm" href={href(lang, 'certificate', a.certificateCode)}>{t.dash.certificate}</Link>}
+                    {a.certificateCode && <ViewFileLink className="btn btn-primary btn-sm" url={href(lang, 'certificate', a.certificateCode)} name={`${t.dash.certificate} — ${title(a)}`} kind="page" printable>{t.dash.certificate}</ViewFileLink>}
                     {canWithdraw && <WithdrawButton lang={lang} applicationId={a.id} />}
                   </div>
                 </div>
@@ -177,7 +178,7 @@ export default async function Account({ params, searchParams }: Props) {
                 <h3>{title(a)}</h3>
                 <p className="muted">{formatDate(lang, a.opportunityTitle?.startsAt ?? a.creditedAt)}{a.hoursCredited ? ` · ${t.dash.credited(a.hoursCredited)}` : ''}</p>
               </div>
-              <Link className="btn btn-primary btn-sm" href={href(lang, 'certificate', a.certificateCode!)}>{t.tabs.certificateOpen}</Link>
+              <ViewFileLink className="btn btn-primary btn-sm" url={href(lang, 'certificate', a.certificateCode!)} name={`${t.dash.certificate} — ${title(a)}`} kind="page" printable>{t.tabs.certificateOpen}</ViewFileLink>
             </li>
           ))}
         </ul>

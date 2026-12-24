@@ -13,9 +13,13 @@ const visitor = { overrideAccess: false, fallbackLocale: false as const }
 
 export const payloadClient = cache(() => getPayload({ config }))
 
+/**
+ * Site settings are admin-only through the API and the admin; the website reads them here, on the
+ * server, to show their public content (name, contact, FAQ, journey…). Nothing private is stored there.
+ */
 export const getSettings = cache(async (lang: Lang): Promise<SiteSetting> => {
   const payload = await payloadClient()
-  return payload.findGlobal({ slug: 'site-settings', locale: lang, depth: 1, ...visitor })
+  return payload.findGlobal({ slug: 'site-settings', locale: lang, depth: 1, overrideAccess: true, fallbackLocale: false })
 })
 
 type ListArgs = { limit?: number; where?: Where; sort?: string; page?: number }

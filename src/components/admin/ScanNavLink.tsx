@@ -1,20 +1,24 @@
 'use client'
 import { useAuth, useTranslation } from '@payloadcms/ui'
+import { usePathname } from 'next/navigation'
 
-/** Sidebar shortcut to the attendance scanner (team members who handle volunteers). */
-export function ScanNavLink() {
+/** Top of the side menu: volunteers and members, each in its own place, then the attendance scanner. */
+export function PeopleNavLinks() {
   const { user } = useAuth<{ role?: string }>()
   const { i18n } = useTranslation()
+  const path = usePathname()
   if (!user || !['admin', 'volunteerManager'].includes(user.role ?? '')) return null
   const fr = i18n.language === 'fr'
+  const links = [
+    ['/admin/volunteers', '✋', fr ? 'Bénévoles' : 'المتطوعون'],
+    ['/admin/membership', '🪪', fr ? 'Membres adhérents' : 'المنخرطون'],
+    ['/admin/scan', '▣', fr ? 'Présence (scan)' : 'مسح الحضور'],
+  ] as const
   return (
-    <>
-      <a className="nav__link ajf-scan-link" href="/admin/membership">
-        <span aria-hidden="true">✎</span> {fr ? 'Demandes d’adhésion' : 'طلبات الانخراط'}
-      </a>
-      <a className="nav__link ajf-scan-link" href="/admin/scan">
-        <span aria-hidden="true">▣</span> {fr ? 'Scanner (présence / carte membre)' : 'مسح QR (حضور / بطاقة عضو)'}
-      </a>
-    </>
+    <div className="ajf-nav">
+      {links.map(([href, icon, label]) => (
+        <a key={href} className="ajf-nav__link" href={href} aria-current={path === href ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{label}</a>
+      ))}
+    </div>
   )
 }

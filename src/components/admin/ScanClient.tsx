@@ -7,7 +7,7 @@ type Result = { tone: 'ok' | 'warn' | 'err'; text: string }
 
 const copy = {
   ar: {
-    title: 'مسح الحضور', intro: 'امسح رمز حضور النشاط (من «طلباتي» لدى المتطوع): المسح = تأكيد الحضور، وتُحتسب الساعات في نهاية اليوم. بطاقة العضو (QR الأخضر الكبير) تفتح ملف الانخراط.',
+    title: 'مسح الحضور', intro: 'امسح رمز حضور النشاط (من «أنشطتي التطوعية» في حساب المتطوع): المسح = تأكيد الحضور، وتُحتسب الساعات في نهاية اليوم. بطاقة العضو (QR الأخضر الكبير) تفتح ملف الانخراط.',
     none: 'لا يوجد نشاط جارٍ الآن. يظهر الماسح قبل بداية النشاط بثلاث ساعات ويختفي بعد إغلاقه.',
     event: 'النشاط', start: 'تشغيل الكاميرا', stop: 'إيقاف الكاميرا', manual: 'أو أدخل مرجع الطلب (AJF-…)', check: 'تأكيد',
     present: 'حاضر', of: 'من', accepted: 'مقبول', close: 'إغلاق النشاط واحتساب الساعات الآن',
@@ -17,7 +17,7 @@ const copy = {
     reasons: { invalid: 'رمز غير صالح', notFound: 'طلب غير موجود', notAccepted: 'الطلب غير مقبول لهذا النشاط', wrongEvent: 'هذا الرمز لنشاط آخر', outsideWindow: 'خارج وقت النشاط', closed: 'النشاط مغلق' } as Record<string, string>,
   },
   fr: {
-    title: 'Scanner la présence', intro: 'Scannez le code de présence de la mission (dans « Mes candidatures ») : le scan vaut présence, heures créditées en fin de journée. La carte de membre (grand QR vert) ouvre le dossier d’adhésion.',
+    title: 'Scanner la présence', intro: 'Scannez le code de présence de la mission (dans « Mon bénévolat », compte du bénévole) : le scan vaut présence, heures créditées en fin de journée. La carte de membre (grand QR vert) ouvre le dossier d’adhésion.',
     none: 'Aucune mission en cours. Le scanner apparaît 3 h avant le début et disparaît après la clôture.',
     event: 'Mission', start: 'Ouvrir la caméra', stop: 'Fermer la caméra', manual: 'ou saisissez la référence (AJF-…)', check: 'Valider',
     present: 'présents', of: 'sur', accepted: 'acceptés', close: 'Clôturer et créditer les heures maintenant',

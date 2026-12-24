@@ -2,19 +2,21 @@
 import jsQR from 'jsqr'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { viewFile } from '../FileViewer.tsx'
+
 type Lang = 'ar' | 'fr'
 type Toast = { tone: 'ok' | 'warn' | 'err'; text: string }
 
 const T = {
   ar: {
-    title: 'مسح QR المتطوع', lead: 'بطاقة العضو تفتح ملف الانخراط كاملًا مع وثائق الهوية. رمز حضور النشاط يسجل الحضور مباشرة.',
+    title: 'مسح رمز QR', lead: 'رمز الحضور (متطوع مقبول في نشاط): يسجّل حضوره. بطاقة العضوية (عضو منخرط): تفتح ملفه.',
     scan: 'مسح الآن', manual: 'أو أدخل مرجع طلب (AJF-26-…)', go: 'تأكيد', close: 'إغلاق الكاميرا', aim: 'وجّه الكاميرا نحو رمز QR',
     opening: 'بطاقة عضو: فتح الملف…', unknown: 'رمز غير معروف', noCamera: 'تعذّر فتح الكاميرا. اسمح للمتصفح باستعمالها أو أدخل المرجع.',
     present: (n: string, o: string) => `✓ ${n} — تم تسجيل الحضور (${o})`, already: (n: string) => `${n}: الحضور مسجل مسبقًا`,
     reasons: { invalid: 'رمز غير صالح', notFound: 'طلب غير موجود', notAccepted: 'الطلب غير مقبول', wrongEvent: 'رمز لنشاط آخر', outsideWindow: 'خارج وقت النشاط', closed: 'النشاط مغلق' } as Record<string, string>,
   },
   fr: {
-    title: 'Scanner le QR d’un bénévole', lead: 'La carte de membre ouvre le dossier d’adhésion complet avec les pièces d’identité. Le code de présence d’une mission enregistre la présence.',
+    title: 'Scanner un code QR', lead: 'Code de présence (bénévole accepté) : enregistre sa présence. Carte de membre (membre adhérent) : ouvre son dossier.',
     scan: 'Scanner', manual: 'ou saisir une référence (AJF-26-…)', go: 'Valider', close: 'Fermer la caméra', aim: 'Visez le code QR',
     opening: 'Carte de membre : ouverture du dossier…', unknown: 'Code inconnu', noCamera: 'Caméra indisponible. Autorisez-la ou saisissez la référence.',
     present: (n: string, o: string) => `✓ ${n} — présence enregistrée (${o})`, already: (n: string) => `${n} : présence déjà enregistrée`,
@@ -59,7 +61,9 @@ export function QuickScan({ lang }: { lang: Lang }) {
       setToast({ tone: 'ok', text: t.opening })
       navigator.vibrate?.(80)
       stop()
-      window.location.href = `/member/${encodeURIComponent(member)}`
+      // The member file opens on top of the dashboard; back / close returns to the scanner.
+      viewFile({ url: `/member/${encodeURIComponent(member)}`, kind: 'page', printable: true, name: lang === 'fr' ? 'Dossier d’adhésion' : 'ملف الانخراط' })
+      setToast(null)
       return
     }
     if (!/^AJF1\./.test(code) && !/^AJF-\d{2}-[A-Z0-9]{6}$/i.test(code)) {

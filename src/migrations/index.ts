@@ -9,6 +9,8 @@ import * as migration_20261223_162703_form_lock_dropdowns from './20261223_16270
 import * as migration_20261223_163121_membership_review from './20261223_163121_membership_review';
 import * as migration_20261223_171708_users_name from './20261223_171708_users_name';
 import * as migration_20261224_163924_volunteer_gender from './20261224_163924_volunteer_gender';
+import * as migration_20261224_170605_volunteer_file_owner_backfill from './20261224_170605_volunteer_file_owner_backfill';
+import * as migration_20261224_183648_remove_ten_years_counter from './20261224_183648_remove_ten_years_counter';
 
 export const migrations = [
   {
@@ -64,6 +66,16 @@ export const migrations = [
   {
     up: migration_20261224_163924_volunteer_gender.up,
     down: migration_20261224_163924_volunteer_gender.down,
-    name: '20261224_163924_volunteer_gender'
+    name: '20261224_163924_volunteer_gender',
+  },
+  {
+    up: migration_20261224_170605_volunteer_file_owner_backfill.up,
+    down: migration_20261224_170605_volunteer_file_owner_backfill.down,
+    name: '20261224_170605_volunteer_file_owner_backfill',
+  },
+  {
+    up: migration_20261224_183648_remove_ten_years_counter.up,
+    down: migration_20261224_183648_remove_ten_years_counter.down,
+    name: '20261224_183648_remove_ten_years_counter'
   },
 ];

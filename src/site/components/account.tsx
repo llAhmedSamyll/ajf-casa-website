@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 
 import { shrinkImage } from '../../lib/shrinkImage.ts'
 import {
@@ -12,7 +12,10 @@ import { genderOptions, volunteerProfileMissing, type VolunteerProfileField } fr
 import { looksLikeEmail, normalizePhone } from '../../lib/phone.ts'
 import { optionalInternalPath, safeInternalPath } from '../../lib/safeRedirect.ts'
 import { pickLang, ta } from '../accountDictionary.ts'
+import { signedIn, signedOut, signOut, useAuth } from '../authState.ts'
 import { formatDate, formatTime, href, type Lang } from '../i18n.ts'
+import { ViewFileLink, viewFile } from '../../components/FileViewer.tsx'
+import { goThenRefresh } from './ArrivalRefresh.tsx'
 import { Icon } from './Icons.tsx'
 
 /** Reads Payload's error format and returns a message in the page language. */
@@ -69,8 +72,8 @@ export function LoginForm({ lang }: { lang: Lang }) {
     const res = await postJSON('/api/volunteers/login', { ...body, password: f.get('password') })
     setBusy(false)
     if (!res.ok) return setError(t.failed)
-    router.push(safeNext(lang))
-    router.refresh()
+    await signedIn() // header switches to the profile button right now, no reload
+    goThenRefresh(router, safeNext(lang))
   }
   return (
     <form className="form" onSubmit={submit}>
@@ -118,10 +121,10 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
       return setError(/unique|already|déjà|موجود|مسجل/i.test(msg) || res.status === 409 ? t.taken : msg)
     }
     await postJSON('/api/volunteers/login', { email, password })
+    await signedIn()
     // Straight back to the opportunity they came from (ready to apply), else their volunteer profile.
     const next = optionalInternalPath(new URLSearchParams(window.location.search).get('next'), { prefix: `/${lang}/` })
-    router.push(next ? `${next}${next.includes('?') ? '&' : '?'}ready=1` : `${href(lang, 'account')}?notice=welcome`)
-    router.refresh()
+    goThenRefresh(router, next ? `${next}${next.includes('?') ? '&' : '?'}ready=1` : `${href(lang, 'account')}?notice=welcome`)
   }
   return (
     <form className="form" onSubmit={submit}>
@@ -191,8 +194,8 @@ export function ResetForm({ lang, token }: { lang: Lang; token: string }) {
       if (password !== f.get('confirm')) return setError(t.register.mismatch)
       const res = await postJSON('/api/volunteers/reset-password', { token, password })
       if (!res.ok) return setError(t.reset.invalid)
-      router.push(href(lang, 'account'))
-      router.refresh()
+      await signedIn()
+      goThenRefresh(router, href(lang, 'account'))
     }}>
       <Field label={t.register.password}><input name="password" type="password" required minLength={8} autoComplete="new-password" dir="ltr" /></Field>
       <Field label={t.register.confirm}><input name="confirm" type="password" required minLength={8} autoComplete="new-password" dir="ltr" /></Field>
@@ -206,23 +209,20 @@ export function LogoutButton({ lang }: { lang: Lang }) {
   const router = useRouter()
   return (
     <button type="button" className="btn btn-ghost btn-sm" onClick={async () => {
-      await postJSON('/api/volunteers/logout', {}).catch(() => null)
-      router.push(href(lang))
-      router.refresh()
+      await signOut()
+      goThenRefresh(router, href(lang))
     }}>{ta(lang).signOut}</button>
   )
 }
 
-/** Header link: "Mon espace" when a volunteer is signed in, else "Espace bénévole". Keeps pages cacheable. */
-export function AccountLink({ lang, className = 'btn btn-outline btn-sm hide-sm', compact }: { lang: Lang; className?: string; compact?: boolean }) {
-  const [signedIn, setSignedIn] = useState(false)
-  useEffect(() => {
-    fetch('/api/volunteers/me', { credentials: 'include' }).then((r) => r.json()).then((d) => setSignedIn(Boolean(d?.user))).catch(() => null)
-  }, [])
+/** Footer link: "Mon espace" when someone is signed in, else "Se connecter" (shared auth state, never stale). */
+export function AccountLink({ lang, className = 'btn btn-outline btn-sm hide-sm' }: { lang: Lang; className?: string }) {
+  const { session } = useAuth()
   const t = ta(lang)
+  const to = session?.kind === 'staff' ? '/admin' : href(lang, 'account', session ? undefined : 'login')
   return (
-    <Link href={href(lang, 'account', signedIn ? undefined : 'login')} className={className} title={compact ? (signedIn ? t.account : t.signIn) : undefined}>
-      <Icon name="users" size={compact ? 22 : 18} /><span className={compact ? 'sr-only' : undefined}>{signedIn ? t.account : t.signIn}</span>
+    <Link href={to} className={className} prefetch={session?.kind === 'staff' ? false : undefined}>
+      <Icon name="users" size={18} /><span>{session?.kind === 'staff' ? t.menu.dashboard : session ? t.account : t.signIn}</span>
     </Link>
   )
 }
@@ -268,7 +268,7 @@ function EventPass({ lang, pass }: { lang: Lang; pass: Pass }) {
         <div className="event-pass-foot">
           {pass.qr ? <span /> : ref}
           {pass.certificateCode
-            ? <Link className="btn btn-primary btn-sm" href={href(lang, 'certificate', pass.certificateCode)}>{p.certificate}</Link>
+            ? <ViewFileLink className="btn btn-primary btn-sm" url={href(lang, 'certificate', pass.certificateCode)} name={p.certificate} kind="page" printable>{p.certificate}</ViewFileLink>
             : <Link className="btn btn-ghost btn-sm" href={`${href(lang, 'account')}#applications`}>{p.myApps}</Link>}
         </div>
       </div>
@@ -351,8 +351,7 @@ export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunit
         const { application } = await res.json()
         setExisting({ reference: application.reference, status: application.status })
         setMessage({ tone: 'ok', text: t.apply.done(application.reference) })
-        router.push(`${href(lang, 'account')}?notice=applied&ref=${encodeURIComponent(application.reference)}#applications`)
-        router.refresh()
+        goThenRefresh(router, `${href(lang, 'account')}?notice=applied&ref=${encodeURIComponent(application.reference)}#applications`)
       } else if (res.status === 409) {
         const body = await res.clone().json().catch(() => null)
         if (body?.application) setExisting(await loadPass(opportunityId) ?? body.application)
@@ -386,7 +385,7 @@ export function DeleteAccount({ lang }: { lang: Lang }) {
     <form className="form" onSubmit={async (e) => {
       e.preventDefault()
       const res = await postJSON('/api/volunteers/delete-account', { confirm: value })
-      if (res.ok) { router.push(href(lang)); router.refresh() }
+      if (res.ok) { signedOut(); goThenRefresh(router, href(lang)) }
     }}>
       <Field label={t.deleteConfirm}><input value={value} onChange={(e) => setValue(e.target.value)} dir="ltr" autoComplete="off" /></Field>
       <button className="btn btn-danger btn-sm" disabled={value !== 'DELETE'}>{t.deleteButton}</button>
@@ -776,14 +775,25 @@ function FileSlot({ lang, field, kind, volunteerId, current, label, accept, onCh
     setPhase('removed')
   }
 
+  // Opens the stored file full screen on top of the account page (never a new tab).
+  const view = (e: ReactMouseEvent) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (cur?.url) viewFile({ url: cur.url, name: `${label}${cur.filename ? ` — ${cur.filename}` : ''}`, kind: isPdf ? 'pdf' : 'image', download: cur.filename || true }) }
   const has = Boolean(cur) || phase === 'uploading'
   return (
     <div className={`file-slot ${has ? 'has-file' : ''} ${phase === 'error' ? 'is-error' : ''}`}>
-      <div className="file-thumb" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {thumb ? <img src={thumb} alt="" /> : <Icon name={isPdf && cur ? 'copy' : kind === 'photo' ? 'users' : 'shield'} size={28} />}
-        {phase === 'done' && <span className="file-check"><Icon name="check" size={16} /></span>}
-      </div>
+      {cur?.url && phase !== 'uploading' ? (
+        // A link, not a button: a locked membership form disables its fieldset, but viewing must still work.
+        <a href={cur.url} className="file-thumb is-viewable" onClick={view} aria-label={u.viewLabel(label)} aria-haspopup="dialog" data-no-viewer="">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {thumb ? <img src={thumb} alt="" /> : <Icon name={isPdf ? 'copy' : kind === 'photo' ? 'users' : 'shield'} size={28} />}
+          {phase === 'done' && <span className="file-check"><Icon name="check" size={16} /></span>}
+        </a>
+      ) : (
+        <div className="file-thumb" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {thumb ? <img src={thumb} alt="" /> : <Icon name={isPdf && cur ? 'copy' : kind === 'photo' ? 'users' : 'shield'} size={28} />}
+          {phase === 'done' && <span className="file-check"><Icon name="check" size={16} /></span>}
+        </div>
+      )}
       <div className="file-info">
         <span className="file-label">{label}</span>
         {phase === 'uploading' ? (
@@ -801,6 +811,7 @@ function FileSlot({ lang, field, kind, volunteerId, current, label, accept, onCh
         )}
         {error && <span className="field-error" role="alert">{error}</span>}
         <div className="file-actions">
+          {cur?.url && phase !== 'uploading' && <a href={cur.url} className="btn btn-ghost btn-sm" onClick={view} aria-haspopup="dialog" data-no-viewer=""><Icon name="expand" size={16} />{u.view}</a>}
           <button type="button" className="btn btn-ghost btn-sm" disabled={phase === 'uploading'} onClick={() => input.current?.click()}>
             <Icon name={cur ? 'copy' : 'upload'} size={16} />{cur ? u.replace : u.choose}
           </button>
@@ -862,8 +873,7 @@ export function ProfileForm({ lang, initial, collectNationalId }: { lang: Lang; 
       return setStatus({ tone: 'err', text: `${t.missingList} ${missing.map(labelOf).join(lang === 'ar' ? '، ' : ', ')}` })
     }
     const back = carryNext(lang)
-    router.push(`${href(lang, 'account')}?notice=${submitting ? 'submitted' : 'saved'}${back}`)
-    router.refresh()
+    goThenRefresh(router, `${href(lang, 'account')}?notice=${submitting ? 'submitted' : 'saved'}${back}`)
   }
 
   const multiLabels = { chooseMany: t.chooseMany, chosen: t.chosen, done: t.done }

@@ -7,9 +7,10 @@ import { Icon } from '@/site/components/Icons'
 import { HeroCarousel, type Slide } from '@/site/components/HeroCarousel'
 import { VideoFeature } from '@/site/components/VideoFeature'
 import { socialLinks } from '@/site/components/Shell'
-import { asMedia, getAcceptedCounts, getNews, getOpportunities, getPartners, getProjects, getSettings } from '@/site/data'
+import { asMedia, getAcceptedCounts, getNews, getOpportunities, getPartners, getProjects, getSettings, payloadClient } from '@/site/data'
+import { getPublicDonation } from '@/lib/donation'
 import { t } from '@/site/dictionary'
-import { dirOf, formatNumber, href, isLang } from '@/site/i18n'
+import { dirOf, href, isLang } from '@/site/i18n'
 import { pageMeta, type PageProps } from '@/site/seo'
 
 export const revalidate = 120
@@ -27,12 +28,13 @@ export default async function Home({ params }: PageProps) {
   const { lang } = await params
   if (!isLang(lang)) notFound()
   const d = t(lang)
-  const [s, projects, opps, news, partners] = await Promise.all([
+  const [s, projects, opps, news, partners, donation] = await Promise.all([
     getSettings(lang),
     getProjects(lang, { limit: 6 }),
     getOpportunities(lang, { limit: 3, where: { state: { equals: 'open' } } }),
     getNews(lang, { limit: 3 }),
     getPartners(lang),
+    payloadClient().then((p) => getPublicDonation(p, lang)),
   ])
   const latest = projects.docs.slice(0, 3)
   const counts = await getAcceptedCounts(opps.docs.map((o) => o.id))
@@ -53,7 +55,6 @@ export default async function Home({ params }: PageProps) {
     }),
   ]
   const slides = (chosen.length ? chosen : fallback).slice(0, 8)
-  const stat = s.counters?.find((c) => c.label)
   const name = s.siteName || (lang === 'ar' ? 'جمعية شباب المستقبل' : 'Association Jeunesse de Futur')
 
   const jsonLd = {
@@ -99,12 +100,6 @@ export default async function Home({ params }: PageProps) {
               <Link href={href(lang, 'projects')} className="btn btn-glass btn-lg">{d.cta.projects}</Link>
             </div>
           </div>
-          {stat && (
-            <div className="hero-stat">
-              <strong>{formatNumber(lang, stat.value)}</strong>
-              <span>{stat.label}</span>
-            </div>
-          )}
         </div>
       </section>
 
@@ -123,6 +118,27 @@ export default async function Home({ params }: PageProps) {
           ))}
         </div>
       </section>
+
+      {/* Authorised campaign running: the bank details button. This page is cached for two minutes, so it
+          carries no bank data itself: the button opens the same popup on the donate page, which is never cached
+          (law 18.18: details disappear the day the campaign ends). */}
+      {donation && (
+        <section className="home-campaign" aria-labelledby="campaign-title">
+          <div className="container">
+            <div className="home-campaign-card" data-reveal>
+              <span className="icon-bubble tone-solidarity"><Icon name="heart" size={26} /></span>
+              <div className="home-campaign-text">
+                <h2 id="campaign-title">{d.donate.homeTitle}</h2>
+                <p>{d.donate.homeText}</p>
+              </div>
+              <div className="home-campaign-actions">
+                <Link href={`${href(lang, 'donate')}#bank`} className="btn btn-primary btn-lg bank-open"><Icon name="card" size={22} /><span>{d.donate.showDetails}</span></Link>
+                <Link href={href(lang, 'donate')} className="link-arrow">{d.donate.moreWays} <Icon name="arrow" size={16} /></Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {video && (
         <section className="section video-section" aria-labelledby="video-title">

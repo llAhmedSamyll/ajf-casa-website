@@ -3,10 +3,10 @@
  * forms, the donation page and the admin are never kept on the device. Only public static files
  * and the offline page are cached. Raise VERSION when offline.html or the logo changes.
  */
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SHELL = `ajf-shell-${VERSION}`
 const ASSETS = `ajf-assets-${VERSION}`
-const PRECACHE = ['/offline.html', '/brand/mark.webp', '/icons/icon-192.png']
+const PRECACHE = ['/offline.html', '/brand/mark.webp', '/brand/logo-full.webp', '/icons/icon-192.png']
 const MAX_ASSETS = 150
 
 self.addEventListener('install', (event) => {

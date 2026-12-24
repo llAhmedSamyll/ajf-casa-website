@@ -2,14 +2,14 @@ import type { GlobalConfig } from 'payload'
 import { groups } from '../collections/fields.ts'
 import { audit } from '../lib/audit.ts'
 import { encryptionAvailable } from '../lib/crypto.ts'
-import { adminOnly, volunteerTeam } from '../lib/access.ts'
+import { adminOnly } from '../lib/access.ts'
 
-/** Rules for the volunteer area, set by an administrator. Read on the server only. */
+/** Rules for the volunteer area: seen and changed by administrators only (read on the server for everyone else's work). */
 export const VolunteerSettings: GlobalConfig = {
   slug: 'volunteer-settings',
   label: { ar: 'إعدادات التطوع', fr: 'Réglages bénévolat' },
-  admin: { group: groups.volunteers },
-  access: { read: volunteerTeam, update: adminOnly },
+  admin: { group: groups.admin },
+  access: { read: adminOnly, update: adminOnly },
   hooks: {
     afterChange: [
       async ({ doc, previousDoc, req }) => {

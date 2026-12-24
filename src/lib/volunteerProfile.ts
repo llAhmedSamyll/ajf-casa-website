@@ -61,11 +61,12 @@ export type AccountTabId = 'qr' | 'file' | 'membership' | 'activities' | 'certif
 export function accountLayout({ memberStatus, profileMissing, applications }: { memberStatus: unknown; profileMissing: number; applications: number }) {
   const member = isApprovedMember(memberStatus)
   const inMembership = hasMembershipFile(memberStatus)
-  const volunteer = profileMissing === 0 || applications > 0
+  // A member is called a volunteer only if they actually volunteer (have applied); everyone else is one.
+  const volunteer = member ? applications > 0 : true
   const volunteerTabs: AccountTabId[] = ['activities', 'certificates']
   const accountTabs: AccountTabId[] = ['me', 'settings']
   const tabs: AccountTabId[] = member
     ? ['qr', 'file', ...volunteerTabs, ...accountTabs]
     : inMembership ? [...volunteerTabs, 'membership', ...accountTabs] : [...volunteerTabs, ...accountTabs]
-  return { tabs, memberCard: member, inMembership, volunteer, showNumbers: volunteer, offerMembership: !inMembership }
+  return { tabs, memberCard: member, inMembership, volunteer, showNumbers: profileMissing === 0 || applications > 0, offerMembership: !inMembership }
 }

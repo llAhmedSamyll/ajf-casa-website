@@ -3,8 +3,8 @@ import { arHours, type Lang } from './i18n.ts'
 /** Interface wording only. Everything the association writes (texts, numbers, contacts) comes from the admin. */
 const ar = {
   skip: 'انتقل إلى المحتوى',
-  nav: { home: 'الرئيسية', about: 'من نحن', domains: 'مجالاتنا', projects: 'مشاريعنا', volunteer: 'تطوّع', news: 'الأخبار', partners: 'الشركاء', contact: 'تواصل معنا', donate: 'تبرّع', allDomains: 'كل المجالات' },
-  menu: 'القائمة', submenu: 'القائمة الفرعية:', close: 'إغلاق', switchTo: 'Français', switchLabel: 'Passer au français',
+  nav: { home: 'الرئيسية', about: 'من نحن', domains: 'مجالاتنا', projects: 'مشاريعنا', volunteer: 'تطوّع', news: 'الأخبار', partners: 'الشركاء', contact: 'تواصل معنا', donate: 'تبرّع' },
+  menu: 'القائمة', close: 'إغلاق', switchTo: 'Français', switchLabel: 'Passer au français',
   theme: { toDark: 'الوضع الداكن', toLight: 'الوضع الفاتح' },
   cta: { volunteer: 'كن متطوعًا', donate: 'تبرّع', projects: 'اكتشف مشاريعنا', more: 'اقرأ المزيد', all: 'عرض الكل', contact: 'تواصل معنا', whatsapp: 'راسلنا على واتساب', share: 'مشاركة', copied: 'تم النسخ', copy: 'نسخ', back: 'رجوع' },
   paths: {
@@ -53,7 +53,7 @@ const ar = {
     lead: 'بدعمكم تستمر قوافلنا وحملاتنا: قفف غذائية، ملابس شتوية، أدوية، ووجبات إفطار.',
     campaign: 'حملة تبرع مرخصة', authorization: 'رقم الترخيص', until: 'تنتهي الحملة في',
     holder: 'صاحب الحساب', bank: 'البنك', copyAll: 'نسخ بيانات التحويل', qr: 'امسح الرمز لنسخ RIB على هاتفك',
-    showDetails: 'عرض بيانات الحساب البنكي', detailsTitle: 'بيانات التحويل البنكي', detailsLead: 'افتح بيانات الحساب المخصص لهذه الحملة لنسخها والتحويل من تطبيق بنكك.',
+    showDetails: 'بيانات الحساب البنكي', showDetailsHint: 'عرض ونسخ بضغطة واحدة', homeTitle: 'حملة تبرع جارية', homeText: 'يمكنك التحويل مباشرة إلى الحساب المخصص لهذه الحملة المرخصة.', moreWays: 'طرق أخرى للتبرع', detailsTitle: 'بيانات التحويل البنكي', detailsLead: 'افتح بيانات الحساب المخصص لهذه الحملة لنسخها والتحويل من تطبيق بنكك.',
     confirm: 'أرسل إشعار التحويل عبر واتساب', confirmNote: 'بعد التحويل، أرسل لنا الإشعار لتأكيد الاستلام وشكرك.',
     confirmMsg: 'السلام عليكم، قمت بتحويل تبرع لفائدة جمعية شباب المستقبل. أرفق إشعار التحويل.',
     outcomes: 'ماذا يحقق تبرعك', mad: 'درهم',
@@ -72,8 +72,8 @@ const ar = {
 
 const fr: typeof ar = {
   skip: 'Aller au contenu',
-  nav: { home: 'Accueil', about: 'Qui sommes-nous', domains: 'Domaines', projects: 'Projets', volunteer: 'Bénévolat', news: 'Actualités', partners: 'Partenaires', contact: 'Contact', donate: 'Faire un don', allDomains: 'Tous les domaines' },
-  menu: 'Menu', submenu: 'Sous-menu :', close: 'Fermer', switchTo: 'العربية', switchLabel: 'التبديل إلى العربية',
+  nav: { home: 'Accueil', about: 'Qui sommes-nous', domains: 'Domaines', projects: 'Projets', volunteer: 'Bénévolat', news: 'Actualités', partners: 'Partenaires', contact: 'Contact', donate: 'Faire un don' },
+  menu: 'Menu', close: 'Fermer', switchTo: 'العربية', switchLabel: 'التبديل إلى العربية',
   theme: { toDark: 'Mode sombre', toLight: 'Mode clair' },
   cta: { volunteer: 'Devenir bénévole', donate: 'Faire un don', projects: 'Découvrir nos projets', more: 'Lire la suite', all: 'Tout voir', contact: 'Nous contacter', whatsapp: 'Écrire sur WhatsApp', share: 'Partager', copied: 'Copié', copy: 'Copier', back: 'Retour' },
   paths: {
@@ -122,7 +122,7 @@ const fr: typeof ar = {
     lead: 'Grâce à votre soutien, nos caravanes et campagnes continuent : paniers alimentaires, vêtements d’hiver, médicaments et repas de ftour.',
     campaign: 'Campagne de dons autorisée', authorization: 'N° d’autorisation', until: 'Fin de la campagne le',
     holder: 'Titulaire', bank: 'Banque', copyAll: 'Copier les coordonnées', qr: 'Scannez pour copier le RIB sur votre téléphone',
-    showDetails: 'Afficher les coordonnées bancaires', detailsTitle: 'Coordonnées pour le virement', detailsLead: 'Ouvrez les coordonnées du compte dédié à cette campagne pour les copier et faire le virement depuis votre application bancaire.',
+    showDetails: 'Coordonnées bancaires', showDetailsHint: 'Voir et copier en un geste', homeTitle: 'Campagne de dons en cours', homeText: 'Vous pouvez faire un virement directement sur le compte dédié à cette campagne autorisée.', moreWays: 'Autres façons de donner', detailsTitle: 'Coordonnées pour le virement', detailsLead: 'Ouvrez les coordonnées du compte dédié à cette campagne pour les copier et faire le virement depuis votre application bancaire.',
     confirm: 'Envoyer le justificatif sur WhatsApp', confirmNote: 'Après le virement, envoyez-nous le justificatif pour confirmer la réception et vous remercier.',
     confirmMsg: 'Bonjour, j’ai effectué un don par virement à l’Association Jeunesse de Futur. Voici le justificatif.',
     outcomes: 'Ce que permet votre don', mad: 'MAD',

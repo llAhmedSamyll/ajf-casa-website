@@ -4,7 +4,7 @@ import { ar } from '@payloadcms/translations/languages/ar'
 import { fr } from '@payloadcms/translations/languages/fr'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildConfig } from 'payload'
+import { buildConfig, type CollectionConfig } from 'payload'
 import sharp from 'sharp'
 
 import { News, Opportunities, Pages, Partners, Projects } from './collections/content.ts'
@@ -25,6 +25,18 @@ import { readEnv } from './lib/env.ts'
 import { storagePlugins } from './lib/storage.ts'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
+
+/** Every admin list also renders as cards on phones (same documents, same search/filter/sort); the table stays on computers. */
+function withPhoneCards(collections: CollectionConfig[]): CollectionConfig[] {
+  return collections.map((c) => ({
+    ...c,
+    admin: {
+      ...c.admin,
+      hideAPIURL: true, // developer tab, only confusing for the team
+      components: { ...c.admin?.components, beforeListTable: [...(c.admin?.components?.beforeListTable ?? []), '/components/admin/ListCards#ListCards'] },
+    },
+  }))
+}
 const { useS3 } = readEnv()
 
 export default buildConfig({
@@ -34,13 +46,20 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: dirname },
     meta: { titleSuffix: ' | AJF CASA' },
+    // Local icon instead of Gravatar: no request about the team's e-mail addresses to an outside service.
+    avatar: 'default',
     components: {
       views: {
         dashboard: { Component: '/components/admin/Dashboard#Dashboard' },
         scan: { Component: '/components/admin/ScanView#ScanView', path: '/scan' },
-        membership: { Component: '/components/admin/MembershipView#MembershipView', path: '/membership' },
+        // Volunteers and members have separate pages (they are two different things; see lib/people.ts).
+        volunteers: { Component: '/components/admin/PeopleViews#VolunteersView', path: '/volunteers' },
+        membership: { Component: '/components/admin/PeopleViews#MembersView', path: '/membership' },
       },
-      afterNavLinks: ['/components/admin/ScanNavLink#ScanNavLink'],
+      beforeNavLinks: ['/components/admin/ScanNavLink#PeopleNavLinks'],
+      providers: ['/components/admin/AdminFileViewer#AdminFileViewer'],
+      // "Dashboard home" button, same place on every admin page.
+      actions: ['/components/admin/DashHomeButton#DashHomeButton'],
     },
   },
   i18n: { supportedLanguages: { ar, fr }, fallbackLanguage: 'ar' },
@@ -49,15 +68,16 @@ export default buildConfig({
     defaultLocale: 'ar',
     fallback: false,
   },
-  collections: [
-    Pages, Projects, Opportunities, News, Partners,
-    { ...Volunteers, endpoints: [changePasswordEndpoint, deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint] },
+  // This order is the order of the side menu: volunteering, website content, images, registers, administration.
+  collections: withPhoneCards([
     { ...Applications, endpoints: [applyEndpoint, withdrawEndpoint, myPassEndpoint] },
-    Media, VolunteerFiles, PrivateFiles, Users, AuditLogs,
-  ],
+    Opportunities, Projects, News, Pages, Partners, Media, PrivateFiles,
+    { ...Volunteers, endpoints: [changePasswordEndpoint, deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint] },
+    VolunteerFiles, Users, AuditLogs,
+  ]),
   endpoints: [volunteerConfigEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceCloseEndpoint, dailyJobEndpoint],
   email: resendAdapter(),
-  globals: [SiteSettings, DonationSettings, VolunteerSettings],
+  globals: [SiteSettings, DonationSettings, VolunteerSettings].map((g) => ({ ...g, admin: { ...g.admin, hideAPIURL: true } })),
   editor: lexicalEditor(),
   db: postgresAdapter({
     pool: {

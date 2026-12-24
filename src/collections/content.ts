@@ -19,7 +19,7 @@ export const Pages: CollectionConfig = {
       label: { ar: 'مكانها في الموقع', fr: 'Place sur le site' },
       admin: {
         position: 'sidebar',
-        description: 'اختر «من نحن» لصفحة التعريف. اتركه فارغًا لصفحة عادية. / « Qui sommes-nous » pour la page de présentation ; vide pour une page simple.',
+        description: { ar: 'اختر «من نحن» لصفحة التعريف. اتركه فارغًا لصفحة عادية.', fr: '« Qui sommes-nous » pour la page de présentation ; vide pour une page simple.' },
       },
       options: [
         { value: 'about', label: { ar: 'من نحن', fr: 'Qui sommes-nous' } },
@@ -69,7 +69,10 @@ export const Projects: CollectionConfig = {
 
 export const Opportunities: CollectionConfig = {
   slug: 'opportunities', labels: labels('فرصة تطوع', 'فرص التطوع', 'Mission', 'Missions bénévoles'),
-  admin: { group: groups.content, useAsTitle: 'title', defaultColumns: ['title', 'startsAt', 'state', 'published'] },
+  admin: {
+    group: groups.volunteers, useAsTitle: 'title', defaultColumns: ['title', 'startsAt', 'state', 'published'],
+    description: { ar: 'نشاط يمكن للمتطوعين التقديم عليه. املأ العنوان والموعد والعدد، ثم علّم «منشور على الموقع».', fr: 'Une action à laquelle les bénévoles peuvent postuler. Renseignez titre, date et places, puis cochez « Publié sur le site ».' },
+  },
   access: { ...access, create: opportunityTeam, update: opportunityTeam },
   hooks, defaultSort: 'startsAt',
   fields: [
@@ -86,18 +89,13 @@ export const Opportunities: CollectionConfig = {
     },
     {
       name: 'hours', type: 'number', required: true, min: 0.5, max: 24, label: { ar: 'عدد ساعات النشاط', fr: 'Heures de l’activité' },
-      admin: { description: 'تُمنح كاملة لكل من سُجل حضوره بمسح QR. / Accordées en entier à chaque présence scannée.' },
+      admin: { description: { ar: 'تُمنح كاملة لكل من سُجل حضوره بمسح QR.', fr: 'Accordées en entier à chaque présence scannée.' } },
     },
     { name: 'capacity', type: 'number', required: true, min: 1, label: { ar: 'العدد المطلوب', fr: 'Places' } },
-    {
-      name: 'applyUntil', type: 'date', timezone: casablanca, label: { ar: 'آخر أجل للتقديم (اختياري)', fr: 'Date limite de candidature (facultatif)' },
-      admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } },
-    },
     {
       name: 'archivedAt', type: 'date', label: { ar: 'أُرشفت في', fr: 'Archivée le' },
       admin: { readOnly: true, position: 'sidebar', description: { ar: 'تلقائيًا عند احتساب الساعات في نهاية اليوم.', fr: 'Automatiquement quand les heures sont créditées.' } },
     },
-    { name: 'skills', type: 'array', label: { ar: 'المهارات المطلوبة', fr: 'Compétences' }, fields: [{ name: 'name', type: 'text', localized: true, label: { ar: 'المهارة', fr: 'Compétence' } }] },
     {
       name: 'state', type: 'select', required: true, defaultValue: 'open', label: { ar: 'حالة التسجيل', fr: 'Inscriptions' },
       options: [
@@ -105,8 +103,21 @@ export const Opportunities: CollectionConfig = {
         { value: 'closed', label: { ar: 'مغلق', fr: 'Fermées' } },
         { value: 'finished', label: { ar: 'نشاط منتهٍ', fr: 'Terminée' } },
       ],
+      admin: { description: { ar: 'مفتوح: يقبل طلبات جديدة. مغلق: يوقف التقديم والطلبات السابقة تبقى. منتهٍ: بعد النشاط.', fr: 'Ouvertes : nouvelles candidatures acceptées. Fermées : plus de candidatures, celles reçues restent. Terminée : après l’action.' } },
     },
-    cover, published,
+    cover,
+    {
+      // Rarely needed: folded away so the everyday form stays short (display only, same stored fields).
+      type: 'collapsible', label: { ar: 'خيارات إضافية (نادرًا ما تُستعمل)', fr: 'Options avancées (rarement utiles)' }, admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'applyUntil', type: 'date', timezone: casablanca, label: { ar: 'آخر أجل للتقديم (اختياري)', fr: 'Date limite de candidature (facultatif)' },
+          admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } },
+        },
+        { name: 'skills', type: 'array', labels: { singular: { ar: 'مهارة', fr: 'une compétence' }, plural: { ar: 'مهارات', fr: 'compétences' } }, label: { ar: 'المهارات المطلوبة', fr: 'Compétences' }, fields: [{ name: 'name', type: 'text', localized: true, label: { ar: 'المهارة', fr: 'Compétence' } }] },
+      ],
+    },
+    published,
   ],
 }
 

@@ -1,7 +1,7 @@
 import { groups } from '../collections/fields.ts'
 import type { GlobalConfig } from 'payload'
 import { revalidateGlobal } from '../hooks/revalidate.ts'
-import { contentTeam } from '../lib/access.ts'
+import { adminOnly } from '../lib/access.ts'
 
 const domainOptions = [
   { value: 'solidarity', label: { ar: 'التضامن', fr: 'Solidarité' } },
@@ -11,12 +11,16 @@ const domainOptions = [
   { value: 'education', label: { ar: 'التعليم', fr: 'Éducation' } },
 ]
 
-/** Public information only: everything here can be read by any visitor. */
+/**
+ * Site settings: changed by administrators only. Neither the API nor the admin shows them to anyone else
+ * (editors and volunteer managers included). The public website reads the public parts on the server
+ * (site/data.ts getSettings), so visitors still see the site name, contact details, FAQ and so on.
+ */
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
   label: { ar: 'إعدادات الموقع', fr: 'Réglages du site' },
   admin: { group: groups.content },
-  access: { read: () => true, update: contentTeam },
+  access: { read: adminOnly, update: adminOnly },
   hooks: { afterChange: [revalidateGlobal] },
   fields: [
     {
@@ -76,7 +80,7 @@ export const SiteSettings: GlobalConfig = {
             { name: 'contactEmail', type: 'email', label: { ar: 'البريد العمومي', fr: 'E-mail public' } },
             {
               name: 'contactPhone', type: 'text', label: { ar: 'هاتف الجمعية (ليس رقمًا شخصيًا)', fr: 'Téléphone de l’association (pas un numéro personnel)' },
-              admin: { description: 'يُستعمل أيضًا لزر واتساب. / Sert aussi pour le bouton WhatsApp.' },
+              admin: { description: { ar: 'يُستعمل أيضًا لزر واتساب.', fr: 'Sert aussi pour le bouton WhatsApp.' } },
             },
             { name: 'headquarters', type: 'textarea', localized: true, label: { ar: 'عنوان المقر', fr: 'Adresse du siège' } },
             {
@@ -93,7 +97,7 @@ export const SiteSettings: GlobalConfig = {
           fields: [
             {
               name: 'counters', type: 'array', label: { ar: 'أرقام الأثر', fr: 'Chiffres d’impact' },
-              admin: { description: 'أرقام موثقة فقط، مع مصدرها. / Chiffres vérifiés uniquement, avec leur source.' },
+              admin: { description: { ar: 'أرقام موثقة فقط، مع مصدرها.', fr: 'Chiffres vérifiés uniquement, avec leur source.' } },
               fields: [
                 { name: 'label', type: 'text', localized: true, label: { ar: 'التسمية', fr: 'Libellé' } },
                 { name: 'value', type: 'number', required: true, min: 0, label: { ar: 'العدد', fr: 'Valeur' } },
@@ -103,7 +107,7 @@ export const SiteSettings: GlobalConfig = {
             },
             {
               name: 'timeline', type: 'array', label: { ar: 'مسار الجمعية (الخط الزمني)', fr: 'Notre parcours (frise)' },
-              admin: { description: 'يُرتَّب تلقائيًا حسب التاريخ المكتوب (مثل «20 مارس 2016» أو «فبراير 2026» أو «رمضان 2026»)، ويظهر «جارٍ الآن» أو «قريبًا» حسب تاريخ اليوم. لا حاجة لإعادة الترتيب. / Classé automatiquement selon la date saisie (ex. « 20 mars 2016 », « Février 2026 », « Ramadan 2026 ») ; « En cours » ou « À venir » s’affiche selon la date du jour. Inutile de réordonner.' },
+              admin: { description: { ar: 'يُرتَّب تلقائيًا حسب التاريخ المكتوب (مثل «20 مارس 2016» أو «فبراير 2026» أو «رمضان 2026»)، ويظهر «جارٍ الآن» أو «قريبًا» حسب تاريخ اليوم. لا حاجة لإعادة الترتيب.', fr: 'Classé automatiquement selon la date saisie (ex. « 20 mars 2016 », « Février 2026 », « Ramadan 2026 ») ; « En cours » ou « À venir » s’affiche selon la date du jour. Inutile de réordonner.' } },
               fields: [
                 { name: 'period', type: 'text', localized: true, required: true, label: { ar: 'التاريخ كما يظهر', fr: 'Date affichée' } },
                 { name: 'text', type: 'textarea', localized: true, required: true, label: { ar: 'الحدث', fr: 'Événement' } },
@@ -137,7 +141,7 @@ export const SiteSettings: GlobalConfig = {
           fields: [
             {
               name: 'donationOutcomes', type: 'array', label: { ar: 'ماذا يحقق تبرعك (مبالغ وأمثلة)', fr: 'Ce que permet votre don (montants)' },
-              admin: { description: 'مبالغ حقيقية فقط، مثل كلفة قفة. تظهر خلال الحملة المرخصة. / Montants réels uniquement ; visibles pendant la campagne autorisée.' },
+              admin: { description: { ar: 'مبالغ حقيقية فقط، مثل كلفة قفة. تظهر خلال الحملة المرخصة.', fr: 'Montants réels uniquement ; visibles pendant la campagne autorisée.' } },
               fields: [
                 { name: 'amount', type: 'number', required: true, min: 1, label: { ar: 'المبلغ بالدرهم', fr: 'Montant (MAD)' } },
                 { name: 'label', type: 'text', localized: true, required: true, label: { ar: 'ما يوفره', fr: 'Ce qu’il permet' } },

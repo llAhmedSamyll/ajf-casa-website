@@ -7,7 +7,8 @@ export const published: Field = {
 }
 export const groups = {
   content: { ar: 'محتوى الموقع', fr: 'Contenu du site' },
-  volunteers: { ar: 'التطوع', fr: 'Bénévolat' },
+  volunteers: { ar: 'التطوع: الطلبات والفرص', fr: 'Bénévolat : candidatures et missions' },
+  accounts: { ar: 'سجل الحسابات والملفات', fr: 'Registre des comptes et fichiers' },
   files: { ar: 'الصور والملفات', fr: 'Images et fichiers' },
   admin: { ar: 'الإدارة', fr: 'Administration' },
 }

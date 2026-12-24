@@ -18,6 +18,7 @@ export function ScanView({ initPageResult, params, searchParams }: AdminViewServ
       payload={req.payload}
       permissions={initPageResult.permissions}
       searchParams={searchParams}
+      viewActions={req.payload.config.admin.components?.actions}
       user={req.user || undefined}
       visibleEntities={initPageResult.visibleEntities}
     >

@@ -78,7 +78,7 @@ export default async function Donate({ params }: PageProps) {
               </div>
               <p className="bank-lead">{dn.detailsLead}</p>
               {/* Bank details open in a popup; the values come only from the authorised campaign above. */}
-              <BankDialog openLabel={dn.showDetails} title={dn.detailsTitle} closeLabel={d.close}>
+              <BankDialog openLabel={dn.showDetails} hint={dn.showDetailsHint} title={dn.detailsTitle} closeLabel={d.close}>
                 <dl className="bank-rows">
                   {rows.map(([label, value, copyable]) => (
                     <div className="bank-row" key={label}>

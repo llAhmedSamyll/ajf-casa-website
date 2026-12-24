@@ -31,113 +31,24 @@ export function ScrollState() {
   return null
 }
 
-export type NavItem = { href: string; label: string; exact?: boolean; icon?: string; children?: NavItem[] }
+export type NavItem = { href: string; label: string; exact?: boolean; icon?: string }
 
 const isActive = (pathname: string, item: NavItem) =>
   item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
 
-/**
- * One entry; with children it gets a button that opens the list (the label itself stays a link).
- * Desktop bar: pointing at the entry with a mouse opens the list (it closes shortly after the pointer
- * leaves), clicking the label goes to its page. Touch screens never open it by hover, so a tap on the
- * label always reaches the page. Keyboard: the chevron button (Enter / Space) or Arrow Down on the
- * label opens it; Arrow Up / Down, Home / End move through it; Escape or Tab away closes it.
- */
-function NavEntry({ item, pathname, subLabel, icons, onNavigate }: { item: NavItem; pathname: string; subLabel: string; icons: boolean; onNavigate?: () => void }) {
-  const active = isActive(pathname, item)
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLLIElement>(null)
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const id = `${icons ? 'm' : 'd'}-sub-${item.href.replace(/[^a-z]/gi, '-')}`
-  const hoverable = !icons && Boolean(item.children)
-
-  const cancelClose = () => { if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null } }
-  const items = () => Array.from(root.current?.querySelectorAll<HTMLAnchorElement>('.sub-links a') ?? [])
-  const focusItem = (index: number) => {
-    const list = items()
-    if (!list.length) return
-    list[(index + list.length) % list.length]!.focus()
-  }
-
-  useEffect(() => setOpen(false), [pathname])
-  useEffect(() => cancelClose, [])
-  useEffect(() => {
-    // The desktop dropdown closes on a click elsewhere or Escape; the drawer list stays as left.
-    if (!open || icons) return
-    const away = (e: Event) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); root.current?.querySelector('button')?.focus() } }
-    document.addEventListener('pointerdown', away)
-    document.addEventListener('focusin', away)
-    document.addEventListener('keydown', esc)
-    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('focusin', away); document.removeEventListener('keydown', esc) }
-  }, [open, icons])
-
-  // Mouse hover only: touch and pen taps must go straight to the page.
-  const canHover = (e: React.PointerEvent) => hoverable && e.pointerType === 'mouse' && window.matchMedia('(hover: hover)').matches
-  const onPointerEnter = (e: React.PointerEvent) => { if (canHover(e)) { cancelClose(); setOpen(true) } }
-  const onPointerLeave = (e: React.PointerEvent) => {
-    if (!canHover(e)) return
-    cancelClose()
-    closeTimer.current = setTimeout(() => {
-      // Stay open while the keyboard focus is inside the list.
-      if (!root.current?.contains(document.activeElement)) setOpen(false)
-    }, 220)
-  }
-  const onLabelKey = (e: React.KeyboardEvent) => {
-    if (!item.children || icons || e.key !== 'ArrowDown') return
-    e.preventDefault()
-    setOpen(true)
-    requestAnimationFrame(() => focusItem(0))
-  }
-  const onButtonKey = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-    e.preventDefault()
-    setOpen(true)
-    requestAnimationFrame(() => focusItem(e.key === 'ArrowDown' ? 0 : -1))
-  }
-  const onListKey = (e: React.KeyboardEvent) => {
-    const list = items()
-    const i = list.indexOf(document.activeElement as HTMLAnchorElement)
-    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key]
-    if (to === undefined) return
-    e.preventDefault()
-    focusItem(to)
-  }
-
-  return (
-    <li ref={root} className={item.children ? `has-sub${open ? ' is-open' : ''}` : undefined} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
-      <div className="nav-row">
-        <Link href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={active ? 'is-active' : undefined} onClick={onNavigate} onKeyDown={onLabelKey}>
-          {icons && item.icon && <span className="nav-icon"><Icon name={item.icon} size={21} /></span>}
-          {item.label}
-        </Link>
-        {item.children && (
-          <button type="button" className="sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${subLabel} ${item.label}`} onClick={() => setOpen((v) => !v)} onKeyDown={onButtonKey}>
-            <Icon name="chevron" size={18} />
-          </button>
-        )}
-      </div>
-      {item.children && (
-        <ul id={id} className="sub-links" hidden={!open} onKeyDown={onListKey}>
-          {item.children.map((c) => (
-            <li key={c.href}>
-              <Link href={c.href} onClick={() => { setOpen(false); onNavigate?.() }}>
-                {c.icon && <span className={`sub-dot tone-${c.icon}`}><Icon name={c.icon} size={18} /></span>}
-                {c.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </li>
-  )
-}
-
-export function NavLinks({ items, className, subLabel = '', icons = false, onNavigate }: { items: NavItem[]; className?: string; subLabel?: string; icons?: boolean; onNavigate?: () => void }) {
+/** Plain links only: no entry opens a sub-menu (the domains entry simply goes to the domains page). */
+export function NavLinks({ items, className, icons = false, onNavigate }: { items: NavItem[]; className?: string; icons?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname() || ''
   return (
     <ul className={className}>
-      {items.map((item) => <NavEntry key={item.href} item={item} pathname={pathname} subLabel={subLabel} icons={icons} onNavigate={onNavigate} />)}
+      {items.map((item) => (
+        <li key={item.href}>
+          <Link href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={isActive(pathname, item) ? 'is-active' : undefined} onClick={onNavigate}>
+            {icons && item.icon && <span className="nav-icon"><Icon name={item.icon} size={21} /></span>}
+            {item.label}
+          </Link>
+        </li>
+      ))}
     </ul>
   )
 }
@@ -147,7 +58,7 @@ export function NavLinks({ items, className, subLabel = '', icons = false, onNav
  * keeps focus inside while open. Rendered at the end of <body> (portal): inside the sticky header,
  * whose blur effect makes it the reference box for "position: fixed", it was cut to the header's height.
  */
-export function MobileMenu({ items, labels, head, children }: { items: NavItem[]; labels: { open: string; close: string; sub: string }; head?: ReactNode; children?: ReactNode }) {
+export function MobileMenu({ items, labels, head, children }: { items: NavItem[]; labels: { open: string; close: string }; head?: ReactNode; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const pathname = usePathname()
@@ -203,7 +114,7 @@ export function MobileMenu({ items, labels, head, children }: { items: NavItem[]
                 <span className="sr-only">{labels.close}</span>
               </button>
             </div>
-            <NavLinks items={items} className="drawer-links" subLabel={labels.sub} icons onNavigate={() => setOpen(false)} />
+            <NavLinks items={items} className="drawer-links" icons onNavigate={() => setOpen(false)} />
             <div className="drawer-actions">{children}</div>
           </div>
         </>,
@@ -290,8 +201,10 @@ export function LangSwitch({ to, label, title }: { to: Lang; label: string; titl
       lang={to}
       title={title}
       onClick={() => { document.cookie = `${LANG_COOKIE}=${to}; path=/; max-age=31536000; samesite=lax` }}
+      aria-label={label}
     >
-      {label}
+      {/* Phones show the short form so the account button keeps room for its label. */}
+      <span className="ls-long" aria-hidden="true">{label}</span><span className="ls-short" aria-hidden="true">{to === 'fr' ? 'FR' : 'ع'}</span>
     </a>
   )
 }
@@ -342,7 +255,7 @@ export function CopyButton({ text, label, done, className = 'btn btn-ghost btn-s
  * makes the page behind inert and closes on Escape. Also closes on the backdrop and the close button,
  * gives focus back to the button that opened it, and opens by itself for links ending in #bank.
  */
-export function BankDialog({ id = 'bank', openLabel, title, closeLabel, children }: { id?: string; openLabel: string; title: string; closeLabel: string; children: ReactNode }) {
+export function BankDialog({ id = 'bank', openLabel, hint, title, closeLabel, children }: { id?: string; openLabel: string; hint?: string; title: string; closeLabel: string; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
 
@@ -387,8 +300,8 @@ export function BankDialog({ id = 'bank', openLabel, title, closeLabel, children
   return (
     <>
       <button ref={opener} type="button" className="btn btn-primary btn-lg bank-open" aria-haspopup="dialog" aria-controls={`${id}-dialog`} onClick={open}>
-        <Icon name="building" size={20} />
-        <span>{openLabel}</span>
+        <Icon name="card" size={22} />
+        <span className="bank-open-text"><span>{openLabel}</span>{hint && <small>{hint}</small>}</span>
       </button>
       <dialog
         ref={dialog} id={`${id}-dialog`} className="bank-dialog" aria-labelledby={`${id}-dialog-title`}

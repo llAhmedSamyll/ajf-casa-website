@@ -5,6 +5,7 @@ import {
 import { decrypt, isEncrypted } from './crypto.ts'
 import type { MemberDoc } from './memberFile.ts'
 import { PRINT_SCRIPT } from './printScript.ts'
+import { VIEWER_CSS, viewerScript } from './inlineViewer.ts'
 
 /**
  * Digital replica of the association's official membership form (استمارة العضوية, 2025-2026):
@@ -92,10 +93,11 @@ h2::after{content:'';flex:1;border-bottom:.6pt solid var(--line)}
 .ft{margin:auto 2mm 0;padding-top:2.5mm;border-top:.6pt solid var(--line);display:flex;justify-content:space-between;gap:4mm;font-size:7.6pt;color:var(--m)}
 .ft b{color:var(--gd);font-size:8.6pt}
 @media screen and (max-width:830px){.stage{padding:8px 0 30px;overflow-x:auto}}
+${VIEWER_CSS}
 @media print{body{background:#fff}.bar{display:none!important}.stage{padding:0;display:flex;justify-content:center}.sheet{box-shadow:none;margin:0;min-height:296mm;break-inside:avoid}@page{size:A4;margin:0}}
 </style></head><body>
 <div class="bar"><strong>${esc(ui.bar)} · ${esc(name)}</strong>
-<button type="button" class="go" onclick="ajfPrint()">⎙ ${esc(ui.print)}</button><a href="${esc(memberUrl)}">${esc(ui.file)}</a><a href="/admin/collections/volunteers/${esc(v.id)}">${esc(ui.admin)}</a>
+<button type="button" class="go" onclick="ajfPrint()">⎙ ${esc(ui.print)}</button><a href="${esc(memberUrl)}" data-nav>${esc(ui.file)}</a><a href="/admin/collections/volunteers/${esc(v.id)}" data-nav>${esc(ui.admin)}</a>
 <small>${esc(ui.hint)}</small><small class="inapp" data-inapp hidden>${esc(ui.inApp)}</small></div>
 <div class="stage"><main class="sheet">
 <header class="hd">
@@ -145,5 +147,6 @@ window.__fitPrint=page;addEventListener('beforeprint',page);addEventListener('af
 })();
 </script>
 <script>${PRINT_SCRIPT}</script>
+<script>${viewerScript(lang)}</script>
 </body></html>`
 }

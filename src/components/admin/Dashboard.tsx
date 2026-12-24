@@ -1,7 +1,11 @@
 import { Gutter } from '@payloadcms/ui'
 import type { ServerProps, Where } from 'payload'
 
-import { memberPath } from '../../lib/memberCard.ts'
+import { getVolunteerRules } from '../../globals/VolunteerSettings.ts'
+import { applicationCounts, membersWhere, membersWhoVolunteer, volunteersWhere } from '../../lib/people.ts'
+import { ActionButton, DashTabs, FeedbackHost, TabLink, type DashTab } from './DashboardUI.tsx'
+import { DataList, Help, SectionHead, Status } from './DashList.tsx'
+import { EditRequests, MemberList, MembershipRequests, PeopleFigures, VolunteerList, type Person } from './PeopleLists.tsx'
 import { QuickScan } from './QuickScan.tsx'
 
 type L = 'ar' | 'fr'
@@ -9,220 +13,554 @@ type Role = 'admin' | 'editor' | 'volunteerManager' | undefined
 
 const copy = {
   ar: {
-    hello: 'مرحبًا', roles: { admin: 'مدير', editor: 'محرر المحتوى', volunteerManager: 'مسؤول التطوع' } as Record<string, string>,
-    needs: 'يحتاج إلى إجراء', nothing: 'لا شيء الآن', allClear: 'لا توجد مهام معلقة. عمل رائع!',
-    q: {
-      memberships: 'طلبات انخراط للموافقة', edits: 'طلبات تعديل الاستمارة', applications: 'طلبات تطوع للمراجعة', today: 'أنشطة اليوم (مسح الحضور)', drafts: 'محتوى غير منشور',
+    hello: 'مرحبًا', tabsLabel: 'أقسام لوحة التحكم',
+    roles: { admin: 'مدير', editor: 'محرر المحتوى', volunteerManager: 'مسؤول التطوع' } as Record<string, string>,
+    roleCan: {
+      admin: 'يمكنك كل شيء: الطلبات، الانخراط، فرص التطوع، المحتوى، إعدادات الموقع والمستخدمون.',
+      editor: 'يمكنك إدارة محتوى الموقع (المشاريع، الأخبار، الصفحات، الصور) وفرص التطوع.',
+      volunteerManager: 'تدير المتطوعين وطلباتهم، والمنخرطين وطلبات انخراطهم، والحضور وفرص التطوع.',
+    } as Record<string, string>,
+    tabs: { overview: 'البداية', volunteers: 'المتطوعون', members: 'المنخرطون', opportunities: 'فرص التطوع', content: 'محتوى الموقع', settings: 'الإعدادات' },
+    next: 'الخطوة التالية', allClear: 'لا شيء ينتظرك الآن.', allClearHint: 'يمكنك إضافة فرصة تطوع جديدة أو خبر جديد.',
+    nextDo: {
+      applications: (n: number) => `راجع ${n} ${n === 1 ? 'طلب تطوع' : 'طلبات تطوع'}`, membership: (n: number) => `راجع ${n} ${n === 1 ? 'طلب انخراط' : 'طلبات انخراط'}`,
+      edits: (n: number) => `${n} ${n === 1 ? 'طلب' : 'طلبات'} تعديل استمارة`, drafts: (n: number) => `${n} ${n === 1 ? 'محتوى غير منشور' : 'محتويات غير منشورة'}`,
     },
-    figures: 'أرقام', s: {
-      members: 'أعضاء منخرطون', volunteers: 'حسابات المتطوعين', hours: 'ساعات التطوع المحتسبة', missions: 'فرص تطوع مفتوحة', projects: 'مشاريع منشورة', news: 'أخبار منشورة',
+    start: 'ابدأ', areasTitle: 'أقسام العمل',
+    areas: {
+      volunteers: ['حساب بسيط، يقدّمون على فرص التطوع', (n: number) => `${n} طلبات تطوع تنتظر`, 'لا طلبات تنتظر'],
+      members: ['استمارة + 100 درهم + بطاقة عضوية', (n: number) => `${n} طلبات انخراط تنتظر`, 'لا طلبات تنتظر'],
+      opportunities: ['إضافة نشاط، فتح أو إغلاق التسجيل', (n: number) => `${n} مفتوحة للتسجيل`, 'لا فرصة مفتوحة'],
+      scan: ['تسجيل حضور المتطوعين يوم النشاط', (n: number) => `${n} نشاط اليوم`, 'لا نشاط اليوم'],
+      content: ['المشاريع والأخبار والصفحات والصور', (n: number) => `${n} غير منشور بعد`, 'كل شيء منشور'],
+      settings: ['الموقع والتطوع والتبرع والمستخدمون', null, 'للمدير فقط'],
+    } as Record<string, [string, ((n: number) => string) | null, string]>, scanTab: 'مسح الحضور', figures: 'أرقام الجمعية', everything: 'كل أقسام الإدارة', activity: 'آخر العمليات',
+    s: { members: 'أعضاء منخرطون', volunteers: 'متطوعون', both: 'منخرطون يتطوعون أيضًا', paid: (y: number) => `أدّوا واجب ${y}`, waiting: 'طلبات تطوع تنتظر', requests: 'طلبات انخراط تنتظر', hours: 'ساعات تطوع محتسبة', missions: 'فرص مفتوحة للتسجيل', projects: 'مشاريع منشورة', news: 'أخبار منشورة' },
+    open: 'فتح', edit: 'تعديل', view: 'عرض', seeAll: 'عرض الكل مع البحث والتصفية', newOpp: 'فرصة تطوع جديدة', newProject: 'مشروع جديد', newNews: 'خبر جديد', site: 'عرض الموقع',
+    app: {
+      help: 'طلب التطوع يعني أن متطوعًا يريد المشاركة في نشاط محدد. قبوله لا يجعله عضوًا منخرطًا: الانخراط مسار منفصل (استمارة + 100 درهم).',
+      more: 'عند القبول أو الانتظار أو الرفض يصل المتطوع بريد تلقائي. يوم النشاط يظهر للمقبولين رمز الحضور، وتمسحه أنت من «مسح QR».',
+      moreLabel: 'ماذا يحدث بعد قراري؟', pending: 'تنتظر قرارك', decided: 'آخر القرارات',
+      cols: { volunteer: 'المتطوع', activity: 'النشاط', sent: 'أُرسل', status: 'الحالة' },
+      accept: 'قبول', wait: 'انتظار', reject: 'رفض', back: 'إعادة للمراجعة',
+      acceptQ: 'قبول هذا المتطوع في النشاط؟', acceptMsg: 'سيصله بريد يخبره بالقبول، وسيظهر له رمز الحضور يوم النشاط.',
+      waitQ: 'وضعه في لائحة الانتظار؟', waitMsg: 'سيصله بريد يخبره أنه في لائحة الانتظار.',
+      rejectQ: 'عدم قبول هذا الطلب؟', rejectMsg: 'سيصله بريد لطيف يخبره بعدم القبول. يمكنك إعادته للمراجعة لاحقًا.',
+      accepted: 'تم القبول وأُرسل البريد.', waited: 'وُضع في لائحة الانتظار.', rejected: 'تم تسجيل عدم القبول.', backDone: 'أُعيد الطلب إلى المراجعة.',
+      empty: 'لا توجد طلبات تنتظر قرارك. ستظهر هنا عندما يقدّم متطوع على فرصة.', emptyDecided: 'لم تُتخذ قرارات بعد.',
+      status: { submitted: 'جديد', reviewing: 'قيد المراجعة', accepted: 'مقبول', waitlisted: 'انتظار', rejected: 'غير مقبول', withdrawn: 'ألغاه المتطوع' } as Record<string, string>,
     },
-    ofN: (n: string) => `من أصل ${n}`,
-    quick: 'إجراءات سريعة', a: {
-      membership: 'مراجعة الانخراط', scan: 'مسح QR', review: 'مراجعة طلبات التطوع', newOpp: 'فرصة تطوع جديدة', newProject: 'مشروع جديد', newNews: 'خبر جديد', upload: 'رفع صور', site: 'عرض الموقع',
+    vol: { list: 'أحدث المتطوعين', all: 'كل المتطوعين مع البحث' },
+    mem: {
+      help: 'المنخرطون غير المتطوعين: أرسلوا استمارة الانخراط الرسمية وأدوا 100 درهم ووافقت عليهم الجمعية، ولهم بطاقة عضوية (QR).',
+      more: 'قبول الانخراط لا يقبل أي طلب تطوع، والعكس صحيح. من يريد التطوع فقط لا يحتاج إلى الانخراط ولن تجده هنا. بعد إرسال الاستمارة تُقفل، ولا تُعدّل إلا إذا سمحت بتعديل واحد.',
+      moreLabel: 'ما الفرق بين المنخرط والمتطوع؟', pending: 'طلبات انخراط تنتظر موافقتك', edits: 'طلبات تعديل الاستمارة المقفلة', list: 'الأعضاء المنخرطون', all: 'كل المنخرطين مع البحث',
     },
-    sections: 'أقسام الإدارة',
-    g: {
-      volunteers: ['التطوع والانخراط', 'الحسابات، استمارات الانخراط وملفات الهوية'],
-      missions: ['الفرص والطلبات', 'فرص التطوع، الطلبات والحضور'],
-      content: ['محتوى الموقع', 'الصفحات والمشاريع والأخبار والشركاء'],
-      media: ['الصور والملفات', 'مكتبة الصور والملفات الخاصة'],
-      settings: ['الإعدادات والإدارة', 'المستخدمون، السجل والإعدادات'],
-    } as Record<string, [string, string]>,
-    l: {
-      membership: 'طلبات الانخراط', volunteers: 'المتطوعون', editRequests: 'طلبات التعديل', volunteerFiles: 'ملفات المتطوعين', volunteerSettings: 'إعدادات التطوع',
-      opportunities: 'فرص التطوع', applications: 'طلبات التطوع', scan: 'مسح الحضور', pages: 'الصفحات', projects: 'المشاريع', news: 'الأخبار', partners: 'الشركاء',
-      siteSettings: 'إعدادات الموقع', media: 'مكتبة الصور', privateFiles: 'الملفات الخاصة', users: 'المستخدمون', audit: 'سجل العمليات', donation: 'إعدادات التبرع',
+    opp: {
+      help: 'لكل فرصة حالة تسجيل: «مفتوح» يقبل طلبات جديدة، «مغلق» يوقفها (والطلبات السابقة تبقى)، «منتهٍ» بعد النشاط تلقائيًا.',
+      more: 'إغلاق التسجيل يمنع التقديم فعليًا على الخادم، وليس فقط إخفاء الزر. «ظاهر على الموقع» يعني أن الفرصة منشورة للزوار؛ النشر يحتاج العربية والفرنسية معًا.',
+      moreLabel: 'ما الفرق بين المفتوح والمغلق والمنشور؟', list: 'الفرص القادمة والجارية',
+      cols: { title: 'الفرصة', when: 'الموعد', reg: 'التسجيل', site: 'على الموقع', places: 'المقبولون' },
+      openNow: 'مفتوح', closedNow: 'مغلق', shown: 'ظاهر', hidden: 'غير منشور',
+      close: 'إغلاق التسجيل', closeQ: 'إغلاق التسجيل في هذه الفرصة؟', closeMsg: 'لن يستطيع أحد التقديم عليها حتى تفتحها من جديد. الطلبات السابقة تبقى.', closed: 'أُغلق التسجيل.',
+      reopen: 'فتح التسجيل', reopened: 'فُتح التسجيل.',
+      empty: 'لا توجد فرص قادمة. أنشئ أول فرصة ليقدّم عليها المتطوعون.',
+      global: 'التسجيل والتقديم على الموقع كله', globalOn: 'مفتوحان: يمكن إنشاء حسابات والتقديم على الفرص المفتوحة.', globalOff: 'مغلقان: لا تسجيل ولا تقديم على الموقع، مهما كانت حالة كل فرصة.',
+      globalClose: 'إغلاق الكل', globalOpen: 'فتح الكل', globalCloseQ: 'إغلاق التسجيل والتقديم على الموقع كله؟', globalCloseMsg: 'يتوقف إنشاء الحسابات والتقديم على كل الفرص حتى تعيد الفتح.',
+      globalClosed: 'أُغلق التسجيل والتقديم على الموقع.', globalOpened: 'فُتح التسجيل والتقديم على الموقع.',
     },
-    form: 'الاستمارة', formView: 'عرض الاستمارة الرسمية', formPdf: 'تحميل الاستمارة الرسمية PDF',
-    membershipQueue: 'آخر طلبات الانخراط', applicationsQueue: 'آخر طلبات التطوع', upcoming: 'الأنشطة القادمة', activity: 'آخر النشاط',
-    empty: 'لا شيء هنا.', open: 'فتح', seeAll: 'عرض الكل', published: 'منشور', draft: 'غير منشور',
-    types: { projects: 'مشروع', opportunities: 'فرصة', news: 'خبر', pages: 'صفحة' } as Record<string, string>,
+    con: {
+      help: 'المحتوى غير المنشور لا يراه زوار الموقع. «نشر» يجعله ظاهرًا للجميع، ويتطلب أن يكون العنوان مكتوبًا بالعربية والفرنسية.',
+      more: 'لإيقاف ظهور محتوى منشور: افتحه بزر «تعديل» وأزل علامة «منشور على الموقع» ثم احفظ.', moreLabel: 'كيف أُخفي محتوى منشورًا؟',
+      drafts: 'غير منشور بعد', cols: { title: 'العنوان', type: 'النوع', changed: 'آخر تعديل' },
+      publish: 'نشر', publishQ: 'نشر هذا المحتوى على الموقع؟', publishMsg: 'سيصبح ظاهرًا لكل الزوار.', published: 'تم النشر على الموقع.',
+      empty: 'كل المحتوى منشور. أضف مشروعًا أو خبرًا جديدًا عندما يكون لديك جديد.', lists: 'كل المحتوى',
+      types: { projects: 'مشروع', news: 'خبر', pages: 'صفحة', partners: 'شريك' } as Record<string, string>,
+    },
+    set: {
+      help: 'هذه الإعدادات للمدير فقط، ومحمية على الخادم: لا يراها ولا يغيّرها غيره.',
+      items: {
+        site: ['إعدادات الموقع', 'اسم الجمعية، صور الواجهة، معلومات التواصل، الأسئلة الشائعة، المسار والمجالات.'],
+        volunteer: ['إعدادات التطوع', 'فتح أو إغلاق التسجيل والتقديم، بريد الإشعارات، مدة الاحتفاظ بالبيانات.'],
+        donation: ['إعدادات التبرع', 'الحملة المرخصة وبيانات الحساب البنكي. لا تظهر على الموقع إلا خلال الحملة.'],
+        users: ['المستخدمون والأدوار', 'من يدخل إلى لوحة التحكم: مدير، محرر محتوى، أو مسؤول تطوع.'],
+        audit: ['سجل العمليات', 'من فعل ماذا ومتى (بدون أي بيانات شخصية).'],
+        files: ['الملفات الخاصة', 'نماذج ووثائق داخلية لا تظهر على الموقع.'],
+      } as Record<string, [string, string]>,
+    },
+    groups: {
+      volunteers: 'المتطوعون', members: 'المنخرطون', accounts: 'سجل الحسابات', content: 'محتوى الموقع', media: 'الصور', admin: 'الإدارة',
+    } as Record<string, string>,
+    links: {
+      membership: 'الأعضاء وطلبات الانخراط', volunteers: 'قائمة المتطوعين', applications: 'طلبات التطوع', scan: 'مسح الحضور', accounts: 'كل الحسابات (متطوعون ومنخرطون)', volunteerFiles: 'صور ووثائق الأشخاص',
+      opportunities: 'فرص التطوع', projects: 'المشاريع', news: 'الأخبار', pages: 'الصفحات', partners: 'الشركاء', media: 'مكتبة الصور',
+      siteSettings: 'إعدادات الموقع', volunteerSettings: 'إعدادات التطوع', donation: 'إعدادات التبرع', users: 'المستخدمون', audit: 'سجل العمليات', privateFiles: 'الملفات الخاصة',
+    } as Record<string, string>,
     acts: {
-      'volunteer.registered': 'تسجيل متطوع', 'volunteer.updated': 'تعديل ملف متطوع', 'volunteer.deleted': 'حذف حساب', 'volunteer.nationalIdViewed': 'اطلاع على رقم البطاقة',
-      'membership.submitted': 'إرسال استمارة انخراط', 'membership.approved': 'قبول انخراط', 'membership.returned': 'إرجاع استمارة للتصحيح', 'membership.fileViewed': 'فتح ملف عضو',
-      'volunteer.editRequested': 'طلب تعديل استمارة', 'volunteer.editApproved': 'موافقة على تعديل', 'volunteer.editUsed': 'تعديل استمارة', 'volunteer.editRefused': 'رفض طلب تعديل',
-      'application.submitted': 'طلب تطوع جديد', 'application.statusChanged': 'تغيير حالة طلب', 'application.withdrawn': 'سحب طلب', 'attendance.scanned': 'تسجيل حضور',
-      'attendance.credited': 'احتساب ساعات', 'event.closed': 'إغلاق نشاط', 'retention.cleanup': 'تنظيف البيانات القديمة', 'settings.changed': 'تغيير الإعدادات',
+      'volunteer.registered': 'إنشاء حساب متطوع', 'volunteer.updated': 'تعديل بيانات حساب', 'volunteer.deleted': 'حذف حساب', 'membership.submitted': 'إرسال استمارة انخراط', 'membership.approved': 'قبول انخراط',
+      'membership.returned': 'إرجاع استمارة', 'membership.fileViewed': 'فتح ملف عضو', 'application.submitted': 'طلب تطوع جديد', 'application.statusChanged': 'تغيير حالة طلب', 'attendance.scanned': 'تسجيل حضور',
+      'volunteer.passwordChanged': 'تغيير كلمة مرور', 'settings.changed': 'تغيير الإعدادات', 'volunteer.nationalIdViewed': 'اطلاع على رقم البطاقة',
+      'volunteer.editRequested': 'طلب تعديل استمارة', 'volunteer.editApproved': 'السماح بتعديل', 'volunteer.editRefused': 'رفض طلب تعديل', 'volunteer.editUsed': 'تعديل استمارة', 'volunteer.editLocked': 'قفل الاستمارة',
+      'membership.changed': 'تغيير حالة الانخراط', 'application.withdrawn': 'سحب طلب', 'attendance.credited': 'احتساب ساعات', 'event.closed': 'إغلاق نشاط', 'retention.cleanup': 'حذف بيانات قديمة',
     } as Record<string, string>,
   },
   fr: {
-    hello: 'Bonjour', roles: { admin: 'Administrateur', editor: 'Éditeur', volunteerManager: 'Responsable bénévoles' } as Record<string, string>,
-    needs: 'À traiter', nothing: 'Rien pour l’instant', allClear: 'Aucune tâche en attente. Beau travail !',
-    q: {
-      memberships: 'Adhésions à valider', edits: 'Demandes de modification', applications: 'Candidatures à examiner', today: 'Missions du jour (présence)', drafts: 'Contenus non publiés',
+    hello: 'Bonjour', tabsLabel: 'Sections du tableau de bord',
+    roles: { admin: 'Administrateur', editor: 'Éditeur', volunteerManager: 'Responsable bénévoles' } as Record<string, string>,
+    roleCan: {
+      admin: 'Vous pouvez tout faire : candidatures, adhésions, missions, contenu, réglages du site et utilisateurs.',
+      editor: 'Vous gérez le contenu du site (projets, actualités, pages, images) et les missions bénévoles.',
+      volunteerManager: 'Vous gérez les bénévoles et leurs candidatures, les membres et leurs adhésions, la présence et les missions.',
+    } as Record<string, string>,
+    tabs: { overview: 'Accueil', volunteers: 'Bénévoles', members: 'Membres', opportunities: 'Missions', content: 'Contenu du site', settings: 'Réglages' },
+    next: 'Prochaine étape', allClear: 'Rien ne vous attend pour l’instant.', allClearHint: 'Vous pouvez ajouter une nouvelle mission ou une actualité.',
+    nextDo: {
+      applications: (n: number) => `Examiner ${n} candidature${n > 1 ? 's' : ''}`, membership: (n: number) => `Examiner ${n} demande${n > 1 ? 's' : ''} d’adhésion`,
+      edits: (n: number) => `${n} demande${n > 1 ? 's' : ''} de modification`, drafts: (n: number) => `${n} contenu${n > 1 ? 's' : ''} non publié${n > 1 ? 's' : ''}`,
     },
-    figures: 'Chiffres', s: {
-      members: 'Membres adhérents', volunteers: 'Comptes bénévoles', hours: 'Heures créditées', missions: 'Missions ouvertes', projects: 'Projets publiés', news: 'Actualités publiées',
+    start: 'Commencer', areasTitle: 'Vos espaces de travail',
+    areas: {
+      volunteers: ['Compte simple, postulent aux missions', (n: number) => `${n} candidature${n > 1 ? 's' : ''} à décider`, 'Rien en attente'],
+      members: ['Formulaire + 100 MAD + carte de membre', (n: number) => `${n} adhésion${n > 1 ? 's' : ''} à examiner`, 'Rien en attente'],
+      opportunities: ['Ajouter une action, ouvrir ou fermer les inscriptions', (n: number) => `${n} ouverte${n > 1 ? 's' : ''}`, 'Aucune mission ouverte'],
+      scan: ['Noter la présence le jour de l’action', (n: number) => `${n} aujourd’hui`, 'Pas d’action aujourd’hui'],
+      content: ['Projets, actualités, pages et images', (n: number) => `${n} non publié${n > 1 ? 's' : ''}`, 'Tout est publié'],
+      settings: ['Site, bénévolat, dons et utilisateurs', null, 'Administrateur uniquement'],
+    } as Record<string, [string, ((n: number) => string) | null, string]>, scanTab: 'Présence (scan)', figures: 'Chiffres de l’association', everything: 'Toutes les sections', activity: 'Activité récente',
+    s: { members: 'Membres adhérents', volunteers: 'Bénévoles', both: 'Membres aussi bénévoles', paid: (y: number) => `Cotisation ${y} réglée`, waiting: 'Candidatures en attente', requests: 'Adhésions en attente', hours: 'Heures créditées', missions: 'Missions ouvertes', projects: 'Projets publiés', news: 'Actualités publiées' },
+    open: 'Ouvrir', edit: 'Modifier', view: 'Voir', seeAll: 'Tout voir, avec recherche et filtres', newOpp: 'Nouvelle mission', newProject: 'Nouveau projet', newNews: 'Nouvelle actualité', site: 'Voir le site',
+    app: {
+      help: 'Une candidature, c’est un bénévole qui veut participer à une action précise. L’accepter n’en fait pas un membre adhérent : l’adhésion est un parcours distinct (formulaire + 100 MAD).',
+      more: 'Acceptation, attente ou refus : le bénévole reçoit un e-mail automatique. Le jour J, les acceptés voient leur code de présence, que vous scannez depuis « Scanner un QR ».',
+      moreLabel: 'Que se passe-t-il après ma décision ?', pending: 'À décider', decided: 'Dernières décisions',
+      cols: { volunteer: 'Bénévole', activity: 'Action', sent: 'Envoyée', status: 'Statut' },
+      accept: 'Accepter', wait: 'Attente', reject: 'Refuser', back: 'Remettre en examen',
+      acceptQ: 'Accepter ce bénévole pour cette action ?', acceptMsg: 'Il recevra un e-mail d’acceptation et verra son code de présence le jour J.',
+      waitQ: 'Le mettre sur liste d’attente ?', waitMsg: 'Il recevra un e-mail l’informant qu’il est sur liste d’attente.',
+      rejectQ: 'Ne pas retenir cette candidature ?', rejectMsg: 'Il recevra un e-mail aimable. Vous pourrez la remettre en examen plus tard.',
+      accepted: 'Candidature acceptée, e-mail envoyé.', waited: 'Mise sur liste d’attente.', rejected: 'Candidature non retenue.', backDone: 'Candidature remise en examen.',
+      empty: 'Aucune candidature en attente. Elles apparaîtront ici quand un bénévole postulera.', emptyDecided: 'Aucune décision pour l’instant.',
+      status: { submitted: 'Nouvelle', reviewing: 'En examen', accepted: 'Acceptée', waitlisted: 'Attente', rejected: 'Non retenue', withdrawn: 'Retirée' } as Record<string, string>,
     },
-    ofN: (n: string) => `sur ${n}`,
-    quick: 'Actions rapides', a: {
-      membership: 'Valider les adhésions', scan: 'Scanner un QR', review: 'Examiner les candidatures', newOpp: 'Nouvelle mission', newProject: 'Nouveau projet', newNews: 'Nouvelle actualité', upload: 'Ajouter des images', site: 'Voir le site',
+    vol: { list: 'Derniers bénévoles', all: 'Tous les bénévoles, avec recherche' },
+    mem: {
+      help: 'Les membres ne sont pas les bénévoles : ils ont envoyé le formulaire officiel, réglé 100 MAD et ont été validés. Ils ont une carte de membre (QR).',
+      more: 'Valider une adhésion n’accepte aucune candidature, et inversement. Qui veut seulement être bénévole n’a pas besoin d’adhérer et n’apparaît pas ici. Une fois envoyé, le formulaire est verrouillé, sauf si vous autorisez une modification.',
+      moreLabel: 'Membre ou bénévole : quelle différence ?', pending: 'Adhésions à valider', edits: 'Modifications du formulaire demandées', list: 'Membres adhérents', all: 'Tous les membres, avec recherche',
     },
-    sections: 'Espaces d’administration',
-    g: {
-      volunteers: ['Bénévoles et adhésions', 'Comptes, formulaires d’adhésion et pièces'],
-      missions: ['Missions et candidatures', 'Missions, candidatures et présence'],
-      content: ['Contenu du site', 'Pages, projets, actualités et partenaires'],
-      media: ['Images et fichiers', 'Médiathèque et fichiers privés'],
-      settings: ['Réglages et administration', 'Utilisateurs, journal et réglages'],
-    } as Record<string, [string, string]>,
-    l: {
-      membership: 'Demandes d’adhésion', volunteers: 'Bénévoles', editRequests: 'Demandes de modification', volunteerFiles: 'Fichiers bénévoles', volunteerSettings: 'Réglages bénévolat',
-      opportunities: 'Missions', applications: 'Candidatures', scan: 'Scanner la présence', pages: 'Pages', projects: 'Projets', news: 'Actualités', partners: 'Partenaires',
-      siteSettings: 'Réglages du site', media: 'Médiathèque', privateFiles: 'Fichiers privés', users: 'Utilisateurs', audit: 'Journal d’audit', donation: 'Réglages des dons',
+    opp: {
+      help: 'Chaque mission a un état d’inscription : « Ouvertes » accepte de nouvelles candidatures, « Fermées » les arrête (les candidatures reçues restent), « Terminée » automatiquement après l’action.',
+      more: 'Fermer les inscriptions bloque vraiment les candidatures sur le serveur, pas seulement le bouton. « Visible sur le site » : la mission est publiée ; publier demande l’arabe et le français.',
+      moreLabel: 'Ouvert, fermé, publié : quelle différence ?', list: 'Missions à venir et en cours',
+      cols: { title: 'Mission', when: 'Date', reg: 'Inscriptions', site: 'Sur le site', places: 'Acceptés' },
+      openNow: 'Ouvertes', closedNow: 'Fermées', shown: 'Visible', hidden: 'Non publiée',
+      close: 'Fermer les inscriptions', closeQ: 'Fermer les inscriptions à cette mission ?', closeMsg: 'Plus personne ne pourra postuler jusqu’à la réouverture. Les candidatures reçues restent.', closed: 'Inscriptions fermées.',
+      reopen: 'Ouvrir les inscriptions', reopened: 'Inscriptions ouvertes.',
+      empty: 'Aucune mission à venir. Créez la première pour que les bénévoles puissent postuler.',
+      global: 'Inscriptions et candidatures sur tout le site', globalOn: 'Ouvertes : on peut créer un compte et postuler aux missions ouvertes.', globalOff: 'Fermées : ni inscription ni candidature sur le site, quel que soit l’état de chaque mission.',
+      globalClose: 'Tout fermer', globalOpen: 'Tout ouvrir', globalCloseQ: 'Fermer les inscriptions et candidatures sur tout le site ?', globalCloseMsg: 'Plus de création de compte ni de candidature jusqu’à la réouverture.',
+      globalClosed: 'Inscriptions et candidatures fermées sur le site.', globalOpened: 'Inscriptions et candidatures ouvertes sur le site.',
     },
-    form: 'Formulaire', formView: 'Voir le formulaire officiel', formPdf: 'Télécharger le formulaire officiel (PDF)',
-    membershipQueue: 'Dernières demandes d’adhésion', applicationsQueue: 'Dernières candidatures', upcoming: 'Prochaines missions', activity: 'Activité récente',
-    empty: 'Rien ici.', open: 'Ouvrir', seeAll: 'Tout voir', published: 'Publié', draft: 'Non publié',
-    types: { projects: 'Projet', opportunities: 'Mission', news: 'Actualité', pages: 'Page' } as Record<string, string>,
+    con: {
+      help: 'Un contenu non publié est invisible pour les visiteurs. « Publier » le rend visible à tous, et demande un titre en arabe et en français.',
+      more: 'Pour retirer un contenu publié : ouvrez-le avec « Modifier », décochez « Publié sur le site » puis enregistrez.', moreLabel: 'Comment retirer un contenu publié ?',
+      drafts: 'Pas encore publié', cols: { title: 'Titre', type: 'Type', changed: 'Modifié le' },
+      publish: 'Publier', publishQ: 'Publier ce contenu sur le site ?', publishMsg: 'Il sera visible par tous les visiteurs.', published: 'Publié sur le site.',
+      empty: 'Tout est publié. Ajoutez un projet ou une actualité quand vous avez du nouveau.', lists: 'Tout le contenu',
+      types: { projects: 'Projet', news: 'Actualité', pages: 'Page', partners: 'Partenaire' } as Record<string, string>,
+    },
+    set: {
+      help: 'Ces réglages sont réservés à l’administrateur et protégés sur le serveur : personne d’autre ne peut les voir ni les modifier.',
+      items: {
+        site: ['Réglages du site', 'Nom, images d’accueil, contact, questions fréquentes, parcours et domaines.'],
+        volunteer: ['Réglages bénévolat', 'Ouvrir ou fermer inscriptions et candidatures, e-mail de notification, durées de conservation.'],
+        donation: ['Réglages des dons', 'Campagne autorisée et coordonnées bancaires, visibles seulement pendant la campagne.'],
+        users: ['Utilisateurs et rôles', 'Qui accède au tableau de bord : administrateur, éditeur ou responsable bénévoles.'],
+        audit: ['Journal des opérations', 'Qui a fait quoi et quand (sans données personnelles).'],
+        files: ['Fichiers privés', 'Modèles et documents internes, jamais publiés sur le site.'],
+      } as Record<string, [string, string]>,
+    },
+    groups: {
+      volunteers: 'Bénévoles', members: 'Membres', accounts: 'Registre des comptes', content: 'Contenu du site', media: 'Images', admin: 'Administration',
+    } as Record<string, string>,
+    links: {
+      membership: 'Membres et demandes d’adhésion', volunteers: 'Liste des bénévoles', applications: 'Candidatures', scan: 'Présence (scan)', accounts: 'Tous les comptes (bénévoles et membres)', volunteerFiles: 'Photos et pièces des personnes',
+      opportunities: 'Missions', projects: 'Projets', news: 'Actualités', pages: 'Pages', partners: 'Partenaires', media: 'Médiathèque',
+      siteSettings: 'Réglages du site', volunteerSettings: 'Réglages bénévolat', donation: 'Réglages des dons', users: 'Utilisateurs', audit: 'Journal des opérations', privateFiles: 'Fichiers privés',
+    } as Record<string, string>,
     acts: {
-      'volunteer.registered': 'Inscription bénévole', 'volunteer.updated': 'Profil modifié', 'volunteer.deleted': 'Compte supprimé', 'volunteer.nationalIdViewed': 'Consultation du n° CIN',
-      'membership.submitted': 'Formulaire d’adhésion envoyé', 'membership.approved': 'Adhésion validée', 'membership.returned': 'Formulaire renvoyé', 'membership.fileViewed': 'Dossier membre ouvert',
-      'volunteer.editRequested': 'Modification demandée', 'volunteer.editApproved': 'Modification autorisée', 'volunteer.editUsed': 'Formulaire modifié', 'volunteer.editRefused': 'Modification refusée',
-      'application.submitted': 'Nouvelle candidature', 'application.statusChanged': 'Statut de candidature', 'application.withdrawn': 'Candidature retirée', 'attendance.scanned': 'Présence enregistrée',
-      'attendance.credited': 'Heures créditées', 'event.closed': 'Mission clôturée', 'retention.cleanup': 'Nettoyage des données', 'settings.changed': 'Réglages modifiés',
+      'volunteer.registered': 'Compte bénévole créé', 'volunteer.updated': 'Compte modifié', 'volunteer.deleted': 'Compte supprimé', 'membership.submitted': 'Adhésion envoyée', 'membership.approved': 'Adhésion validée',
+      'membership.returned': 'Formulaire renvoyé', 'membership.fileViewed': 'Dossier ouvert', 'application.submitted': 'Nouvelle candidature', 'application.statusChanged': 'Statut modifié', 'attendance.scanned': 'Présence enregistrée',
+      'volunteer.passwordChanged': 'Mot de passe changé', 'settings.changed': 'Réglages modifiés', 'volunteer.nationalIdViewed': 'Consultation du n° CIN',
+      'volunteer.editRequested': 'Modification demandée', 'volunteer.editApproved': 'Modification autorisée', 'volunteer.editRefused': 'Modification refusée', 'volunteer.editUsed': 'Formulaire modifié', 'volunteer.editLocked': 'Formulaire verrouillé',
+      'membership.changed': 'Adhésion modifiée', 'application.withdrawn': 'Candidature retirée', 'attendance.credited': 'Heures créditées', 'event.closed': 'Mission clôturée', 'retention.cleanup': 'Nettoyage des données',
     } as Record<string, string>,
   },
 }
 
-type Link = { label: string; href: string; count?: number | null; alert?: boolean }
+type AppDoc = { id: number; volunteerName?: string | null; status: string; createdAt: string; decidedAt?: string | null; motivation?: string | null; opportunityTitle?: { ar?: string | null; fr?: string | null; startsAt?: string | null } | null }
+type OppDoc = { id: number; title?: string | null; startsAt: string; state: string; published?: boolean | null; capacity?: number | null }
 
 /**
- * Admin home (replaces Payload's default list of collections): what needs action now, key figures,
- * quick actions and every admin area grouped by task. Each block appears only for the roles that
- * can use it: editor = content and images; volunteer manager = volunteers, memberships, missions;
- * administrator = everything, plus the audit log.
+ * Admin home, organised as tabs so each kind of work has one screen (phone first):
+ * overview · volunteers (their applications and accounts) · members (membership requests, members, fee) ·
+ * opportunities · website content · settings (admin only). Volunteers and members are never listed together.
+ * Every list is a table on computers and cards on phones, with the approve and edit buttons on each row.
+ * Each tab exists only for the roles that may do that work, and the server enforces the same rules.
  */
 export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const lang: L = i18n?.language === 'fr' ? 'fr' : 'ar'
   const t = copy[lang]
   const role = (user as { role?: string } | undefined)?.role as Role
   const isAdmin = role === 'admin'
-  const content = isAdmin || role === 'editor'
   const people = isAdmin || role === 'volunteerManager'
+  const content = isAdmin || role === 'editor'
   const missions = isAdmin || role === 'editor' || role === 'volunteerManager'
+  const sys = { overrideAccess: true, depth: 0 } as const
   const count = async (collection: string, where?: Where) => (await payload.count({ collection: collection as never, where, overrideAccess: true })).totalDocs
   const startOfDay = new Date(); startOfDay.setUTCHours(0, 0, 0, 0)
   const endOfDay = new Date(startOfDay.getTime() + 86_400_000)
+  const fmt = new Intl.NumberFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA')
+  const dateFmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Casablanca' })
+  const dateTime = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Casablanca' })
+  const day = (v?: string | null) => (v ? dateFmt.format(new Date(v)) : '—')
+  const today = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { dateStyle: 'full', timeZone: 'Africa/Casablanca' }).format(new Date())
+  const oppTitle = (a: AppDoc) => (lang === 'fr' ? a.opportunityTitle?.fr : a.opportunityTitle?.ar) || a.opportunityTitle?.ar || '—'
 
-  const [pendingMembers, editRequests, pendingApps, todayEvents, drafts, members, volunteers, openMissions, projects, projectsAll, news] = await Promise.all([
-    people ? count('volunteers', { memberStatus: { equals: 'pending' } }) : null,
-    people ? count('volunteers', { editStatus: { equals: 'requested' } }) : null,
-    people ? count('applications', { status: { in: ['submitted', 'reviewing'] } }) : null,
-    people ? count('opportunities', { and: [{ startsAt: { less_than: endOfDay.toISOString() } }, { endsAt: { greater_than: startOfDay.toISOString() } }, { state: { not_equals: 'finished' } }] }) : null,
-    content ? Promise.all(['pages', 'projects', 'news', 'opportunities'].map((c) => count(c, { published: { not_equals: true } }))).then((n) => n.reduce((a, b) => a + b, 0)) : null,
+  /* ---------- data, by role ---------- */
+  const both = people ? await membersWhoVolunteer(payload) : []
+  const year = new Date().getFullYear()
+  const [pendingApps, decidedApps, pendingMembers, editRequests, members, volunteers, openMissions, todayEvents, paidMembers, latestVolunteers, latestMembers] = await Promise.all([
+    people ? payload.find({ collection: 'applications', where: { status: { in: ['submitted', 'reviewing'] } }, sort: 'createdAt', limit: 50, ...sys }).then((r) => r.docs as unknown as AppDoc[]) : [],
+    people ? payload.find({ collection: 'applications', where: { status: { in: ['accepted', 'waitlisted', 'rejected'] } }, sort: '-updatedAt', limit: 8, ...sys }).then((r) => r.docs as unknown as AppDoc[]) : [],
+    people ? payload.find({ collection: 'volunteers', where: { memberStatus: { equals: 'pending' } }, sort: 'membershipSubmittedAt', limit: 50, ...sys }).then((r) => r.docs as unknown as Person[]) : [],
+    people ? payload.find({ collection: 'volunteers', where: { editStatus: { equals: 'requested' } }, sort: 'editRequestedAt', limit: 50, ...sys }).then((r) => r.docs as unknown as Person[]) : [],
     people ? count('volunteers', { memberStatus: { equals: 'member' } }) : null,
-    people ? count('volunteers') : null,
+    people ? count('volunteers', volunteersWhere(both)) : null,
     missions ? count('opportunities', { and: [{ published: { equals: true } }, { state: { equals: 'open' } }] }) : null,
-    content ? count('projects', { published: { equals: true } }) : null,
-    content ? count('projects') : null,
-    content ? count('news', { published: { equals: true } }) : null,
+    people ? count('opportunities', { and: [{ startsAt: { less_than: endOfDay.toISOString() } }, { endsAt: { greater_than: startOfDay.toISOString() } }, { state: { not_equals: 'finished' } }] }) : null,
+    people ? count('volunteers', { and: [membersWhere, { feePaidYear: { greater_than_equal: year } }] }) : 0,
+    people ? payload.find({ collection: 'volunteers', where: volunteersWhere(both), sort: '-createdAt', limit: 5, ...sys }).then((r) => r.docs as unknown as Person[]) : [],
+    people ? payload.find({ collection: 'volunteers', where: membersWhere, sort: '-membershipDecidedAt', limit: 5, ...sys }).then((r) => r.docs as unknown as Person[]) : [],
   ])
+  const volunteerCounts = await applicationCounts(payload, latestVolunteers.map((v) => v.id))
   let hours: number | null = null
   if (people) {
-    const { docs } = await payload.find({ collection: 'applications', where: { hoursCredited: { exists: true } }, limit: 10000, pagination: false, overrideAccess: true, depth: 0, select: { hoursCredited: true } })
+    const { docs } = await payload.find({ collection: 'applications', where: { hoursCredited: { exists: true } }, limit: 10000, pagination: false, ...sys, select: { hoursCredited: true } })
     hours = docs.reduce((sum, d) => sum + ((d as { hoursCredited?: number }).hoursCredited ?? 0), 0)
   }
-
-  const fmt = new Intl.NumberFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA')
-  const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Casablanca', hourCycle: 'h23' })
-  const today = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { dateStyle: 'full', timeZone: 'Africa/Casablanca' }).format(new Date())
-
-  const queues = [
-    people && { key: 'memberships', label: t.q.memberships, value: pendingMembers, href: '/admin/membership', tone: 'orange' },
-    people && { key: 'edits', label: t.q.edits, value: editRequests, href: '/admin/collections/volunteers?where[editStatus][equals]=requested', tone: 'purple' },
-    people && { key: 'applications', label: t.q.applications, value: pendingApps, href: '/admin/collections/applications?where[status][in]=submitted,reviewing', tone: 'blue' },
-    people && { key: 'today', label: t.q.today, value: todayEvents, href: '/admin/scan', tone: 'green' },
-    content && { key: 'drafts', label: t.q.drafts, value: drafts, href: '/admin/collections/projects?where[published][not_equals]=true', tone: 'red' },
-  ].filter(Boolean) as { key: string; label: string; value: number | null; href: string; tone: string }[]
-  const pendingTotal = queues.reduce((sum, q) => sum + (q.value ?? 0), 0)
-
-  const figures = [
-    people && { label: t.s.members, value: members, note: volunteers !== null ? t.ofN(fmt.format(volunteers)) : undefined, tone: 'green', href: '/admin/collections/volunteers?where[memberStatus][equals]=member' },
-    people && { label: t.s.hours, value: hours, tone: 'purple' },
-    missions && { label: t.s.missions, value: openMissions, tone: 'orange', href: '/admin/collections/opportunities' },
-    content && { label: t.s.projects, value: projects, note: projectsAll !== null ? t.ofN(fmt.format(projectsAll)) : undefined, tone: 'blue', href: '/admin/collections/projects' },
-    content && { label: t.s.news, value: news, tone: 'red', href: '/admin/collections/news' },
-  ].filter(Boolean) as { label: string; value: number | null; note?: string; tone: string; href?: string }[]
-
-  const actions = [
-    people && { label: t.a.membership, href: '/admin/membership', icon: '✎' },
-    people && { label: t.a.scan, href: '/admin/scan', icon: '▣' },
-    people && { label: t.a.review, href: '/admin/collections/applications?where[status][in]=submitted,reviewing', icon: '✓' },
-    missions && { label: t.a.newOpp, href: '/admin/collections/opportunities/create', icon: '＋' },
-    content && { label: t.a.newProject, href: '/admin/collections/projects/create', icon: '＋' },
-    content && { label: t.a.newNews, href: '/admin/collections/news/create', icon: '＋' },
-    { label: t.a.upload, href: '/admin/collections/media/create', icon: '⬆' },
-    { label: t.a.site, href: `/${lang}`, icon: '↗', external: true },
-  ].filter(Boolean) as { label: string; href: string; icon: string; external?: boolean }[]
-
-  const groups = [
-    people && { key: 'volunteers', icon: '👥', links: [
-      { label: t.l.membership, href: '/admin/membership', count: pendingMembers, alert: Boolean(pendingMembers) },
-      { label: t.l.volunteers, href: '/admin/collections/volunteers', count: volunteers },
-      { label: t.l.editRequests, href: '/admin/collections/volunteers?where[editStatus][equals]=requested', count: editRequests, alert: Boolean(editRequests) },
-      { label: t.l.volunteerFiles, href: '/admin/collections/volunteer-files' },
-      isAdmin && { label: t.l.volunteerSettings, href: '/admin/globals/volunteer-settings' },
-    ] },
-    missions && { key: 'missions', icon: '🤝', links: [
-      { label: t.l.opportunities, href: '/admin/collections/opportunities', count: openMissions },
-      people && { label: t.l.applications, href: '/admin/collections/applications', count: pendingApps, alert: Boolean(pendingApps) },
-      people && { label: t.l.scan, href: '/admin/scan', count: todayEvents },
-    ] },
-    content && { key: 'content', icon: '📰', links: [
-      { label: t.l.pages, href: '/admin/collections/pages' },
-      { label: t.l.projects, href: '/admin/collections/projects', count: projectsAll },
-      { label: t.l.news, href: '/admin/collections/news' },
-      { label: t.l.partners, href: '/admin/collections/partners' },
-      { label: t.l.siteSettings, href: '/admin/globals/site-settings' },
-    ] },
-    { key: 'media', icon: '🖼', links: [
-      { label: t.l.media, href: '/admin/collections/media' },
-      isAdmin && { label: t.l.privateFiles, href: '/admin/collections/private-files' },
-    ] },
-    isAdmin && { key: 'settings', icon: '⚙', links: [
-      { label: t.l.users, href: '/admin/collections/users' },
-      { label: t.l.audit, href: '/admin/collections/audit-logs' },
-      { label: t.l.donation, href: '/admin/globals/donation-settings' },
-      { label: t.l.volunteerSettings, href: '/admin/globals/volunteer-settings' },
-    ] },
-  ].filter(Boolean).map((g) => ({ ...(g as { key: string; icon: string; links: (Link | false | null | undefined)[] }), links: (g as { links: (Link | false | null | undefined)[] }).links.filter(Boolean) as Link[] }))
-
-  // Queues and activity panels.
-  const memberQueue = people
-    ? ((await payload.find({ collection: 'volunteers', where: { memberStatus: { equals: 'pending' } }, sort: 'membershipSubmittedAt', limit: 5, depth: 0, overrideAccess: true, select: { fullName: true, membershipSubmittedAt: true } })).docs as { id: number; fullName?: string; membershipSubmittedAt?: string }[])
+  const opps = missions
+    ? ((await payload.find({ collection: 'opportunities', where: { state: { not_equals: 'finished' } }, sort: 'startsAt', limit: 50, locale: lang, fallbackLocale: 'ar', ...sys })).docs as unknown as OppDoc[])
     : []
-  const appQueue = people
-    ? (await payload.find({ collection: 'applications', where: { status: { in: ['submitted', 'reviewing'] } }, sort: 'createdAt', limit: 5, depth: 0, overrideAccess: true })).docs
-    : []
-  const upcoming = missions
-    ? (await payload.find({
-      collection: 'opportunities', where: { and: [{ startsAt: { greater_than: startOfDay.toISOString() } }, { state: { not_equals: 'finished' } }] },
-      sort: 'startsAt', limit: 5, depth: 0, locale: lang, fallbackLocale: 'ar', overrideAccess: true,
-    })).docs
-    : []
-  type Activity = { key: string; when: string; label: string; detail?: string; href?: string }
-  let activity: Activity[] = []
-  if (isAdmin) {
-    const { docs } = await payload.find({ collection: 'audit-logs', sort: '-createdAt', limit: 8, depth: 0, overrideAccess: true })
-    activity = (docs as { id: number; action: string; createdAt: string; actorEmail?: string; actorType?: string; targetCollection?: string; targetId?: string }[]).map((d) => ({
-      key: `a${d.id}`, when: d.createdAt, label: t.acts[d.action] ?? d.action,
-      detail: d.actorEmail ?? (d.actorType === 'system' ? 'system' : d.actorType === 'volunteer' ? (lang === 'ar' ? 'متطوع' : 'bénévole') : ''),
-      href: d.targetCollection && d.targetId && d.targetCollection !== 'volunteer-settings' ? `/admin/collections/${d.targetCollection}/${d.targetId}` : undefined,
-    }))
-  } else if (content) {
-    const lists = await Promise.all((['projects', 'opportunities', 'news', 'pages'] as const).map(async (collection) => {
-      const { docs } = await payload.find({ collection, sort: '-updatedAt', limit: 4, depth: 0, locale: lang, fallbackLocale: 'ar', overrideAccess: true })
-      return docs.map((d) => ({ key: `${collection}${d.id}`, when: d.updatedAt, label: String((d as { title?: string }).title || '—'), detail: t.types[collection], href: `/admin/collections/${collection}/${d.id}` }))
-    }))
-    activity = lists.flat().sort((a, b) => b.when.localeCompare(a.when)).slice(0, 8)
+  const accepted: Record<number, number> = {}
+  if (opps.length) {
+    const { docs } = await payload.find({ collection: 'applications', where: { and: [{ opportunity: { in: opps.map((o) => o.id) } }, { status: { equals: 'accepted' } }] }, limit: 5000, pagination: false, ...sys, select: { opportunity: true } })
+    for (const d of docs as { opportunity?: number | { id: number } }[]) { const id = typeof d.opportunity === 'object' ? d.opportunity?.id : d.opportunity; if (id) accepted[id] = (accepted[id] ?? 0) + 1 }
   }
+  const draftCollections = ['projects', 'news', 'pages', 'partners'] as const
+  const drafts = content
+    ? (await Promise.all(draftCollections.map(async (collection) => {
+      const { docs } = await payload.find({ collection, where: { published: { not_equals: true } }, sort: '-updatedAt', limit: 20, locale: lang, fallbackLocale: 'ar', ...sys })
+      return docs.map((d) => ({ collection, id: d.id as number, title: String((d as { title?: string; name?: string }).title || (d as { name?: string }).name || '—'), updatedAt: d.updatedAt as string }))
+    }))).flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    : []
+  const [publishedProjects, publishedNews] = content
+    ? await Promise.all([count('projects', { published: { equals: true } }), count('news', { published: { equals: true } })])
+    : [null, null]
+  const rules = isAdmin ? await getVolunteerRules(payload as never) : null
+  const activity = isAdmin
+    ? ((await payload.find({ collection: 'audit-logs', sort: '-createdAt', limit: 10, ...sys })).docs as { id: number; action: string; createdAt: string; actorEmail?: string; actorType?: string }[])
+    : []
+
+  /* ---------- overview ---------- */
+  const queues = [
+    people && { tab: 'volunteers', value: pendingApps.length, icon: '✋', next: t.nextDo.applications },
+    people && { tab: 'members', value: pendingMembers.length, icon: '🪪', next: t.nextDo.membership },
+    people && { tab: 'members', value: editRequests.length, icon: '🔓', next: t.nextDo.edits },
+    content && { tab: 'content', value: drafts.length, icon: '📝', next: t.nextDo.drafts },
+  ].filter(Boolean) as { tab: string; value: number; icon: string; next: (n: number) => string }[]
+  const nextUp = queues.find((q) => q.value > 0)
+  // The main sections as cards: what each is for, and what is waiting there.
+  const areas = [
+    people && { key: 'volunteers', icon: '✋', n: pendingApps.length, todo: true },
+    people && { key: 'members', icon: '🪪', n: pendingMembers.length + editRequests.length, todo: true },
+    missions && { key: 'opportunities', icon: '📅', n: openMissions ?? 0, todo: false },
+    people && { key: 'scan', icon: '▣', n: todayEvents ?? 0, todo: true },
+    content && { key: 'content', icon: '📰', n: drafts.length, todo: true },
+    isAdmin && { key: 'settings', icon: '⚙', n: 0, todo: false },
+  ].filter(Boolean) as { key: string; icon: string; n: number; todo: boolean }[]
+  const figures = [
+    people && { label: t.s.volunteers, value: volunteers },
+    people && { label: t.s.members, value: members },
+    people && { label: t.s.both, value: both.length },
+    people && { label: t.s.hours, value: hours },
+    missions && { label: t.s.missions, value: openMissions },
+    content && { label: t.s.projects, value: publishedProjects },
+    content && { label: t.s.news, value: publishedNews },
+  ].filter(Boolean) as { label: string; value: number | null }[]
+  const sections = [
+    (people || missions) && { key: 'volunteers', links: [...(people ? [['volunteers', '/admin/volunteers'], ['applications', '/admin/collections/applications'], ['scan', '/admin/scan']] : []), ['opportunities', '/admin/collections/opportunities']] },
+    people && { key: 'members', links: [['membership', '/admin/membership']] },
+    people && { key: 'accounts', links: [['accounts', '/admin/collections/volunteers'], ['volunteerFiles', '/admin/collections/volunteer-files']] },
+    content && { key: 'content', links: [['projects', '/admin/collections/projects'], ['news', '/admin/collections/news'], ['pages', '/admin/collections/pages'], ['partners', '/admin/collections/partners']] },
+    { key: 'media', links: [['media', '/admin/collections/media']] },
+    isAdmin && { key: 'admin', links: [['siteSettings', '/admin/globals/site-settings'], ['volunteerSettings', '/admin/globals/volunteer-settings'], ['donation', '/admin/globals/donation-settings'], ['users', '/admin/collections/users'], ['audit', '/admin/collections/audit-logs'], ['privateFiles', '/admin/collections/private-files']] },
+  ].filter(Boolean) as { key: string; links: [string, string][] }[]
 
   const u = user as { name?: string | null; email?: string | null } | undefined
   const userName = u?.name?.trim() || (u?.email ? String(u.email).split('@')[0] : '')
-  const pendingQueues = queues.filter((q) => (q.value ?? 0) > 0)
-  const arrow = lang === 'ar' ? '←' : '→'
+
+  const overview = (
+    <div className="ajf-stack">
+      {nextUp ? (
+        <section className="ajf-next" aria-labelledby="ajf-next-title">
+          <p className="ajf-next__eyebrow" id="ajf-next-title">{t.next}</p>
+          <p className="ajf-next__what"><span aria-hidden="true">{nextUp.icon}</span>{nextUp.next(nextUp.value)}</p>
+          <TabLink tab={nextUp.tab} className="ajf-btn ajf-btn--primary ajf-btn--lg">{t.start}</TabLink>
+        </section>
+      ) : (
+        <section className="ajf-next is-clear" aria-labelledby="ajf-next-title">
+          <p className="ajf-next__eyebrow" id="ajf-next-title">{t.next}</p>
+          <p className="ajf-next__what"><span aria-hidden="true">✓</span>{t.allClear}</p>
+          <p className="ajf-next__hint">{t.allClearHint}</p>
+          <div className="ajf-actions">
+            {missions && <a className="ajf-btn ajf-btn--primary" href="/admin/collections/opportunities/create">＋ {t.newOpp}</a>}
+            {content && <a className="ajf-btn" href="/admin/collections/news/create">＋ {t.newNews}</a>}
+          </div>
+        </section>
+      )}
+
+      {people && Boolean(todayEvents) && <QuickScan lang={lang} />}
+
+      <section aria-labelledby="ajf-areas">
+        <h2 id="ajf-areas" className="ajf-h2">{t.areasTitle}</h2>
+        <ul className="ajf-areas">
+          {areas.map((x) => {
+            const [what, some, none] = t.areas[x.key]!
+            const inner = (
+              <>
+                <span className="ajf-area__icon" aria-hidden="true">{x.icon}</span>
+                <strong>{x.key === 'scan' ? t.scanTab : t.tabs[x.key as keyof typeof t.tabs]}</strong>
+                <span className="ajf-area__what">{what}</span>
+                <span className={`ajf-area__state ${x.todo && x.n ? 'is-todo' : ''}`}>{x.n && some ? <>{x.todo && <i aria-hidden="true">●</i>} {some(x.n)}</> : none}</span>
+              </>
+            )
+            return <li key={x.key}>{x.key === 'scan' ? <a className="ajf-area" href="/admin/scan">{inner}</a> : <TabLink tab={x.key} className="ajf-area">{inner}</TabLink>}</li>
+          })}
+        </ul>
+      </section>
+
+      {people && !todayEvents && <QuickScan lang={lang} />}
+
+      {figures.length > 0 && (
+        <section aria-labelledby="ajf-figures">
+          <SectionHead title={t.figures} />
+          <ul className="ajf-figures" id="ajf-figures">
+            {figures.map((f) => <li key={f.label}><span className="ajf-figures__n">{f.value === null ? '—' : fmt.format(f.value)}</span><span>{f.label}</span></li>)}
+          </ul>
+        </section>
+      )}
+
+      <details className="ajf-more">
+        <summary>{t.everything}</summary>
+        <div className="ajf-groups">
+          {sections.map((g) => (
+            <div key={g.key} className="ajf-group">
+              <h3>{t.groups[g.key]}</h3>
+              <ul>{g.links.map(([k, href]) => <li key={href}><a href={href}>{t.links[k]}</a></li>)}</ul>
+            </div>
+          ))}
+        </div>
+      </details>
+
+      {activity.length > 0 && (
+        <details className="ajf-more">
+          <summary>{t.activity}</summary>
+          <ul className="ajf-activity">
+            {activity.map((a) => (
+              <li key={a.id}><span>{t.acts[a.action] ?? a.action}</span><small>{a.actorEmail ?? (a.actorType === 'volunteer' ? (lang === 'ar' ? 'صاحب الحساب' : 'titulaire du compte') : a.actorType === 'system' ? (lang === 'ar' ? 'تلقائي' : 'automatique') : '')}</small><time dateTime={a.createdAt}>{dateTime.format(new Date(a.createdAt))}</time></li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+
+  /* ---------- volunteer applications ---------- */
+  const appStatus = (s: string) => <Status tone={s === 'accepted' ? 'ok' : s === 'rejected' || s === 'withdrawn' ? 'no' : s === 'submitted' ? 'new' : 'wait'}>{t.app.status[s] ?? s}</Status>
+  const appUrl = (id: number) => `/api/applications/${id}`
+  const volunteersTab = (
+    <div className="ajf-stack">
+      <Help more={t.app.more} moreLabel={t.app.moreLabel}>{t.app.help}</Help>
+      <PeopleFigures items={[{ n: fmt.format(volunteers ?? 0), label: t.s.volunteers }, { n: fmt.format(pendingApps.length), label: t.s.waiting }, { n: fmt.format(hours ?? 0), label: t.s.hours }]} />
+      <section>
+        <SectionHead title={t.app.pending} count={pendingApps.length} action={<a className="ajf-link" href="/admin/collections/applications">{t.seeAll}</a>} />
+        <DataList
+          caption={t.app.pending}
+          columns={[{ key: 'v', label: t.app.cols.volunteer }, { key: 'sent', label: t.app.cols.sent }, { key: 'status', label: t.app.cols.status }]}
+          empty={<p>{t.app.empty}</p>}
+          rows={pendingApps.map((a) => ({
+            id: a.id, title: a.volunteerName || '—', sub: oppTitle(a),
+            cells: { sent: day(a.createdAt), status: appStatus(a.status) },
+            actions: (
+              <>
+                <ActionButton lang={lang} tone="primary" icon="✓" label={t.app.accept} request={{ url: appUrl(a.id), body: { status: 'accepted' } }} success={t.app.accepted} confirm={{ title: t.app.acceptQ, message: t.app.acceptMsg, confirm: t.app.accept }} />
+                <ActionButton lang={lang} icon="⏳" label={t.app.wait} request={{ url: appUrl(a.id), body: { status: 'waitlisted' } }} success={t.app.waited} confirm={{ title: t.app.waitQ, message: t.app.waitMsg, confirm: t.app.wait }} />
+                <ActionButton lang={lang} tone="danger" icon="✕" label={t.app.reject} request={{ url: appUrl(a.id), body: { status: 'rejected' } }} success={t.app.rejected} confirm={{ title: t.app.rejectQ, message: t.app.rejectMsg, confirm: t.app.reject, danger: true }} />
+                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications/${a.id}`}>✎ {t.edit}</a>
+              </>
+            ),
+          }))}
+        />
+      </section>
+      <section>
+        <SectionHead title={t.app.decided} />
+        <DataList
+          caption={t.app.decided}
+          columns={[{ key: 'v', label: t.app.cols.volunteer }, { key: 'when', label: t.app.cols.sent }, { key: 'status', label: t.app.cols.status }]}
+          empty={<p>{t.app.emptyDecided}</p>}
+          rows={decidedApps.map((a) => ({
+            id: a.id, title: a.volunteerName || '—', sub: oppTitle(a),
+            cells: { when: day(a.createdAt), status: appStatus(a.status) },
+            actions: (
+              <>
+                <ActionButton lang={lang} icon="↺" label={t.app.back} request={{ url: appUrl(a.id), body: { status: 'reviewing' } }} success={t.app.backDone} />
+                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications/${a.id}`}>✎ {t.edit}</a>
+              </>
+            ),
+          }))}
+        />
+      </section>
+      <section>
+        <SectionHead title={t.vol.list} count={volunteers} action={<a className="ajf-link" href="/admin/volunteers">{t.vol.all}</a>} />
+        <VolunteerList lang={lang} people={latestVolunteers} counts={volunteerCounts} caption={t.vol.list} />
+      </section>
+    </div>
+  )
+
+  /* ---------- members (membership form + fee + approval) ---------- */
+  const membersTab = (
+    <div className="ajf-stack">
+      <Help more={t.mem.more} moreLabel={t.mem.moreLabel}>{t.mem.help}</Help>
+      <PeopleFigures items={[{ n: fmt.format(members ?? 0), label: t.s.members }, { n: fmt.format(paidMembers), label: t.s.paid(year) }, { n: fmt.format(pendingMembers.length), label: t.s.requests }]} />
+      <section>
+        <SectionHead title={t.mem.pending} count={pendingMembers.length} />
+        <MembershipRequests lang={lang} people={pendingMembers} caption={t.mem.pending} />
+      </section>
+      {editRequests.length > 0 && (
+        <section>
+          <SectionHead title={t.mem.edits} count={editRequests.length} />
+          <EditRequests lang={lang} people={editRequests} caption={t.mem.edits} />
+        </section>
+      )}
+      <section>
+        <SectionHead title={t.mem.list} count={members} action={<a className="ajf-link" href="/admin/membership?tab=member">{t.mem.all}</a>} />
+        <MemberList lang={lang} people={latestMembers} both={new Set(both)} caption={t.mem.list} />
+      </section>
+    </div>
+  )
+
+  /* ---------- opportunities ---------- */
+  const opportunitiesTab = (
+    <div className="ajf-stack">
+      <Help more={t.opp.more} moreLabel={t.opp.moreLabel}>{t.opp.help}</Help>
+      {rules && (
+        <section className={`ajf-switch ${rules.applicationsOpen ? 'is-on' : 'is-off'}`} aria-labelledby="ajf-global">
+          <div>
+            <h2 id="ajf-global">{t.opp.global}</h2>
+            <p><Status tone={rules.applicationsOpen ? 'ok' : 'no'}>{rules.applicationsOpen ? t.opp.openNow : t.opp.closedNow}</Status> {rules.applicationsOpen ? t.opp.globalOn : t.opp.globalOff}</p>
+          </div>
+          {rules.applicationsOpen
+            ? <ActionButton lang={lang} tone="danger" icon="🔒" label={t.opp.globalClose} request={{ url: '/api/globals/volunteer-settings', method: 'POST', body: { applicationsOpen: false } }} success={t.opp.globalClosed} confirm={{ title: t.opp.globalCloseQ, message: t.opp.globalCloseMsg, confirm: t.opp.globalClose, danger: true }} />
+            : <ActionButton lang={lang} tone="primary" icon="🔓" label={t.opp.globalOpen} request={{ url: '/api/globals/volunteer-settings', method: 'POST', body: { applicationsOpen: true } }} success={t.opp.globalOpened} />}
+        </section>
+      )}
+      <section>
+        <SectionHead title={t.opp.list} count={opps.length} action={<a className="ajf-btn ajf-btn--primary" href="/admin/collections/opportunities/create">＋ {t.newOpp}</a>} />
+        <DataList
+          caption={t.opp.list}
+          columns={[{ key: 't', label: t.opp.cols.title }, { key: 'reg', label: t.opp.cols.reg }, { key: 'site', label: t.opp.cols.site }, { key: 'places', label: t.opp.cols.places }]}
+          empty={<p>{t.opp.empty}</p>}
+          rows={opps.map((o) => ({
+            id: o.id, title: o.title || '—', sub: dateTime.format(new Date(o.startsAt)),
+            cells: {
+              reg: o.state === 'open' ? <Status tone="ok">{t.opp.openNow}</Status> : <Status tone="no">{t.opp.closedNow}</Status>,
+              site: o.published ? <Status tone="info">{t.opp.shown}</Status> : <Status tone="off">{t.opp.hidden}</Status>,
+              places: <bdi dir="ltr">{fmt.format(accepted[o.id] ?? 0)} / {fmt.format(o.capacity ?? 0)}</bdi>,
+            },
+            actions: (
+              <>
+                {o.state === 'open'
+                  ? <ActionButton lang={lang} icon="🔒" label={t.opp.close} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'closed' } }} success={t.opp.closed} confirm={{ title: t.opp.closeQ, message: t.opp.closeMsg, confirm: t.opp.close }} />
+                  : <ActionButton lang={lang} tone="primary" icon="🔓" label={t.opp.reopen} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'open' } }} success={t.opp.reopened} />}
+                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/opportunities/${o.id}`}>✎ {t.edit}</a>
+              </>
+            ),
+          }))}
+        />
+      </section>
+    </div>
+  )
+
+  /* ---------- content ---------- */
+  const contentTab = (
+    <div className="ajf-stack">
+      <Help more={t.con.more} moreLabel={t.con.moreLabel}>{t.con.help}</Help>
+      <div className="ajf-actions ajf-actions--start">
+        <a className="ajf-btn ajf-btn--primary" href="/admin/collections/projects/create">＋ {t.newProject}</a>
+        <a className="ajf-btn" href="/admin/collections/news/create">＋ {t.newNews}</a>
+      </div>
+      <section>
+        <SectionHead title={t.con.drafts} count={drafts.length} />
+        <DataList
+          caption={t.con.drafts}
+          columns={[{ key: 't', label: t.con.cols.title }, { key: 'type', label: t.con.cols.type }, { key: 'changed', label: t.con.cols.changed }]}
+          empty={<p>{t.con.empty}</p>}
+          rows={drafts.map((d) => ({
+            id: `${d.collection}-${d.id}`, title: d.title,
+            cells: { type: t.con.types[d.collection], changed: day(d.updatedAt) },
+            actions: (
+              <>
+                <ActionButton lang={lang} tone="primary" icon="↑" label={t.con.publish} request={{ url: `/api/${d.collection}/${d.id}`, body: { published: true } }} success={t.con.published} confirm={{ title: t.con.publishQ, message: t.con.publishMsg, confirm: t.con.publish }} />
+                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/${d.collection}/${d.id}`}>✎ {t.edit}</a>
+              </>
+            ),
+          }))}
+        />
+      </section>
+      <section>
+        <SectionHead title={t.con.lists} />
+        <ul className="ajf-linklist">
+          {(['projects', 'news', 'pages', 'partners', 'media'] as const).map((k) => <li key={k}><a href={`/admin/collections/${k}`}>{t.links[k]}</a></li>)}
+        </ul>
+      </section>
+    </div>
+  )
+
+  /* ---------- settings (administrators only) ---------- */
+  const settingsTab = (
+    <div className="ajf-stack">
+      <Help>{t.set.help}</Help>
+      <ul className="ajf-settings">
+        {([['site', '/admin/globals/site-settings'], ['volunteer', '/admin/globals/volunteer-settings'], ['donation', '/admin/globals/donation-settings'], ['users', '/admin/collections/users'], ['audit', '/admin/collections/audit-logs'], ['files', '/admin/collections/private-files']] as const).map(([k, href]) => (
+          <li key={k}>
+            <div><h3>{t.set.items[k]![0]}</h3><p>{t.set.items[k]![1]}</p></div>
+            <a className="ajf-btn" href={href}>{t.open}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+
+  const tabs: DashTab[] = [
+    { id: 'overview', label: t.tabs.overview, icon: '⌂', content: overview },
+    ...(people ? [{ id: 'volunteers', label: t.tabs.volunteers, icon: '✋', badge: pendingApps.length, content: volunteersTab }] : []),
+    ...(people ? [{ id: 'members', label: t.tabs.members, icon: '🪪', badge: pendingMembers.length + editRequests.length, content: membersTab }] : []),
+    ...(missions ? [{ id: 'opportunities', label: t.tabs.opportunities, icon: '📅', content: opportunitiesTab }] : []),
+    ...(content ? [{ id: 'content', label: t.tabs.content, icon: '📰', badge: drafts.length, content: contentTab }] : []),
+    ...(isAdmin ? [{ id: 'settings', label: t.tabs.settings, icon: '⚙', content: settingsTab }] : []),
+  ]
+
   return (
     <Gutter>
       <div className="ajf-dash" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
@@ -230,159 +568,12 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
           <div>
             <p className="ajf-dash__date">{today}</p>
             <h1>{t.hello}{userName ? `${lang === 'ar' ? '، ' : ', '}${userName}` : ''}</h1>
-            {role && <span className="ajf-dash__role">{t.roles[role]}</span>}
+            {role && <p className="ajf-dash__role"><span className="ajf-badge is-info">{t.roles[role]}</span> {t.roleCan[role]}</p>}
           </div>
-          <div className="ajf-dash__headside">
-            {queues.length > 0 && (
-              <p className={`ajf-dash__summary ${pendingTotal ? 'is-busy' : 'is-clear'}`}>
-                <strong>{fmt.format(pendingTotal)}</strong>
-                <span>{pendingTotal ? t.needs : t.allClear}</span>
-              </p>
-            )}
-            <a className="ajf-dash__site" href={`/${lang}`} target="_blank" rel="noopener">↗ {t.a.site}</a>
-          </div>
+          <a className="ajf-btn ajf-btn--quiet" href={`/${lang}`} target="_blank" rel="noopener noreferrer">↗ {t.site}</a>
         </header>
-
-        {people && <QuickScan lang={lang} />}
-
-        {queues.length > 0 && (
-          <section className="ajf-card ajf-card--alert" aria-labelledby="dash-needs">
-            <header className="ajf-card__head"><span aria-hidden="true">!</span><h2 id="dash-needs">{t.needs}</h2>
-              {pendingTotal === 0 && <span className="ajf-dash__clear">✓ {t.allClear}</span>}
-            </header>
-            <ul className="ajf-dash__queues">
-              {[...pendingQueues, ...queues.filter((q) => !(q.value ?? 0))].map((q) => (
-                <li key={q.key} className={`ajf-tone-${q.tone} ${q.value ? 'has-items' : 'is-empty'}`}>
-                  <a href={q.href}>
-                    <span className="ajf-dash__qcount">{q.value === null ? '—' : fmt.format(q.value)}</span>
-                    <span className="ajf-dash__qlabel">{q.label}</span>
-                    <span className="ajf-dash__qnote">{q.value ? `${t.open} ${arrow}` : `✓ ${t.nothing}`}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {(people || missions) && (
-          <div className="ajf-dash__lists">
-            {people && (
-              <section className="ajf-card ajf-card--orange" aria-labelledby="dash-mq">
-                <header className="ajf-card__head"><span aria-hidden="true">✎</span><h2 id="dash-mq">{t.membershipQueue}</h2>
-                  {(pendingMembers ?? 0) > 0 && <span className="ajf-card__badge">{fmt.format(pendingMembers ?? 0)}</span>}
-                  <a href="/admin/membership">{t.seeAll} {arrow}</a></header>
-                {memberQueue.length ? (
-                  <ul className="ajf-dash__recent">
-                    {memberQueue.map((v) => (
-                      <li key={v.id} className="ajf-dash__mrow"><a href={memberPath(v.id)}>
-                        <span className="ajf-dash__title">{v.fullName}</span>
-                        {v.membershipSubmittedAt ? <time dateTime={v.membershipSubmittedAt}>{date.format(new Date(v.membershipSubmittedAt))}</time> : <span />}
-                      </a>
-                        <a className="ajf-dash__chip" href={`/member/${v.id}/form`} target="_blank" rel="noopener" title={t.formView}>▤ {t.form}</a>
-                        <a className="ajf-dash__chip" href={`/member/${v.id}/form?print=1`} target="_blank" rel="noopener" title={t.formPdf}>PDF ⤓</a></li>
-                    ))}
-                  </ul>
-                ) : <p className="ajf-dash__empty">✓ {t.empty}</p>}
-              </section>
-            )}
-            {people && (
-              <section className="ajf-card ajf-card--blue" aria-labelledby="dash-aq">
-                <header className="ajf-card__head"><span aria-hidden="true">✓</span><h2 id="dash-aq">{t.applicationsQueue}</h2>
-                  {(pendingApps ?? 0) > 0 && <span className="ajf-card__badge">{fmt.format(pendingApps ?? 0)}</span>}
-                  <a href="/admin/collections/applications?where[status][in]=submitted,reviewing">{t.seeAll} {arrow}</a></header>
-                {appQueue.length ? (
-                  <ul className="ajf-dash__recent">
-                    {appQueue.map((a) => (
-                      <li key={a.id}><a href={`/admin/collections/applications/${a.id}`}>
-                        <span className="ajf-dash__title">{a.volunteerName}<small>{(lang === 'fr' ? a.opportunityTitle?.fr : a.opportunityTitle?.ar) ?? ''}</small></span>
-                        <time dateTime={a.createdAt}>{date.format(new Date(a.createdAt))}</time>
-                      </a></li>
-                    ))}
-                  </ul>
-                ) : <p className="ajf-dash__empty">✓ {t.empty}</p>}
-              </section>
-            )}
-            {missions && (
-              <section className="ajf-card ajf-card--green" aria-labelledby="dash-up">
-                <header className="ajf-card__head"><span aria-hidden="true">📅</span><h2 id="dash-up">{t.upcoming}</h2>
-                  <a href="/admin/collections/opportunities">{t.seeAll} {arrow}</a></header>
-                {upcoming.length ? (
-                  <ul className="ajf-dash__recent">
-                    {upcoming.map((o) => (
-                      <li key={o.id}><a href={`/admin/collections/opportunities/${o.id}`}>
-                        <span className="ajf-dash__title">{o.title}{!o.published && <small className="is-draft">{t.draft}</small>}</span>
-                        <time dateTime={o.startsAt}>{date.format(new Date(o.startsAt))}</time>
-                      </a></li>
-                    ))}
-                  </ul>
-                ) : <p className="ajf-dash__empty">{t.empty}</p>}
-              </section>
-            )}
-          </div>
-        )}
-
-        <div className="ajf-dash__two">
-          <section className="ajf-card ajf-card--purple" aria-labelledby="dash-figures">
-            <header className="ajf-card__head"><span aria-hidden="true">▤</span><h2 id="dash-figures">{t.figures}</h2></header>
-            <ul className="ajf-dash__stats">
-              {figures.map((f) => {
-                const body = (
-                  <>
-                    <span className="ajf-dash__value">{f.value === null ? '—' : fmt.format(f.value)}</span>
-                    <span className="ajf-dash__label">{f.label}</span>
-                    {f.note && <span className="ajf-dash__note">{f.note}</span>}
-                  </>
-                )
-                return <li key={f.label} className={`ajf-dash__stat ajf-tone-${f.tone}`}>{f.href ? <a href={f.href}>{body}</a> : <div>{body}</div>}</li>
-              })}
-            </ul>
-          </section>
-          <section className="ajf-card ajf-card--slate" aria-labelledby="dash-quick">
-            <header className="ajf-card__head"><span aria-hidden="true">⚡</span><h2 id="dash-quick">{t.quick}</h2></header>
-            <ul className="ajf-dash__actions">
-              {actions.map((a) => (
-                <li key={a.href}><a href={a.href} {...(a.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}><span aria-hidden="true">{a.icon}</span>{a.label}</a></li>
-              ))}
-            </ul>
-          </section>
-        </div>
-
-        <section className="ajf-card ajf-card--slate" aria-labelledby="dash-sections">
-          <header className="ajf-card__head"><span aria-hidden="true">▦</span><h2 id="dash-sections">{t.sections}</h2></header>
-          <div className="ajf-dash__groups">
-            {groups.map((g) => (
-              <article key={g.key} className={`ajf-dash__group ajf-group--${g.key}`}>
-                <header><span aria-hidden="true">{g.icon}</span><div><h3>{t.g[g.key][0]}</h3><p>{t.g[g.key][1]}</p></div></header>
-                <ul>
-                  {g.links.map((l) => (
-                    <li key={l.href}><a href={l.href} className={l.alert ? 'is-alert' : ''}>
-                      <span>{l.label}</span>
-                      {typeof l.count === 'number' && <span className={`ajf-dash__count ${l.alert ? 'is-alert' : ''}`}>{fmt.format(l.count)}</span>}
-                    </a></li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {activity.length > 0 && (
-          <section className="ajf-card ajf-card--slate" aria-labelledby="dash-activity">
-            <header className="ajf-card__head"><span aria-hidden="true">↻</span><h2 id="dash-activity">{t.activity}</h2>
-              {isAdmin && <a href="/admin/collections/audit-logs">{t.seeAll} {arrow}</a>}</header>
-            <ul className="ajf-dash__recent">
-              {activity.map((a) => {
-                const inner = (
-                  <>
-                    <span className="ajf-dash__title">{a.label}<small>{a.detail}</small></span>
-                    <time dateTime={a.when}>{date.format(new Date(a.when))}</time>
-                  </>
-                )
-                return <li key={a.key}>{a.href ? <a href={a.href}>{inner}</a> : <div className="ajf-dash__row">{inner}</div>}</li>
-              })}
-            </ul>
-          </section>
-        )}
+        <DashTabs label={t.tabsLabel} tabs={tabs} lang={lang} />
+        <FeedbackHost lang={lang} />
       </div>
     </Gutter>
   )

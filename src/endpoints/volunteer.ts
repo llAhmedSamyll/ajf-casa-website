@@ -10,6 +10,7 @@ import { randomCode } from '../lib/crypto.ts'
 import { bilingualHtml, mailConfigured, sendMailSafe, siteUrl } from '../lib/mail.ts'
 import { passwordChangeProblem } from '../lib/password.ts'
 import { volunteerProfileMissing } from '../lib/volunteerProfile.ts'
+import { canDecideMembership } from '../lib/people.ts'
 import { deleteVolunteerData, runRetention } from '../lib/retention.ts'
 
 const json = async (req: PayloadRequest) => {
@@ -52,7 +53,7 @@ export const applyEndpoint: Endpoint = {
   method: 'post',
   handler: async (req) => {
     const vid = volunteerId(req)
-    if (!vid) throw err('سجّل الدخول بحساب متطوع.', 'Connectez-vous avec votre compte bénévole.', 401)
+    if (!vid) throw err('سجّل الدخول إلى حسابك.', 'Connectez-vous à votre compte.', 401)
     const body = await json(req)
     const oppId = recordId(body.opportunity)
     if (!oppId) throw err('فرصة غير محددة.', 'Mission non précisée.')
@@ -285,6 +286,11 @@ export const membershipDecisionEndpoint: Endpoint = {
     if (!id || (decision !== 'approve' && decision !== 'return')) throw err('طلب غير صالح.', 'Requête invalide.')
     const note = String(body.note ?? '').trim().slice(0, 600)
     if (decision === 'return' && !note) throw err('اكتب ما يجب تصحيحه.', 'Indiquez ce qu’il faut corriger.')
+    // Only a membership form that was really sent can be approved or returned.
+    const person = (await req.payload.findByID({ collection: 'volunteers', id, depth: 0, overrideAccess: true, disableErrors: true, req })) as { memberStatus?: string } | null
+    if (!person) throw err('الحساب غير موجود.', 'Compte introuvable.', 404)
+    if (!canDecideMembership(decision, person.memberStatus))
+      throw err('لا توجد استمارة انخراط تنتظر القرار لهذا الشخص.', 'Aucun formulaire d’adhésion en attente pour cette personne.', 409)
     const year = Number(body.feePaidYear) || new Date().getFullYear()
     const doc = await req.payload.update({
       collection: 'volunteers', id, req, overrideAccess: false,

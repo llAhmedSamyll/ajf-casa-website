@@ -61,8 +61,8 @@ export const PrivateFiles: CollectionConfig = {
  */
 export const VolunteerFiles: CollectionConfig = {
   slug: 'volunteer-files',
-  labels: { singular: { ar: 'ملف متطوع', fr: 'Fichier bénévole' }, plural: { ar: 'ملفات المتطوعين', fr: 'Fichiers bénévoles' } },
-  admin: { group: groups.volunteers, defaultColumns: ['filename', 'kind', 'owner', 'createdAt'], hidden: ({ user }) => !hasRole(user, 'admin', 'volunteerManager') },
+  labels: { singular: { ar: 'صورة أو وثيقة شخصية', fr: 'Photo ou pièce personnelle' }, plural: { ar: 'صور ووثائق الأشخاص', fr: 'Photos et pièces des personnes' } },
+  admin: { group: groups.accounts, defaultColumns: ['filename', 'kind', 'owner', 'createdAt'], hidden: ({ user }) => !hasRole(user, 'admin', 'volunteerManager') },
   access: {
     create: ({ req }) => isVolunteer(req.user) || hasRole(req.user, 'admin', 'volunteerManager'),
     // Owner or the volunteer team only; enforced on every route that serves the file (lib/privateFiles.ts).

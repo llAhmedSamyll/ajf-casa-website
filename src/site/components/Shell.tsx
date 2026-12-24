@@ -6,6 +6,7 @@ import { href, otherLang, type Lang } from '../i18n.ts'
 import { whatsappLink } from '../data.ts'
 import { mapLink } from '../location.ts'
 import { AccountLink } from './account.tsx'
+import { AccountMenu, AccountPanel } from './AccountMenu.tsx'
 import { LangSwitch, MobileMenu, NavLinks, ThemeToggle, type NavItem } from './client.tsx'
 import { Icon, PlatformIcon, platforms, type Platform } from './Icons.tsx'
 
@@ -16,15 +17,11 @@ export function domainLinks(lang: Lang, settings?: SiteSetting) {
     .map((x) => ({ href: `${href(lang, 'domains')}#${x.key}`, label: x.title, icon: x.key }))
 }
 
-export function navItems(lang: Lang, settings?: SiteSetting): NavItem[] {
+export function navItems(lang: Lang): NavItem[] {
   const d = t(lang).nav
-  const domains = domainLinks(lang, settings)
   return [
     { href: href(lang, 'about'), label: d.about, icon: 'building' },
-    {
-      href: href(lang, 'domains'), label: d.domains, icon: 'globe',
-      ...(domains.length ? { children: [{ href: href(lang, 'domains'), label: t(lang).nav.allDomains, exact: true }, ...domains] } : {}),
-    },
+    { href: href(lang, 'domains'), label: d.domains, icon: 'globe' },
     { href: href(lang, 'projects'), label: d.projects, icon: 'box' },
     { href: href(lang, 'volunteer'), label: d.volunteer, icon: 'hand' },
     { href: href(lang, 'news'), label: d.news, icon: 'calendar' },
@@ -48,26 +45,26 @@ export function Brand({ lang, settings, compact }: { lang: Lang; settings: SiteS
 
 export function Header({ lang, settings }: { lang: Lang; settings: SiteSetting }) {
   const d = t(lang)
-  const items = navItems(lang, settings)
+  const items = navItems(lang)
   const to = otherLang(lang)
   return (
     <header className="site-header">
       <div className="container header-row">
         <Brand lang={lang} settings={settings} />
         <nav aria-label={d.menu} className="main-nav">
-          <NavLinks items={items} className="nav-links" subLabel={d.submenu} />
+          <NavLinks items={items} className="nav-links" />
         </nav>
         <div className="header-actions">
           <LangSwitch to={to} label={d.switchTo} title={d.switchLabel} />
           <span className="hide-xs"><ThemeToggle labels={d.theme} /></span>
-          <span className="hide-xs"><AccountLink lang={lang} className="icon-btn" compact /></span>
+          <AccountMenu lang={lang} />
           <Link href={href(lang, 'donate')} className="btn btn-accent btn-sm">
             <Icon name="heart" size={18} />
             <span>{d.nav.donate}</span>
           </Link>
-          <MobileMenu items={[{ href: href(lang), label: d.nav.home, exact: true, icon: 'home' }, ...items, { href: href(lang, 'partners'), label: d.nav.partners, icon: 'users' }]} labels={{ open: d.menu, close: d.close, sub: d.submenu }} head={<Brand lang={lang} settings={settings} />}>
+          <MobileMenu items={[{ href: href(lang), label: d.nav.home, exact: true, icon: 'home' }, ...items, { href: href(lang, 'partners'), label: d.nav.partners, icon: 'users' }]} labels={{ open: d.menu, close: d.close }} head={<Brand lang={lang} settings={settings} />}>
             <div className="drawer-prefs"><ThemeToggle labels={d.theme} /></div>
-            <AccountLink lang={lang} className="btn btn-ghost" />
+            <AccountPanel lang={lang} />
             <Link href={href(lang, 'volunteer')} className="btn btn-primary">{d.cta.volunteer}</Link>
             <Link href={href(lang, 'donate')} className="btn btn-accent">{d.nav.donate}</Link>
           </MobileMenu>
