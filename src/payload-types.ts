@@ -227,6 +227,11 @@ export interface Volunteer {
     ('none' | 'primary' | 'middle' | 'secondary' | 'bac' | 'vocational' | 'bachelor' | 'master' | 'doctorate') | null;
   birthDate?: string | null;
   gender?: ('male' | 'female') | null;
+  /**
+   * إلزامي قبل المشاركة في أي نشاط. يؤكده صاحبه برابط يصله، أو يؤكده الفريق من الزر أعلى الصفحة.
+   */
+  emailVerifiedAt?: string | null;
+  emailVerificationSentAt?: string | null;
   isMinor?: boolean | null;
   guardianConsent?: boolean | null;
   accountStatus?: ('active' | 'suspended') | null;
@@ -444,6 +449,8 @@ export interface Media {
   };
 }
 /**
+ * فريق لوحة التحكم. يمكن إعطاء الدور نفسه لأي عدد من الأشخاص: أنشئ لكل شخص حسابه الخاص واختر دوره.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
@@ -453,6 +460,9 @@ export interface User {
    * يظهر في الترحيب بلوحة التحكم وفي قائمة المستخدمين.
    */
   name?: string | null;
+  /**
+   * مدير: كل شيء. مسؤول التطوع: المتطوعون والمنخرطون والفرص والحضور والصور والوثائق الشخصية. محرر المحتوى: المشاريع والأخبار والصفحات والشركاء والصور، بلا حذف.
+   */
   role: 'admin' | 'editor' | 'volunteerManager';
   updatedAt: string;
   createdAt: string;
@@ -939,6 +949,8 @@ export interface VolunteersSelect<T extends boolean = true> {
   educationLevel?: T;
   birthDate?: T;
   gender?: T;
+  emailVerifiedAt?: T;
+  emailVerificationSentAt?: T;
   isMinor?: T;
   guardianConsent?: T;
   accountStatus?: T;

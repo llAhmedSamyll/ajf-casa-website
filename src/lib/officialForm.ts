@@ -91,7 +91,7 @@ export const CONSENT_TEXT: L = {
 export const CONSENT_VERSION = '2025-2026'
 
 /** Official-form fields a volunteer must fill before submitting the membership form. */
-export const REQUIRED_PROFILE_FIELDS = ['photo', 'familyName', 'firstName', 'educationLevel', 'profession', 'address', 'maritalStatus', 'priorMembership', 'languages', 'committees', 'birthDate'] as const
+export const REQUIRED_PROFILE_FIELDS = ['photo', 'photo2', 'familyName', 'firstName', 'educationLevel', 'profession', 'address', 'maritalStatus', 'priorMembership', 'languages', 'committees', 'birthDate'] as const
 
 /** Identity proof: national ID card (both sides) or passport (photo page). */
 export const idDocTypeOptions: Option[] = [

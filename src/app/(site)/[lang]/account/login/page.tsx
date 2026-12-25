@@ -37,14 +37,14 @@ export default async function Login({ params, searchParams }: PageProps) {
             <p className="muted">{t.chooser.lead}</p>
             <div className="role-grid">
               <Link className="role-card" href={`${href(lang, 'account', 'login')}?as=volunteer`}>
-                <span className="icon-bubble"><Icon name="hand" size={28} /></span>
-                <strong>{t.chooser.volunteer.title}</strong>
-                <span className="muted">{t.chooser.volunteer.text}</span>
+                <span className="icon-bubble"><Icon name="user" size={22} /></span>
+                <span><strong>{t.chooser.volunteer.title}</strong><span className="muted">{t.chooser.volunteer.text}</span></span>
+                <Icon name="arrow" size={16} />
               </Link>
               <a className="role-card" href="/admin" rel="nofollow">
-                <span className="icon-bubble tone-social"><Icon name="shield" size={28} /></span>
-                <strong>{t.chooser.admin.title}</strong>
-                <span className="muted">{t.chooser.admin.text}</span>
+                <span className="icon-bubble tone-social"><Icon name="shield" size={22} /></span>
+                <span><strong>{t.chooser.admin.title}</strong><span className="muted">{t.chooser.admin.text}</span></span>
+                <Icon name="arrow" size={16} />
               </a>
             </div>
           </>

@@ -7,7 +7,8 @@ import { hasRole, isVolunteer } from '../lib/access.ts'
 import { attendanceToken, closeEndedOpportunities, closeOpportunity, QR_SHOWN_BEFORE_MS, qrVisible, scanAttendance, scanWindowOpen } from '../lib/attendance.ts'
 import { audit } from '../lib/audit.ts'
 import { randomCode } from '../lib/crypto.ts'
-import { bilingualHtml, mailConfigured, sendMailSafe, siteUrl } from '../lib/mail.ts'
+import { checkVerificationToken, readVerificationToken, RESEND_WAIT_MS, sendVerificationMail } from '../lib/emailVerification.ts'
+import { bilingualHtml, mailConfigured, sendMail, sendMailSafe, siteUrl } from '../lib/mail.ts'
 import { passwordChangeProblem } from '../lib/password.ts'
 import { volunteerProfileMissing } from '../lib/volunteerProfile.ts'
 import { canDecideMembership } from '../lib/people.ts'
@@ -68,6 +69,9 @@ export const applyEndpoint: Endpoint = {
     if (volunteerProfileMissing(volunteer as never).length)
       throw err('أكمل معلوماتك (الاسم، البريد، المستوى الدراسي، تاريخ الازدياد، الجنس) قبل التقديم.', 'Complétez vos informations (nom, e-mail, niveau d’études, date de naissance, genre) avant de postuler.', 403)
 
+    if (!volunteer.emailVerifiedAt)
+      throw err('أكّد بريدك الإلكتروني أولًا. افتح الرابط الذي أرسلناه إليك، أو اطلب رابطًا جديدًا.', 'Confirmez d’abord votre e-mail : ouvrez le lien reçu ou demandez-en un nouveau.', 403)
+
     const opp = (await req.payload.findByID({ collection: 'opportunities', id: oppId, depth: 0, overrideAccess: true, locale: 'all' }).catch(() => null)) as
       | { id: number; title: { ar?: string; fr?: string }; published?: boolean; state?: string; startsAt: string; endsAt: string; hours: number; applyUntil?: string | null }
       | null
@@ -98,7 +102,7 @@ export const applyEndpoint: Endpoint = {
         html: bilingualHtml(
           { title: opp.title?.ar ?? '', lines: [`توصلنا بطلبك (المرجع ${reference}). سيراجعه فريق الجمعية ونخبرك بالقرار.`] },
           { title: opp.title?.fr ?? '', lines: [`Nous avons reçu votre candidature (référence ${reference}). L’équipe l’examinera et vous informera.`] },
-          { url: `${siteUrl()}/ar/account`, ar: 'متابعة طلباتي', fr: 'Suivre mes candidatures' },
+          { url: `${siteUrl()}/ar/account`, urlFr: `${siteUrl()}/fr/account`, ar: 'متابعة طلباتي', fr: 'Suivre mes candidatures' },
         ),
       })
     const site = await req.payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
@@ -297,6 +301,103 @@ export const membershipDecisionEndpoint: Endpoint = {
       data: (decision === 'approve' ? { memberStatus: 'member', feePaidYear: year } : { memberStatus: 'rejected', membershipNote: note }) as never,
     })
     return Response.json({ id: doc.id, memberStatus: (doc as { memberStatus?: string }).memberStatus })
+  },
+}
+
+/**
+ * POST /api/volunteers/verify-email { token } — opened from the e-mail, signed in or not (phones often open
+ * the link in another browser). The first confirmation also sends "registration complete".
+ */
+export const verifyEmailEndpoint: Endpoint = {
+  path: '/verify-email',
+  method: 'post',
+  handler: async (req) => {
+    const headers = { 'Cache-Control': 'no-store' }
+    const fail = (code: 'invalid' | 'expired', status: number) => Response.json({ ok: false, code }, { status, headers })
+    const token = readVerificationToken((await json(req)).token)
+    if (!token) return fail('invalid', 400)
+    const v = (await req.payload.findByID({ collection: 'volunteers', id: token.id, depth: 0, overrideAccess: true, disableErrors: true })) as { id: number; email?: string | null; emailVerifiedAt?: string | null } | null
+    const check = checkVerificationToken(token, v?.email)
+    if (!v || check === 'invalid') return fail('invalid', 400)
+    if (v.emailVerifiedAt) return Response.json({ ok: true, already: true }, { headers })
+    if (check === 'expired') return fail('expired', 410)
+
+    const { totalDocs: before } = await req.payload.count({ collection: 'audit-logs', overrideAccess: true, where: { and: [{ action: { equals: 'volunteer.emailVerified' } }, { targetId: { equals: String(v.id) } }] } })
+    await req.payload.update({ collection: 'volunteers', id: v.id, overrideAccess: true, data: { emailVerifiedAt: new Date().toISOString() } as never })
+    await audit(req, { action: 'volunteer.emailVerified', targetCollection: 'volunteers', targetId: v.id })
+    if (!before && v.email)
+      await sendMailSafe(req.payload.logger, {
+        to: v.email,
+        subject: 'اكتمل تسجيلك / Inscription terminée',
+        html: bilingualHtml(
+          { title: 'اكتمل تسجيلك كمتطوع', lines: ['تم تأكيد بريدك. يمكنك الآن التقديم على فرص التطوع المفتوحة.', 'الانخراط في الجمعية اختياري ومنفصل عن التطوع.'] },
+          { title: 'Votre inscription est terminée', lines: ['Votre e-mail est confirmé. Vous pouvez maintenant postuler aux missions ouvertes.', 'L’adhésion à l’association est facultative et distincte du bénévolat.'] },
+          { url: `${siteUrl()}/ar/volunteer`, urlFr: `${siteUrl()}/fr/benevolat`, ar: 'فرص التطوع', fr: 'Voir les missions' },
+        ),
+      })
+    return Response.json({ ok: true }, { headers })
+  },
+}
+
+/** POST /api/volunteers/send-verification — a new link to the signed-in person's own address, once a minute at most. */
+export const sendVerificationEndpoint: Endpoint = {
+  path: '/send-verification',
+  method: 'post',
+  handler: async (req) => {
+    const headers = { 'Cache-Control': 'no-store' }
+    const answer = (code: 'sent' | 'already' | 'wait' | 'unavailable' | 'failed' | 'signin', status = 200) => Response.json({ ok: code === 'sent' || code === 'already', code }, { status, headers })
+    const vid = volunteerId(req)
+    if (!vid) return answer('signin', 401)
+    const v = (await req.payload.findByID({ collection: 'volunteers', id: vid, depth: 0, overrideAccess: true })) as { id: number; email?: string | null; firstName?: string | null; emailVerifiedAt?: string | null; emailVerificationSentAt?: string | null }
+    if (v.emailVerifiedAt) return answer('already')
+    if (!mailConfigured() || !v.email) return answer('unavailable', 503)
+    if (v.emailVerificationSentAt && Date.now() - new Date(v.emailVerificationSentAt).getTime() < RESEND_WAIT_MS) return answer('wait', 429)
+    const mark = (at: string | null) => req.payload.update({ collection: 'volunteers', id: vid, overrideAccess: true, data: { emailVerificationSentAt: at } as never })
+    await mark(new Date().toISOString())
+    try {
+      await sendVerificationMail({ id: v.id, email: v.email, firstName: v.firstName })
+    } catch (e) {
+      req.payload.logger.error({ err: e, msg: 'verification mail not sent' })
+      await mark(null)
+      return answer('failed', 502)
+    }
+    return answer('sent')
+  },
+}
+
+/** POST /api/volunteers/:id/confirm-email — the team confirms an address by hand (checked by phone or at the office); recorded. */
+export const confirmEmailEndpoint: Endpoint = {
+  path: '/:id/confirm-email',
+  method: 'post',
+  handler: async (req) => {
+    if (!hasRole(req.user, 'admin', 'volunteerManager')) throw err('غير مسموح.', 'Non autorisé.', 403)
+    const id = recordId(req.routeParams?.id)
+    const v = id ? ((await req.payload.findByID({ collection: 'volunteers', id, depth: 0, overrideAccess: true, disableErrors: true })) as { emailVerifiedAt?: string | null } | null) : null
+    if (!id || !v) throw err('الحساب غير موجود.', 'Compte introuvable.', 404)
+    if (!v.emailVerifiedAt) {
+      await req.payload.update({ collection: 'volunteers', id, overrideAccess: true, req, data: { emailVerifiedAt: new Date().toISOString() } as never })
+      await audit(req, { action: 'volunteer.emailVerifiedByTeam', targetCollection: 'volunteers', targetId: id })
+    }
+    return Response.json({ ok: true })
+  },
+}
+
+/** POST /api/mail-test — administrators: sends a short message to their own address, to check the Resend settings. */
+export const mailTestEndpoint: Endpoint = {
+  path: '/mail-test',
+  method: 'post',
+  handler: async (req) => {
+    if (!hasRole(req.user, 'admin')) throw err('غير مسموح.', 'Non autorisé.', 403)
+    if (!mailConfigured()) throw err('إرسال البريد غير مفعّل: أضف RESEND_API_KEY وMAIL_FROM في الاستضافة.', 'E-mails non configurés : ajoutez RESEND_API_KEY et MAIL_FROM chez l’hébergeur.', 409)
+    const to = String((req.user as { email?: string }).email ?? '')
+    try {
+      await sendMail({ to, subject: 'رسالة تجريبية / Message de test — AJF CASA', html: bilingualHtml({ title: 'البريد يعمل', lines: ['وصلتك هذه الرسالة لأن إعداد إرسال البريد صحيح.'] }, { title: 'Les e-mails fonctionnent', lines: ['Vous recevez ce message : l’envoi d’e-mails est bien configuré.'] }) })
+    } catch (e) {
+      req.payload.logger.error({ err: e, msg: 'test mail not sent' })
+      const detail = String((e as Error).message ?? '').slice(0, 180)
+      throw err(`لم تُرسل الرسالة: ${detail}`, `Message non envoyé : ${detail}`, 502)
+    }
+    return Response.json({ ok: true })
   },
 }
 

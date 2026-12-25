@@ -128,13 +128,13 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
   }
   return (
     <form className="form" onSubmit={submit}>
-      <div className="form-row">
+      <div className="form-row is-pair">
         <Field label={t.firstName}><input name="firstName" required autoComplete="given-name" /></Field>
         <Field label={t.familyName}><input name="familyName" required autoComplete="family-name" /></Field>
       </div>
       <Field label={t.email}><input name="email" type="email" required autoComplete="email" dir="ltr" /></Field>
       <Field label={t.phone} hint={t.phoneHint}><input name="phone" type="tel" required autoComplete="tel" dir="ltr" /></Field>
-      <div className="form-row">
+      <div className="form-row is-pair">
         <Field label={ta(lang).me.education}>
           <select name="educationLevel" required defaultValue="">
             <option value="" disabled>{ta(lang).me.choose}</option>
@@ -224,6 +224,85 @@ export function AccountLink({ lang, className = 'btn btn-outline btn-sm hide-sm'
     <Link href={to} className={className} prefetch={session?.kind === 'staff' ? false : undefined}>
       <Icon name="users" size={18} /><span>{session?.kind === 'staff' ? t.menu.dashboard : session ? t.account : t.signIn}</span>
     </Link>
+  )
+}
+
+/**
+ * Confirming the e-mail address: required before joining any event (the server refuses otherwise).
+ * Sends or resends the link, and notices by itself when the person comes back after confirming.
+ */
+export function VerifyEmail({ lang, email, sentBefore, onVerified }: { lang: Lang; email: string; sentBefore: boolean; onVerified?: () => void }) {
+  const t = ta(lang).verify
+  const router = useRouter()
+  const [sent, setSent] = useState(sentBefore)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const check = async (quiet: boolean) => {
+    const d = await fetch('/api/volunteers/me', { credentials: 'include', cache: 'no-store' }).then((r) => r.json()).catch(() => null)
+    if (d?.user?.emailVerifiedAt) {
+      setCode('already')
+      if (onVerified) onVerified()
+      else router.refresh()
+    } else if (!quiet) setCode(d ? (d.user ? 'notYet' : 'signin') : 'failed')
+  }
+  const latest = useRef(check)
+  useEffect(() => { latest.current = check })
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === 'visible') void latest.current(true) }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [])
+  const send = async () => {
+    setBusy(true)
+    const d = await postJSON('/api/volunteers/send-verification', {}).then((r) => r.json()).catch(() => null) as { code?: string } | null
+    setBusy(false)
+    const c = d?.code && t.codes[d.code] ? d.code : 'failed'
+    setCode(c)
+    if (c === 'sent' || c === 'wait') setSent(true)
+    if (c === 'already') void check(true)
+  }
+  return (
+    <section className="verify-box" aria-label={t.title}>
+      <span className="icon-bubble tone-solidarity"><Icon name="mail" size={22} /></span>
+      <div>
+        <strong>{t.title}</strong>
+        <p>{sent ? t.text : t.textNew} <bdi dir="ltr">{email}</bdi></p>
+        {code && <Alert tone={code === 'sent' || code === 'already' ? 'ok' : 'err'}>{t.codes[code]}</Alert>}
+        <div className="form-actions">
+          <button type="button" className={`btn btn-sm ${sent ? 'btn-ghost' : 'btn-primary'}`} disabled={busy} onClick={() => void send()}>{sent ? t.again : t.send}</button>
+          {sent && <button type="button" className="btn btn-sm btn-primary" onClick={() => void check(false)}>{t.check}</button>}
+          {code === 'unavailable' && <Link className="btn btn-sm btn-ghost" href={href(lang, 'contact')}>{t.contact}</Link>}
+        </div>
+        {sent && <p className="muted verify-hint">{t.spam}</p>}
+      </div>
+    </section>
+  )
+}
+
+/** The page the e-mail link opens: confirms straight away, signed in or not. */
+export function ConfirmEmail({ lang, token }: { lang: Lang; token: string }) {
+  const t = ta(lang).verify.page
+  const [state, setState] = useState<'working' | 'ok' | 'expired' | 'invalid' | 'error'>('working')
+  const [run, setRun] = useState(0)
+  useEffect(() => {
+    let live = true
+    void postJSON('/api/volunteers/verify-email', { token })
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; code?: string }) => { if (live) setState(d.ok ? 'ok' : d.code === 'expired' ? 'expired' : d.code === 'invalid' ? 'invalid' : 'error') })
+      .catch(() => { if (live) setState('error') })
+    return () => { live = false }
+  }, [token, run])
+  return (
+    <div className={`verify-result is-${state}`} role="status">
+      <span className="verify-result-icon" aria-hidden="true"><Icon name={state === 'ok' ? 'check' : state === 'working' ? 'hourglass' : 'warning'} size={28} /></span>
+      <h1>{state === 'error' ? t.title : state === 'working' ? t.working : t[state]}</h1>
+      {state !== 'working' && <p className="muted">{state === 'ok' ? t.okText : state === 'error' ? t.error : t.badText}</p>}
+      <div className="form-actions">
+        {state === 'ok' && <Link className="btn btn-primary" href={href(lang, 'volunteer')}>{t.browse}</Link>}
+        {state === 'error' && <button type="button" className="btn btn-primary" onClick={() => { setState('working'); setRun((n) => n + 1) }}>{t.retry}</button>}
+        {state !== 'working' && <Link className={`btn ${state === 'expired' || state === 'invalid' ? 'btn-primary' : 'btn-ghost'}`} href={href(lang, 'account')}>{t.account}</Link>}
+      </div>
+    </div>
   )
 }
 
@@ -340,6 +419,10 @@ export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunit
     )
   }
 
+  // The server refuses an application until the address is confirmed.
+  if (!me.emailVerifiedAt)
+    return <VerifyEmail lang={lang} email={String(me.email ?? '')} sentBefore={Boolean(me.emailVerificationSentAt)} onVerified={() => setMe({ ...me, emailVerifiedAt: new Date().toISOString() })} />
+
   return (
     <form className="form apply-box" onSubmit={async (e) => {
       e.preventDefault()
@@ -441,12 +524,12 @@ export function VolunteerProfileForm({ lang, initial, locked }: { lang: Lang; in
       <p className="muted">{t.lead}</p>
       {missing.length > 0 && <p className="notice notice-info"><Icon name="shield" /><span>{t.missing} {missing.map((m) => labelOf[m]).join(lang === 'ar' ? '، ' : ', ')}</span></p>}
       {locked && <p className="muted lock-note">{t.locked}</p>}
-      <div className="form-row">
+      <div className="form-row is-pair">
         <Field label={tr.firstName}><input name="firstName" required defaultValue={String(initial.firstName ?? '')} disabled={locked} autoComplete="given-name" maxLength={150} /></Field>
         <Field label={tr.familyName}><input name="familyName" required defaultValue={String(initial.familyName ?? '')} disabled={locked} autoComplete="family-name" maxLength={150} /></Field>
       </div>
       <Field label={tr.email}><input name="email" type="email" required defaultValue={String(initial.email ?? '')} disabled={locked} dir="ltr" autoComplete="email" /></Field>
-      <div className="form-row">
+      <div className="form-row is-pair">
         <Field label={t.education}>
           <select name="educationLevel" required defaultValue={String(initial.educationLevel ?? '')} disabled={locked}>
             <option value="" disabled>{t.choose}</option>
@@ -892,7 +975,7 @@ export function ProfileForm({ lang, initial, collectNationalId }: { lang: Lang; 
           <span className="field-label">{u.photos}</span>
           <div className="file-grid">
             <FileSlot lang={lang} field="photo" kind="photo" volunteerId={initial.id} current={v.photo as FileRef} label={u.photo1} accept="image/jpeg,image/png,image/webp" onChange={(x) => set('photo', x)} />
-            <FileSlot lang={lang} field="photo2" kind="photo" volunteerId={initial.id} current={v.photo2 as FileRef} label={`${u.photo2} ${t.optional}`} accept="image/jpeg,image/png,image/webp" onChange={(x) => set('photo2', x)} />
+            <FileSlot lang={lang} field="photo2" kind="photo" volunteerId={initial.id} current={v.photo2 as FileRef} label={u.photo2} accept="image/jpeg,image/png,image/webp" onChange={(x) => set('photo2', x)} />
           </div>
           <span className="field-hint">{u.photosHint}</span>
         </div>

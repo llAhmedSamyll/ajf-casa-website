@@ -2,8 +2,11 @@ import { Gutter } from '@payloadcms/ui'
 import type { ServerProps, Where } from 'payload'
 
 import { emptyBankFields } from '../../lib/donation.ts'
+import { verifiedIds } from '../../lib/emailVerification.ts'
+import { mailConfigured } from '../../lib/mail.ts'
 import { getVolunteerRules } from '../../globals/VolunteerSettings.ts'
 import { applicationCounts, membersWhere, membersWhoVolunteer, volunteersWhere } from '../../lib/people.ts'
+import { Fa, type FaName } from '../Fa.tsx'
 import { BankStatus } from './BankStatus.tsx'
 import { ActionButton, DashTabs, FeedbackHost, TabLink, type DashTab } from './DashboardUI.tsx'
 import { DataList, Help, SectionHead, Status } from './DashList.tsx'
@@ -20,36 +23,35 @@ const copy = {
     roles: { admin: 'مدير', editor: 'محرر المحتوى', volunteerManager: 'مسؤول التطوع' } as Record<string, string>,
     roleCan: {
       admin: 'يمكنك كل شيء: الطلبات، الانخراط، فرص التطوع، المحتوى، إعدادات الموقع والمستخدمون.',
-      editor: 'يمكنك إدارة محتوى الموقع (المشاريع، الأخبار، الصفحات، الصور) وفرص التطوع.',
-      volunteerManager: 'تدير المتطوعين وطلباتهم، والمنخرطين وطلبات انخراطهم، والحضور وفرص التطوع.',
+      editor: 'تدير محتوى الموقع: المشاريع، الأخبار، الصفحات، الشركاء والصور.',
+      volunteerManager: 'تراجع طلبات التطوع والانخراط، وتدير الفرص والمتقدمين، وتمسح الحضور وبطاقات العضوية.',
     } as Record<string, string>,
     tabs: { overview: 'البداية', volunteers: 'المتطوعون', members: 'المنخرطون', opportunities: 'فرص التطوع', content: 'محتوى الموقع', settings: 'الإعدادات' },
-    next: 'الخطوة التالية', allClear: 'لا شيء ينتظرك الآن.', allClearHint: 'يمكنك إضافة فرصة تطوع جديدة أو خبر جديد.',
+    group: { waiting: 'ما ينتظرك', work: 'أقسام العمل' },
+    allClear: 'لا شيء ينتظرك الآن.',
     nextDo: {
       applications: (n: number) => `راجع ${n} ${n === 1 ? 'طلب تطوع' : 'طلبات تطوع'}`, membership: (n: number) => `راجع ${n} ${n === 1 ? 'طلب انخراط' : 'طلبات انخراط'}`,
       edits: (n: number) => `${n} ${n === 1 ? 'طلب' : 'طلبات'} تعديل استمارة`, drafts: (n: number) => `${n} ${n === 1 ? 'محتوى غير منشور' : 'محتويات غير منشورة'}`,
     },
-    start: 'ابدأ', areasTitle: 'أقسام العمل',
-    areas: {
+        areas: {
       volunteers: ['حساب بسيط، يقدّمون على فرص التطوع', (n: number) => `${n} طلبات تطوع تنتظر`, 'لا طلبات تنتظر'],
       members: ['استمارة + 100 درهم + بطاقة عضوية', (n: number) => `${n} طلبات انخراط تنتظر`, 'لا طلبات تنتظر'],
       opportunities: ['إضافة نشاط، فتح أو إغلاق التسجيل', (n: number) => `${n} مفتوحة للتسجيل`, 'لا فرصة مفتوحة'],
-      scan: ['تسجيل حضور المتطوعين يوم النشاط', (n: number) => `${n} نشاط اليوم`, 'لا نشاط اليوم'],
       content: ['المشاريع والأخبار والصفحات والصور', (n: number) => `${n} غير منشور بعد`, 'كل شيء منشور'],
       settings: ['الموقع والتطوع والتبرع والمستخدمون', null, 'للمدير فقط'],
-    } as Record<string, [string, ((n: number) => string) | null, string]>, scanTab: 'مسح الحضور', figures: 'أرقام الجمعية', everything: 'كل أقسام الإدارة', activity: 'آخر العمليات',
+    } as Record<string, [string, ((n: number) => string) | null, string]>, figures: 'أرقام الجمعية', everything: 'كل أقسام الإدارة', activity: 'آخر العمليات',
     s: { members: 'أعضاء منخرطون', volunteers: 'متطوعون', both: 'منخرطون يتطوعون أيضًا', paid: (y: number) => `أدّوا واجب ${y}`, waiting: 'طلبات تطوع تنتظر', requests: 'طلبات انخراط تنتظر', hours: 'ساعات تطوع محتسبة', missions: 'فرص مفتوحة للتسجيل', projects: 'مشاريع منشورة', news: 'أخبار منشورة' },
     open: 'فتح', edit: 'تعديل', view: 'عرض', seeAll: 'عرض الكل مع البحث والتصفية', newOpp: 'فرصة تطوع جديدة', newProject: 'مشروع جديد', newNews: 'خبر جديد', site: 'عرض الموقع',
     app: {
       help: 'طلب التطوع يعني أن متطوعًا يريد المشاركة في نشاط محدد. قبوله لا يجعله عضوًا منخرطًا: الانخراط مسار منفصل (استمارة + 100 درهم).',
-      more: 'عند القبول أو الانتظار أو الرفض يصل المتطوع بريد تلقائي. يوم النشاط يظهر للمقبولين رمز الحضور، وتمسحه أنت من «مسح QR».',
+      more: 'يجب أن يؤكد المتطوع بريده قبل التقديم والقبول. عند القبول أو الانتظار أو الرفض يصله بريد تلقائي (إن كان إرسال البريد مفعّلًا). يوم النشاط يظهر للمقبولين رمز الحضور، وتمسحه أنت من «مسح QR».',
       moreLabel: 'ماذا يحدث بعد قراري؟', pending: 'تنتظر قرارك', decided: 'آخر القرارات',
       cols: { volunteer: 'المتطوع', activity: 'النشاط', sent: 'أُرسل', status: 'الحالة' },
       accept: 'قبول', wait: 'انتظار', reject: 'رفض', back: 'إعادة للمراجعة',
       acceptQ: 'قبول هذا المتطوع في النشاط؟', acceptMsg: 'سيصله بريد يخبره بالقبول، وسيظهر له رمز الحضور يوم النشاط.',
       waitQ: 'وضعه في لائحة الانتظار؟', waitMsg: 'سيصله بريد يخبره أنه في لائحة الانتظار.',
       rejectQ: 'عدم قبول هذا الطلب؟', rejectMsg: 'سيصله بريد لطيف يخبره بعدم القبول. يمكنك إعادته للمراجعة لاحقًا.',
-      accepted: 'تم القبول وأُرسل البريد.', waited: 'وُضع في لائحة الانتظار.', rejected: 'تم تسجيل عدم القبول.', backDone: 'أُعيد الطلب إلى المراجعة.',
+      accepted: 'تم القبول.', emailNo: 'البريد غير مؤكد', emailHint: 'لا يمكن القبول قبل تأكيد البريد.', confirmEmail: 'تأكيد البريد يدويًا', confirmEmailQ: 'هل تحققت من أن هذا البريد لصاحب الطلب؟', confirmEmailMsg: 'استعمله فقط إن تحققت منه بنفسك (بالهاتف أو بالمقر). يُسجَّل في سجل العمليات.', emailDone: 'أُكّد البريد.', waited: 'وُضع في لائحة الانتظار.', rejected: 'تم تسجيل عدم القبول.', backDone: 'أُعيد الطلب إلى المراجعة.',
       empty: 'لا توجد طلبات تنتظر قرارك. ستظهر هنا عندما يقدّم متطوع على فرصة.', emptyDecided: 'لم تُتخذ قرارات بعد.',
       status: { submitted: 'جديد', reviewing: 'قيد المراجعة', accepted: 'مقبول', waitlisted: 'انتظار', rejected: 'غير مقبول', withdrawn: 'ألغاه المتطوع' } as Record<string, string>,
     },
@@ -90,6 +92,9 @@ const copy = {
         audit: ['سجل العمليات', 'من فعل ماذا ومتى (بدون أي بيانات شخصية).'],
         files: ['الملفات الخاصة', 'نماذج ووثائق داخلية لا تظهر على الموقع.'],
       } as Record<string, [string, string]>,
+      list: 'كل الإعدادات', team: 'الفريق والأدوار', teamText: 'الدور نفسه يمكن إعطاؤه لأكثر من شخص. لكل شخص حساب خاص به.', addUser: 'إضافة شخص', nobody: 'لا أحد بعد',
+      mail: 'إرسال البريد الإلكتروني', mailOn: 'مفعّل', mailOff: 'غير مفعّل', mailOnText: 'تُرسل رسائل التأكيد والتسجيل والقبول واستعادة كلمة المرور تلقائيًا.',
+      mailOffText: 'لا تُرسل أي رسالة الآن: لن يستطيع المتطوعون الجدد تأكيد بريدهم بأنفسهم، ويمكنك تأكيده يدويًا من قائمة المتطوعين. للتفعيل أضف RESEND_API_KEY وMAIL_FROM في Vercel ثم أعد النشر.', mailTest: 'إرسال رسالة تجريبية إليّ', mailSent: 'أُرسلت الرسالة التجريبية إلى بريدك.',
     },
     groups: {
       volunteers: 'المتطوعون', members: 'المنخرطون', accounts: 'سجل الحسابات', content: 'محتوى الموقع', media: 'الصور', admin: 'الإدارة',
@@ -102,7 +107,7 @@ const copy = {
     acts: {
       'volunteer.registered': 'إنشاء حساب متطوع', 'volunteer.updated': 'تعديل بيانات حساب', 'volunteer.deleted': 'حذف حساب', 'membership.submitted': 'إرسال استمارة انخراط', 'membership.approved': 'قبول انخراط',
       'membership.returned': 'إرجاع استمارة', 'membership.fileViewed': 'فتح ملف عضو', 'application.submitted': 'طلب تطوع جديد', 'application.statusChanged': 'تغيير حالة طلب', 'attendance.scanned': 'تسجيل حضور',
-      'volunteer.passwordChanged': 'تغيير كلمة مرور', 'settings.changed': 'تغيير الإعدادات', 'volunteer.nationalIdViewed': 'اطلاع على رقم البطاقة',
+      'volunteer.passwordChanged': 'تغيير كلمة مرور', 'volunteer.emailVerified': 'تأكيد بريد', 'volunteer.emailVerifiedByTeam': 'تأكيد بريد يدويًا', 'settings.changed': 'تغيير الإعدادات', 'volunteer.nationalIdViewed': 'اطلاع على رقم البطاقة',
       'volunteer.editRequested': 'طلب تعديل استمارة', 'volunteer.editApproved': 'السماح بتعديل', 'volunteer.editRefused': 'رفض طلب تعديل', 'volunteer.editUsed': 'تعديل استمارة', 'volunteer.editLocked': 'قفل الاستمارة',
       'membership.changed': 'تغيير حالة الانخراط', 'application.withdrawn': 'سحب طلب', 'attendance.credited': 'احتساب ساعات', 'event.closed': 'إغلاق نشاط', 'retention.cleanup': 'حذف بيانات قديمة',
     } as Record<string, string>,
@@ -113,36 +118,35 @@ const copy = {
     roles: { admin: 'Administrateur', editor: 'Éditeur', volunteerManager: 'Responsable bénévoles' } as Record<string, string>,
     roleCan: {
       admin: 'Vous pouvez tout faire : candidatures, adhésions, missions, contenu, réglages du site et utilisateurs.',
-      editor: 'Vous gérez le contenu du site (projets, actualités, pages, images) et les missions bénévoles.',
-      volunteerManager: 'Vous gérez les bénévoles et leurs candidatures, les membres et leurs adhésions, la présence et les missions.',
+      editor: 'Vous gérez le contenu du site : projets, actualités, pages, partenaires et images.',
+      volunteerManager: 'Vous examinez candidatures et adhésions, gérez les missions, et scannez présences et cartes de membre.',
     } as Record<string, string>,
     tabs: { overview: 'Accueil', volunteers: 'Bénévoles', members: 'Membres', opportunities: 'Missions', content: 'Contenu du site', settings: 'Réglages' },
-    next: 'Prochaine étape', allClear: 'Rien ne vous attend pour l’instant.', allClearHint: 'Vous pouvez ajouter une nouvelle mission ou une actualité.',
+    group: { waiting: 'À traiter', work: 'Espaces de travail' },
+    allClear: 'Rien ne vous attend pour l’instant.',
     nextDo: {
       applications: (n: number) => `Examiner ${n} candidature${n > 1 ? 's' : ''}`, membership: (n: number) => `Examiner ${n} demande${n > 1 ? 's' : ''} d’adhésion`,
       edits: (n: number) => `${n} demande${n > 1 ? 's' : ''} de modification`, drafts: (n: number) => `${n} contenu${n > 1 ? 's' : ''} non publié${n > 1 ? 's' : ''}`,
     },
-    start: 'Commencer', areasTitle: 'Vos espaces de travail',
-    areas: {
+        areas: {
       volunteers: ['Compte simple, postulent aux missions', (n: number) => `${n} candidature${n > 1 ? 's' : ''} à décider`, 'Rien en attente'],
       members: ['Formulaire + 100 MAD + carte de membre', (n: number) => `${n} adhésion${n > 1 ? 's' : ''} à examiner`, 'Rien en attente'],
       opportunities: ['Ajouter une action, ouvrir ou fermer les inscriptions', (n: number) => `${n} ouverte${n > 1 ? 's' : ''}`, 'Aucune mission ouverte'],
-      scan: ['Noter la présence le jour de l’action', (n: number) => `${n} aujourd’hui`, 'Pas d’action aujourd’hui'],
       content: ['Projets, actualités, pages et images', (n: number) => `${n} non publié${n > 1 ? 's' : ''}`, 'Tout est publié'],
       settings: ['Site, bénévolat, dons et utilisateurs', null, 'Administrateur uniquement'],
-    } as Record<string, [string, ((n: number) => string) | null, string]>, scanTab: 'Présence (scan)', figures: 'Chiffres de l’association', everything: 'Toutes les sections', activity: 'Activité récente',
+    } as Record<string, [string, ((n: number) => string) | null, string]>, figures: 'Chiffres de l’association', everything: 'Toutes les sections', activity: 'Activité récente',
     s: { members: 'Membres adhérents', volunteers: 'Bénévoles', both: 'Membres aussi bénévoles', paid: (y: number) => `Cotisation ${y} réglée`, waiting: 'Candidatures en attente', requests: 'Adhésions en attente', hours: 'Heures créditées', missions: 'Missions ouvertes', projects: 'Projets publiés', news: 'Actualités publiées' },
     open: 'Ouvrir', edit: 'Modifier', view: 'Voir', seeAll: 'Tout voir, avec recherche et filtres', newOpp: 'Nouvelle mission', newProject: 'Nouveau projet', newNews: 'Nouvelle actualité', site: 'Voir le site',
     app: {
       help: 'Une candidature, c’est un bénévole qui veut participer à une action précise. L’accepter n’en fait pas un membre adhérent : l’adhésion est un parcours distinct (formulaire + 100 MAD).',
-      more: 'Acceptation, attente ou refus : le bénévole reçoit un e-mail automatique. Le jour J, les acceptés voient leur code de présence, que vous scannez depuis « Scanner un QR ».',
+      more: 'Le bénévole doit confirmer son e-mail avant de postuler et d’être accepté. Acceptation, attente ou refus : il reçoit un e-mail automatique (si l’envoi est activé). Le jour J, les acceptés voient leur code de présence, que vous scannez depuis « Scanner un QR ».',
       moreLabel: 'Que se passe-t-il après ma décision ?', pending: 'À décider', decided: 'Dernières décisions',
       cols: { volunteer: 'Bénévole', activity: 'Action', sent: 'Envoyée', status: 'Statut' },
       accept: 'Accepter', wait: 'Attente', reject: 'Refuser', back: 'Remettre en examen',
       acceptQ: 'Accepter ce bénévole pour cette action ?', acceptMsg: 'Il recevra un e-mail d’acceptation et verra son code de présence le jour J.',
       waitQ: 'Le mettre sur liste d’attente ?', waitMsg: 'Il recevra un e-mail l’informant qu’il est sur liste d’attente.',
       rejectQ: 'Ne pas retenir cette candidature ?', rejectMsg: 'Il recevra un e-mail aimable. Vous pourrez la remettre en examen plus tard.',
-      accepted: 'Candidature acceptée, e-mail envoyé.', waited: 'Mise sur liste d’attente.', rejected: 'Candidature non retenue.', backDone: 'Candidature remise en examen.',
+      accepted: 'Candidature acceptée.', emailNo: 'E-mail non confirmé', emailHint: 'Acceptation impossible avant confirmation de l’e-mail.', confirmEmail: 'Confirmer l’e-mail à la main', confirmEmailQ: 'Avez-vous vérifié que cet e-mail est bien le sien ?', confirmEmailMsg: 'À utiliser seulement si vous l’avez vérifié vous-même (téléphone ou siège). C’est noté dans le journal.', emailDone: 'E-mail confirmé.', waited: 'Mise sur liste d’attente.', rejected: 'Candidature non retenue.', backDone: 'Candidature remise en examen.',
       empty: 'Aucune candidature en attente. Elles apparaîtront ici quand un bénévole postulera.', emptyDecided: 'Aucune décision pour l’instant.',
       status: { submitted: 'Nouvelle', reviewing: 'En examen', accepted: 'Acceptée', waitlisted: 'Attente', rejected: 'Non retenue', withdrawn: 'Retirée' } as Record<string, string>,
     },
@@ -183,6 +187,9 @@ const copy = {
         audit: ['Journal des opérations', 'Qui a fait quoi et quand (sans données personnelles).'],
         files: ['Fichiers privés', 'Modèles et documents internes, jamais publiés sur le site.'],
       } as Record<string, [string, string]>,
+      list: 'Tous les réglages', team: 'Équipe et rôles', teamText: 'Un même rôle peut être donné à plusieurs personnes. Chacun a son propre compte.', addUser: 'Ajouter une personne', nobody: 'Personne pour l’instant',
+      mail: 'Envoi des e-mails', mailOn: 'Activé', mailOff: 'Non activé', mailOnText: 'Confirmation, inscription, acceptation et mot de passe oublié partent automatiquement.',
+      mailOffText: 'Aucun message ne part pour l’instant : les nouveaux bénévoles ne peuvent pas confirmer leur e-mail seuls, mais vous pouvez le faire à la main depuis la liste des bénévoles. Pour activer : ajoutez RESEND_API_KEY et MAIL_FROM dans Vercel puis redéployez.', mailTest: 'M’envoyer un message de test', mailSent: 'Message de test envoyé à votre adresse.',
     },
     groups: {
       volunteers: 'Bénévoles', members: 'Membres', accounts: 'Registre des comptes', content: 'Contenu du site', media: 'Images', admin: 'Administration',
@@ -195,14 +202,14 @@ const copy = {
     acts: {
       'volunteer.registered': 'Compte bénévole créé', 'volunteer.updated': 'Compte modifié', 'volunteer.deleted': 'Compte supprimé', 'membership.submitted': 'Adhésion envoyée', 'membership.approved': 'Adhésion validée',
       'membership.returned': 'Formulaire renvoyé', 'membership.fileViewed': 'Dossier ouvert', 'application.submitted': 'Nouvelle candidature', 'application.statusChanged': 'Statut modifié', 'attendance.scanned': 'Présence enregistrée',
-      'volunteer.passwordChanged': 'Mot de passe changé', 'settings.changed': 'Réglages modifiés', 'volunteer.nationalIdViewed': 'Consultation du n° CIN',
+      'volunteer.passwordChanged': 'Mot de passe changé', 'volunteer.emailVerified': 'E-mail confirmé', 'volunteer.emailVerifiedByTeam': 'E-mail confirmé à la main', 'settings.changed': 'Réglages modifiés', 'volunteer.nationalIdViewed': 'Consultation du n° CIN',
       'volunteer.editRequested': 'Modification demandée', 'volunteer.editApproved': 'Modification autorisée', 'volunteer.editRefused': 'Modification refusée', 'volunteer.editUsed': 'Formulaire modifié', 'volunteer.editLocked': 'Formulaire verrouillé',
       'membership.changed': 'Adhésion modifiée', 'application.withdrawn': 'Candidature retirée', 'attendance.credited': 'Heures créditées', 'event.closed': 'Mission clôturée', 'retention.cleanup': 'Nettoyage des données',
     } as Record<string, string>,
   },
 }
 
-type AppDoc = { id: number; volunteerName?: string | null; status: string; createdAt: string; decidedAt?: string | null; motivation?: string | null; opportunityTitle?: { ar?: string | null; fr?: string | null; startsAt?: string | null } | null }
+type AppDoc = { id: number; volunteer?: number | { id: number } | null; volunteerName?: string | null; status: string; createdAt: string; decidedAt?: string | null; motivation?: string | null; opportunityTitle?: { ar?: string | null; fr?: string | null; startsAt?: string | null } | null }
 type OppDoc = { id: number; title?: string | null; startsAt: string; state: string; published?: boolean | null; capacity?: number | null }
 
 /**
@@ -219,7 +226,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const isAdmin = role === 'admin'
   const people = isAdmin || role === 'volunteerManager'
   const content = isAdmin || role === 'editor'
-  const missions = isAdmin || role === 'editor' || role === 'volunteerManager'
+  const missions = people
   const sys = { overrideAccess: true, depth: 0 } as const
   const count = async (collection: string, where?: Where) => (await payload.count({ collection: collection as never, where, overrideAccess: true })).totalDocs
   const startOfDay = new Date(); startOfDay.setUTCHours(0, 0, 0, 0)
@@ -245,7 +252,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const year = new Date().getFullYear()
   const [pendingApps, decidedApps, pendingMembers, editRequests, members, volunteers, openMissions, todayEvents, paidMembers, latestVolunteers, latestMembers] = await Promise.all([
     people ? safe(() => payload.find({ collection: 'applications', where: { status: { in: ['submitted', 'reviewing'] } }, sort: 'createdAt', limit: 50, ...sys }).then((r) => r.docs as unknown as AppDoc[]), []) : [],
-    people ? safe(() => payload.find({ collection: 'applications', where: { status: { in: ['accepted', 'waitlisted', 'rejected'] } }, sort: '-updatedAt', limit: 8, ...sys }).then((r) => r.docs as unknown as AppDoc[]), []) : [],
+    people ? safe(() => payload.find({ collection: 'applications', where: { status: { in: ['accepted', 'waitlisted', 'rejected'] } }, sort: '-updatedAt', limit: 5, ...sys }).then((r) => r.docs as unknown as AppDoc[]), []) : [],
     people ? safe(() => payload.find({ collection: 'volunteers', where: { memberStatus: { equals: 'pending' } }, sort: 'membershipSubmittedAt', limit: 50, ...sys }).then((r) => r.docs as unknown as Person[]), []) : [],
     people ? safe(() => payload.find({ collection: 'volunteers', where: { editStatus: { equals: 'requested' } }, sort: 'editRequestedAt', limit: 50, ...sys }).then((r) => r.docs as unknown as Person[]), []) : [],
     people ? safe(() => count('volunteers', { memberStatus: { equals: 'member' } }), null) : null,
@@ -284,27 +291,32 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
     : [null, null]
   const rules = isAdmin ? await safe<Awaited<ReturnType<typeof getVolunteerRules>> | null>(() => getVolunteerRules(payload as never), null) : null
   const bank = isAdmin ? await safe(async () => emptyBankFields(await payload.findGlobal({ slug: 'donation-settings', ...sys }) as never), null) : null
+  const applicant = (a: AppDoc) => Number(typeof a.volunteer === 'object' ? a.volunteer?.id : a.volunteer) || 0
+  // On failure everyone counts as confirmed here: the server still refuses an acceptance that is not allowed.
+  const confirmed = people ? await safe<Set<number> | null>(() => verifiedIds(payload, pendingApps.map(applicant).filter(Boolean)), null) : null
+  const unconfirmed = (a: AppDoc) => Boolean(confirmed && !confirmed.has(applicant(a)))
+  const team = isAdmin ? await safe(async () => (await payload.find({ collection: 'users', limit: 200, sort: 'name', ...sys })).docs as { id: number; name?: string | null; email: string; role?: string | null }[], []) : []
+  const mailOn = mailConfigured()
   const activity = isAdmin
     ? await safe(async () => (await payload.find({ collection: 'audit-logs', sort: '-createdAt', limit: 10, ...sys })).docs as { id: number; action: string; createdAt: string; actorEmail?: string; actorType?: string }[], [])
     : []
 
   /* ---------- overview ---------- */
   const queues = [
-    people && { tab: 'volunteers', value: pendingApps.length, icon: '✋', next: t.nextDo.applications },
-    people && { tab: 'members', value: pendingMembers.length, icon: '🪪', next: t.nextDo.membership },
-    people && { tab: 'members', value: editRequests.length, icon: '🔓', next: t.nextDo.edits },
-    content && { tab: 'content', value: drafts.length, icon: '📝', next: t.nextDo.drafts },
-  ].filter(Boolean) as { tab: string; value: number; icon: string; next: (n: number) => string }[]
+    people && { tab: 'volunteers', value: pendingApps.length, icon: 'hand', next: t.nextDo.applications },
+    people && { tab: 'members', value: pendingMembers.length, icon: 'idCard', next: t.nextDo.membership },
+    people && { tab: 'members', value: editRequests.length, icon: 'unlock', next: t.nextDo.edits },
+    content && { tab: 'content', value: drafts.length, icon: 'pen', next: t.nextDo.drafts },
+  ].filter(Boolean) as { tab: string; value: number; icon: FaName; next: (n: number) => string }[]
   const nextUp = queues.find((q) => q.value > 0)
   // The main sections as cards: what each is for, and what is waiting there.
   const areas = [
-    people && { key: 'volunteers', icon: '✋', n: pendingApps.length, todo: true },
-    people && { key: 'members', icon: '🪪', n: pendingMembers.length + editRequests.length, todo: true },
-    missions && { key: 'opportunities', icon: '📅', n: openMissions ?? 0, todo: false },
-    people && { key: 'scan', icon: '▣', n: todayEvents ?? 0, todo: true },
-    content && { key: 'content', icon: '📰', n: drafts.length, todo: true },
-    isAdmin && { key: 'settings', icon: '⚙', n: 0, todo: false },
-  ].filter(Boolean) as { key: string; icon: string; n: number; todo: boolean }[]
+    people && { key: 'volunteers', icon: 'hand', n: pendingApps.length, todo: true },
+    people && { key: 'members', icon: 'idCard', n: pendingMembers.length + editRequests.length, todo: true },
+    missions && { key: 'opportunities', icon: 'calendar', n: openMissions ?? 0, todo: false },
+    content && { key: 'content', icon: 'news', n: drafts.length, todo: true },
+    isAdmin && { key: 'settings', icon: 'gear', n: 0, todo: false },
+  ].filter(Boolean) as { key: string; icon: FaName; n: number; todo: boolean }[]
   const figures = [
     people && { label: t.s.volunteers, value: volunteers },
     people && { label: t.s.members, value: members },
@@ -315,11 +327,11 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
     content && { label: t.s.news, value: publishedNews },
   ].filter(Boolean) as { label: string; value: number | null }[]
   const sections = [
-    (people || missions) && { key: 'volunteers', links: [...(people ? [['volunteers', '/admin/volunteers'], ['applications', '/admin/collections/applications'], ['scan', '/admin/scan']] : []), ['opportunities', '/admin/collections/opportunities']] },
+    people && { key: 'volunteers', links: [['volunteers', '/admin/volunteers'], ['applications', '/admin/collections/applications'], ['scan', '/admin/scan'], ['opportunities', '/admin/collections/opportunities']] },
     people && { key: 'members', links: [['membership', '/admin/membership']] },
     people && { key: 'accounts', links: [['accounts', '/admin/collections/volunteers'], ['volunteerFiles', '/admin/collections/volunteer-files']] },
     content && { key: 'content', links: [['projects', '/admin/collections/projects'], ['news', '/admin/collections/news'], ['pages', '/admin/collections/pages'], ['partners', '/admin/collections/partners']] },
-    { key: 'media', links: [['media', '/admin/collections/media']] },
+    content && { key: 'media', links: [['media', '/admin/collections/media']] },
     isAdmin && { key: 'admin', links: [['siteSettings', '/admin/globals/site-settings'], ['volunteerSettings', '/admin/globals/volunteer-settings'], ['donation', '/admin/globals/donation-settings'], ['users', '/admin/collections/users'], ['audit', '/admin/collections/audit-logs'], ['privateFiles', '/admin/collections/private-files']] },
   ].filter(Boolean) as { key: string; links: [string, string][] }[]
 
@@ -328,49 +340,49 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
 
   const overview = (
     <div className="ajf-stack">
-      {nextUp ? (
-        <section className="ajf-next" aria-labelledby="ajf-next-title">
-          <p className="ajf-next__eyebrow" id="ajf-next-title">{t.next}</p>
-          <p className="ajf-next__what"><span aria-hidden="true">{nextUp.icon}</span>{nextUp.next(nextUp.value)}</p>
-          <TabLink tab={nextUp.tab} className="ajf-btn ajf-btn--primary ajf-btn--lg">{t.start}</TabLink>
-        </section>
-      ) : (
-        <section className="ajf-next is-clear" aria-labelledby="ajf-next-title">
-          <p className="ajf-next__eyebrow" id="ajf-next-title">{t.next}</p>
-          <p className="ajf-next__what"><span aria-hidden="true">✓</span>{t.allClear}</p>
-          <p className="ajf-next__hint">{t.allClearHint}</p>
-          <div className="ajf-actions">
-            {missions && <a className="ajf-btn ajf-btn--primary" href="/admin/collections/opportunities/create">＋ {t.newOpp}</a>}
-            {content && <a className="ajf-btn" href="/admin/collections/news/create">＋ {t.newNews}</a>}
+      <section className="ajf-block" aria-labelledby="ajf-waiting">
+        <h2 id="ajf-waiting" className="ajf-h2">{t.group.waiting}</h2>
+        {nextUp ? (
+          <ul className="ajf-queue">
+            {queues.filter((q) => q.value > 0).map((q) => (
+              <li key={q.icon}>
+                <TabLink tab={q.tab} className="ajf-queue__row"><Fa name={q.icon} size={17} /><span>{q.next(q.value)}</span><Fa name="arrow" size={13} className="ajf-flip" /></TabLink>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="ajf-next is-clear">
+            <p className="ajf-next__what"><Fa name="ok" size={18} />{t.allClear}</p>
+            <div className="ajf-actions">
+              {missions && <a className="ajf-btn" href="/admin/collections/opportunities/create"><Fa name="plus" size={13} /> {t.newOpp}</a>}
+              {content && <a className="ajf-btn" href="/admin/collections/news/create"><Fa name="plus" size={13} /> {t.newNews}</a>}
+            </div>
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
-      {people && Boolean(todayEvents) && <QuickScan lang={lang} />}
-
-      <section aria-labelledby="ajf-areas">
-        <h2 id="ajf-areas" className="ajf-h2">{t.areasTitle}</h2>
+      <section className="ajf-block" aria-labelledby="ajf-areas">
+        <h2 id="ajf-areas" className="ajf-h2">{t.group.work}</h2>
         <ul className="ajf-areas">
           {areas.map((x) => {
             const [what, some, none] = t.areas[x.key]!
-            const inner = (
-              <>
-                <span className="ajf-area__icon" aria-hidden="true">{x.icon}</span>
-                <strong>{x.key === 'scan' ? t.scanTab : t.tabs[x.key as keyof typeof t.tabs]}</strong>
-                <span className="ajf-area__what">{what}</span>
-                <span className={`ajf-area__state ${x.todo && x.n ? 'is-todo' : ''}`}>{x.n && some ? <>{x.todo && <i aria-hidden="true">●</i>} {some(x.n)}</> : none}</span>
-              </>
+            return (
+              <li key={x.key}>
+                <TabLink tab={x.key} className={`ajf-area is-${x.key}`}>
+                  <span className="ajf-area__icon"><Fa name={x.icon} size={18} /></span>
+                  <strong>{t.tabs[x.key as keyof typeof t.tabs]}</strong>
+                  <span className="ajf-area__what">{what}</span>
+                  <span className={`ajf-area__state ${x.todo && x.n ? 'is-todo' : ''}`}>{x.n && some ? <>{x.todo && <Fa name="dot" size={7} />} {some(x.n)}</> : none}</span>
+                </TabLink>
+              </li>
             )
-            return <li key={x.key}>{x.key === 'scan' ? <a className="ajf-area" href="/admin/scan">{inner}</a> : <TabLink tab={x.key} className="ajf-area">{inner}</TabLink>}</li>
           })}
         </ul>
       </section>
 
-      {people && !todayEvents && <QuickScan lang={lang} />}
-
       {figures.length > 0 && (
-        <section aria-labelledby="ajf-figures">
-          <SectionHead title={t.figures} />
+        <section className="ajf-block" aria-labelledby="ajf-figures">
+          <h2 className="ajf-h2">{t.figures}</h2>
           <ul className="ajf-figures" id="ajf-figures">
             {figures.map((f) => <li key={f.label}><span className="ajf-figures__n">{f.value === null ? '—' : fmt.format(f.value)}</span><span>{f.label}</span></li>)}
           </ul>
@@ -417,13 +429,15 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
           empty={<p>{t.app.empty}</p>}
           rows={pendingApps.map((a) => ({
             id: a.id, title: a.volunteerName || '—', sub: oppTitle(a),
-            cells: { sent: day(a.createdAt), status: appStatus(a.status) },
+            cells: { sent: day(a.createdAt), status: <>{appStatus(a.status)}{unconfirmed(a) && <> <Status tone="wait">{t.app.emailNo}</Status></>}</> },
             actions: (
               <>
-                <ActionButton lang={lang} tone="primary" icon="✓" label={t.app.accept} request={{ url: appUrl(a.id), body: { status: 'accepted' } }} success={t.app.accepted} confirm={{ title: t.app.acceptQ, message: t.app.acceptMsg, confirm: t.app.accept }} />
-                <ActionButton lang={lang} icon="⏳" label={t.app.wait} request={{ url: appUrl(a.id), body: { status: 'waitlisted' } }} success={t.app.waited} confirm={{ title: t.app.waitQ, message: t.app.waitMsg, confirm: t.app.wait }} />
-                <ActionButton lang={lang} tone="danger" icon="✕" label={t.app.reject} request={{ url: appUrl(a.id), body: { status: 'rejected' } }} success={t.app.rejected} confirm={{ title: t.app.rejectQ, message: t.app.rejectMsg, confirm: t.app.reject, danger: true }} />
-                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications/${a.id}`}>✎ {t.edit}</a>
+                {unconfirmed(a)
+                  ? <ActionButton lang={lang} icon="mailCheck" label={t.app.confirmEmail} request={{ url: `/api/volunteers/${applicant(a)}/confirm-email`, method: 'POST', body: {} }} success={t.app.emailDone} confirm={{ title: t.app.confirmEmailQ, message: `${t.app.emailHint} ${t.app.confirmEmailMsg}`, confirm: t.app.confirmEmail }} />
+                  : <ActionButton lang={lang} tone="primary" icon="check" label={t.app.accept} request={{ url: appUrl(a.id), body: { status: 'accepted' } }} success={t.app.accepted} confirm={{ title: t.app.acceptQ, message: t.app.acceptMsg, confirm: t.app.accept }} />}
+                <ActionButton lang={lang} icon="hourglass" label={t.app.wait} request={{ url: appUrl(a.id), body: { status: 'waitlisted' } }} success={t.app.waited} confirm={{ title: t.app.waitQ, message: t.app.waitMsg, confirm: t.app.wait }} />
+                <ActionButton lang={lang} tone="danger" icon="close" label={t.app.reject} request={{ url: appUrl(a.id), body: { status: 'rejected' } }} success={t.app.rejected} confirm={{ title: t.app.rejectQ, message: t.app.rejectMsg, confirm: t.app.reject, danger: true }} />
+                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications/${a.id}`}><Fa name="pen" size={14} /> {t.edit}</a>
               </>
             ),
           }))}
@@ -440,8 +454,8 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
             cells: { when: day(a.createdAt), status: appStatus(a.status) },
             actions: (
               <>
-                <ActionButton lang={lang} icon="↺" label={t.app.back} request={{ url: appUrl(a.id), body: { status: 'reviewing' } }} success={t.app.backDone} />
-                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications/${a.id}`}>✎ {t.edit}</a>
+                <ActionButton lang={lang} icon="undo" label={t.app.back} request={{ url: appUrl(a.id), body: { status: 'reviewing' } }} success={t.app.backDone} />
+                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications/${a.id}`}><Fa name="pen" size={14} /> {t.edit}</a>
               </>
             ),
           }))}
@@ -487,12 +501,12 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
             <p><Status tone={rules.applicationsOpen ? 'ok' : 'no'}>{rules.applicationsOpen ? t.opp.openNow : t.opp.closedNow}</Status> {rules.applicationsOpen ? t.opp.globalOn : t.opp.globalOff}</p>
           </div>
           {rules.applicationsOpen
-            ? <ActionButton lang={lang} tone="danger" icon="🔒" label={t.opp.globalClose} request={{ url: '/api/globals/volunteer-settings', method: 'POST', body: { applicationsOpen: false } }} success={t.opp.globalClosed} confirm={{ title: t.opp.globalCloseQ, message: t.opp.globalCloseMsg, confirm: t.opp.globalClose, danger: true }} />
-            : <ActionButton lang={lang} tone="primary" icon="🔓" label={t.opp.globalOpen} request={{ url: '/api/globals/volunteer-settings', method: 'POST', body: { applicationsOpen: true } }} success={t.opp.globalOpened} />}
+            ? <ActionButton lang={lang} tone="danger" icon="lock" label={t.opp.globalClose} request={{ url: '/api/globals/volunteer-settings', method: 'POST', body: { applicationsOpen: false } }} success={t.opp.globalClosed} confirm={{ title: t.opp.globalCloseQ, message: t.opp.globalCloseMsg, confirm: t.opp.globalClose, danger: true }} />
+            : <ActionButton lang={lang} tone="primary" icon="unlock" label={t.opp.globalOpen} request={{ url: '/api/globals/volunteer-settings', method: 'POST', body: { applicationsOpen: true } }} success={t.opp.globalOpened} />}
         </section>
       )}
       <section>
-        <SectionHead title={t.opp.list} count={opps.length} action={<a className="ajf-btn ajf-btn--primary" href="/admin/collections/opportunities/create">＋ {t.newOpp}</a>} />
+        <SectionHead title={t.opp.list} count={opps.length} action={<a className="ajf-btn ajf-btn--primary" href="/admin/collections/opportunities/create"><Fa name="plus" size={13} /> {t.newOpp}</a>} />
         <DataList
           caption={t.opp.list}
           columns={[{ key: 't', label: t.opp.cols.title }, { key: 'reg', label: t.opp.cols.reg }, { key: 'site', label: t.opp.cols.site }, { key: 'places', label: t.opp.cols.places }]}
@@ -507,9 +521,9 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
             actions: (
               <>
                 {o.state === 'open'
-                  ? <ActionButton lang={lang} icon="🔒" label={t.opp.close} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'closed' } }} success={t.opp.closed} confirm={{ title: t.opp.closeQ, message: t.opp.closeMsg, confirm: t.opp.close }} />
-                  : <ActionButton lang={lang} tone="primary" icon="🔓" label={t.opp.reopen} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'open' } }} success={t.opp.reopened} />}
-                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/opportunities/${o.id}`}>✎ {t.edit}</a>
+                  ? <ActionButton lang={lang} icon="lock" label={t.opp.close} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'closed' } }} success={t.opp.closed} confirm={{ title: t.opp.closeQ, message: t.opp.closeMsg, confirm: t.opp.close }} />
+                  : <ActionButton lang={lang} tone="primary" icon="unlock" label={t.opp.reopen} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'open' } }} success={t.opp.reopened} />}
+                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/opportunities/${o.id}`}><Fa name="pen" size={14} /> {t.edit}</a>
               </>
             ),
           }))}
@@ -523,8 +537,8 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
     <div className="ajf-stack">
       <Help more={t.con.more} moreLabel={t.con.moreLabel}>{t.con.help}</Help>
       <div className="ajf-actions ajf-actions--start">
-        <a className="ajf-btn ajf-btn--primary" href="/admin/collections/projects/create">＋ {t.newProject}</a>
-        <a className="ajf-btn" href="/admin/collections/news/create">＋ {t.newNews}</a>
+        <a className="ajf-btn ajf-btn--primary" href="/admin/collections/projects/create"><Fa name="plus" size={13} /> {t.newProject}</a>
+        <a className="ajf-btn" href="/admin/collections/news/create"><Fa name="plus" size={13} /> {t.newNews}</a>
       </div>
       <section>
         <SectionHead title={t.con.drafts} count={drafts.length} />
@@ -537,8 +551,8 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
             cells: { type: t.con.types[d.collection], changed: day(d.updatedAt) },
             actions: (
               <>
-                <ActionButton lang={lang} tone="primary" icon="↑" label={t.con.publish} request={{ url: `/api/${d.collection}/${d.id}`, body: { published: true } }} success={t.con.published} confirm={{ title: t.con.publishQ, message: t.con.publishMsg, confirm: t.con.publish }} />
-                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/${d.collection}/${d.id}`}>✎ {t.edit}</a>
+                <ActionButton lang={lang} tone="primary" icon="up" label={t.con.publish} request={{ url: `/api/${d.collection}/${d.id}`, body: { published: true } }} success={t.con.published} confirm={{ title: t.con.publishQ, message: t.con.publishMsg, confirm: t.con.publish }} />
+                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/${d.collection}/${d.id}`}><Fa name="pen" size={14} /> {t.edit}</a>
               </>
             ),
           }))}
@@ -557,25 +571,50 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const settingsTab = (
     <div className="ajf-stack">
       <Help>{t.set.help}</Help>
-      {bank && <BankStatus empty={bank} lang={lang} link />}
-      <ul className="ajf-settings">
-        {([['site', '/admin/globals/site-settings'], ['volunteer', '/admin/globals/volunteer-settings'], ['donation', '/admin/globals/donation-settings'], ['users', '/admin/collections/users'], ['audit', '/admin/collections/audit-logs'], ['files', '/admin/collections/private-files']] as const).map(([k, href]) => (
-          <li key={k}>
-            <div><h3>{t.set.items[k]![0]}</h3><p>{t.set.items[k]![1]}</p></div>
-            <a className="ajf-btn" href={href}>{t.open}</a>
-          </li>
-        ))}
-      </ul>
+      <div className="ajf-pair">
+        <section className={`ajf-bank ${mailOn ? 'is-ok' : 'is-off'}`} aria-labelledby="ajf-mail">
+          <div className="ajf-bank__head"><h3 id="ajf-mail">{t.set.mail}</h3><Status tone={mailOn ? 'ok' : 'wait'}>{mailOn ? t.set.mailOn : t.set.mailOff}</Status></div>
+          <p>{mailOn ? t.set.mailOnText : t.set.mailOffText}</p>
+          {mailOn && <ActionButton lang={lang} icon="send" label={t.set.mailTest} request={{ url: '/api/mail-test', method: 'POST', body: {} }} success={t.set.mailSent} />}
+        </section>
+        {bank && <BankStatus empty={bank} lang={lang} link />}
+      </div>
+      <section className="ajf-block" aria-labelledby="ajf-team">
+        <header className="ajf-sec"><h2 id="ajf-team">{t.set.team}<span className="ajf-sec__count">{team.length}</span></h2><a className="ajf-btn ajf-btn--primary" href="/admin/collections/users/create"><Fa name="userPlus" size={14} /> {t.set.addUser}</a></header>
+        <p className="ajf-note-line">{t.set.teamText}</p>
+        <ul className="ajf-team">
+          {(['admin', 'volunteerManager', 'editor'] as const).map((r) => {
+            const list = team.filter((x) => x.role === r)
+            return (
+              <li key={r}>
+                <h3><Fa name={r === 'admin' ? 'shield' : r === 'editor' ? 'news' : 'hand'} size={15} /> {t.roles[r]} <span className="ajf-sec__count">{list.length}</span></h3>
+                <p>{t.roleCan[r]}</p>
+                {list.length ? <ul>{list.map((x) => <li key={x.id}><a href={`/admin/collections/users/${x.id}`}>{x.name?.trim() || <bdi dir="ltr">{x.email}</bdi>}</a></li>)}</ul> : <p className="ajf-team__none">{t.set.nobody}</p>}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <section className="ajf-block" aria-labelledby="ajf-setlist">
+        <h2 id="ajf-setlist" className="ajf-h2">{t.set.list}</h2>
+        <ul className="ajf-settings">
+          {([['site', '/admin/globals/site-settings', 'globe'], ['volunteer', '/admin/globals/volunteer-settings', 'hand'], ['donation', '/admin/globals/donation-settings', 'bank'], ['users', '/admin/collections/users', 'users'], ['audit', '/admin/collections/audit-logs', 'history'], ['files', '/admin/collections/private-files', 'lock']] as const).map(([k, href, icon]) => (
+            <li key={k}>
+              <a href={href}><span className="ajf-area__icon"><Fa name={icon} size={16} /></span><span><strong>{t.set.items[k]![0]}</strong><small>{t.set.items[k]![1]}</small></span></a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   )
 
   const tabs: DashTab[] = [
-    { id: 'overview', label: t.tabs.overview, icon: '⌂', content: overview },
-    ...(people ? [{ id: 'volunteers', label: t.tabs.volunteers, icon: '✋', badge: pendingApps.length, content: volunteersTab }] : []),
-    ...(people ? [{ id: 'members', label: t.tabs.members, icon: '🪪', badge: pendingMembers.length + editRequests.length, content: membersTab }] : []),
-    ...(missions ? [{ id: 'opportunities', label: t.tabs.opportunities, icon: '📅', content: opportunitiesTab }] : []),
-    ...(content ? [{ id: 'content', label: t.tabs.content, icon: '📰', badge: drafts.length, content: contentTab }] : []),
-    ...(isAdmin ? [{ id: 'settings', label: t.tabs.settings, icon: '⚙', content: settingsTab }] : []),
+    { id: 'overview', label: t.tabs.overview, icon: 'home', content: overview },
+    ...(people ? [{ id: 'volunteers', label: t.tabs.volunteers, icon: 'hand' as const, badge: pendingApps.length, content: volunteersTab }] : []),
+    ...(people ? [{ id: 'members', label: t.tabs.members, icon: 'idCard' as const, badge: pendingMembers.length + editRequests.length, content: membersTab }] : []),
+    ...(missions ? [{ id: 'opportunities', label: t.tabs.opportunities, icon: 'calendar' as const, content: opportunitiesTab }] : []),
+    ...(content ? [{ id: 'content', label: t.tabs.content, icon: 'news' as const, badge: drafts.length, content: contentTab }] : []),
+    ...(isAdmin ? [{ id: 'settings', label: t.tabs.settings, icon: 'gear' as const, content: settingsTab }] : []),
   ]
 
   return (
@@ -583,12 +622,13 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
       <div className="ajf-dash" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <header className="ajf-dash__head">
           <div>
-            <p className="ajf-dash__date">{today}</p>
-            <h1>{t.hello}{userName ? `${lang === 'ar' ? '، ' : ', '}${userName}` : ''}</h1>
-            {role && <p className="ajf-dash__role"><span className="ajf-badge is-info">{t.roles[role]}</span> {t.roleCan[role]}</p>}
+            <h1>{t.hello}{userName ? `${lang === 'ar' ? '، ' : ', '}${userName}` : ''} {role && <span className="ajf-badge is-info">{t.roles[role]}</span>}</h1>
+            <p className="ajf-dash__role">{role && t.roleCan[role]}</p>
           </div>
-          <a className="ajf-btn ajf-btn--quiet" href={`/${lang}`} target="_blank" rel="noopener noreferrer">↗ {t.site}</a>
+          <p className="ajf-dash__date">{today}</p>
+          <a className="ajf-btn ajf-btn--quiet" href={`/${lang}`} target="_blank" rel="noopener noreferrer"><Fa name="external" size={13} /> {t.site}</a>
         </header>
+        {people && <QuickScan lang={lang} today={todayEvents ?? 0} />}
         {partial && <p className="ajf-partfail" role="status">{t.partial}</p>}
         <DashTabs label={t.tabsLabel} tabs={tabs} lang={lang} />
         <FeedbackHost lang={lang} />

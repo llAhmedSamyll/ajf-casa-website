@@ -2,7 +2,9 @@ import { APIError, type Access, type CollectionConfig, type Field, type FieldAcc
 
 import { audit } from '../lib/audit.ts'
 import { decrypt, encrypt, encryptionAvailable, isEncrypted, mask } from '../lib/crypto.ts'
-import { bilingualHtml, sendMailSafe, siteUrl } from '../lib/mail.ts'
+import { bilingualHtml, mailConfigured, sendMailSafe, siteUrl } from '../lib/mail.ts'
+import { sendVerificationMail } from '../lib/emailVerification.ts'
+import { membershipNumber } from '../lib/volunteerProfile.ts'
 import {
   FORM_LOCKED_STATUSES, LOCKED_PROFILE_FIELDS, educationLevelOptions, idDocTypeOptions,
   committeeOptions, CONSENT_VERSION, labelsFor, languageOptions, maritalStatusOptions, missingProfileFields, skillOptions, yesNoOptions,
@@ -131,7 +133,7 @@ async function membershipChanged(req: PayloadRequest, doc: Record<string, unknow
       html: bilingualHtml(
         { title: 'توصلنا باستمارتك', lines: ['الخطوة التالية: أداء واجب الانخراط السنوي (100 درهم) بمقر الجمعية. بعد مراجعة الاستمارة والموافقة تصبح عضوًا منخرطًا وتظهر بطاقة عضويتك في حسابك.', 'التطوع منفصل عن الانخراط: يمكنك التقديم على فرص التطوع في أي وقت.'] },
         { title: 'Formulaire reçu', lines: ['Étape suivante : régler la cotisation annuelle (100 MAD) au siège de l’association. Après validation, vous serez membre adhérent et votre carte de membre apparaîtra dans votre espace.', 'Le bénévolat est distinct de l’adhésion : vous pouvez postuler aux missions à tout moment.'] },
-        { url: `${siteUrl()}/ar/account`, ar: 'حسابي', fr: 'Mon espace' },
+        { url: `${siteUrl()}/ar/account`, urlFr: `${siteUrl()}/fr/account`, ar: 'حسابي', fr: 'Mon espace' },
       ),
     })
   }
@@ -141,9 +143,9 @@ async function membershipChanged(req: PayloadRequest, doc: Record<string, unknow
       to: email,
       subject: ok ? 'تم قبول انخراطك / Adhésion validée' : 'استمارتك بحاجة إلى تصحيح / Formulaire à corriger',
       html: bilingualHtml(
-        { title: ok ? 'مرحبًا بك عضوًا في الجمعية' : 'استمارتك بحاجة إلى تصحيح', lines: [ok ? 'أصبحت عضوًا منخرطًا. بطاقة عضويتك (رمز QR) وملف انخراطك في حسابك.' : String(doc.membershipNote ?? 'افتح ملفك لمعرفة ما يجب تصحيحه.')] },
-        { title: ok ? 'Bienvenue parmi les membres' : 'Formulaire à corriger', lines: [ok ? 'Vous êtes membre adhérent. Votre carte de membre (code QR) et votre dossier d’adhésion sont dans votre espace.' : String(doc.membershipNote ?? 'Ouvrez votre profil pour voir quoi corriger.')] },
-        { url: `${siteUrl()}/ar/account`, ar: 'حسابي', fr: 'Mon espace' },
+        { title: ok ? 'مرحبًا بك عضوًا في الجمعية' : 'استمارتك بحاجة إلى تصحيح', lines: [ok ? `أصبحت عضوًا منخرطًا. رقم عضويتك: ${membershipNumber(doc.id as number)}. بطاقة عضويتك (رمز QR) وملف انخراطك في حسابك.` : String(doc.membershipNote ?? 'افتح ملفك لمعرفة ما يجب تصحيحه.')] },
+        { title: ok ? 'Bienvenue parmi les membres' : 'Formulaire à corriger', lines: [ok ? `Vous êtes membre adhérent. Votre numéro de membre : ${membershipNumber(doc.id as number)}. Votre carte de membre (code QR) et votre dossier d’adhésion sont dans votre espace.` : String(doc.membershipNote ?? 'Ouvrez votre profil pour voir quoi corriger.')] },
+        { url: `${siteUrl()}/ar/account`, urlFr: `${siteUrl()}/fr/account`, ar: 'حسابي', fr: 'Mon espace' },
       ),
     })
   }
@@ -167,11 +169,11 @@ export const Volunteers: CollectionConfig = {
     forgotPassword: {
       generateEmailSubject: () => 'إعادة تعيين كلمة المرور / Réinitialisation du mot de passe',
       generateEmailHTML: (args) => {
-        const url = `${siteUrl()}/ar/account/reset?token=${encodeURIComponent(String(args?.token ?? ''))}`
+        const token = encodeURIComponent(String(args?.token ?? ''))
         return bilingualHtml(
           { title: 'إعادة تعيين كلمة المرور', lines: ['طلبت إعادة تعيين كلمة مرور حسابك. الرابط صالح لمدة ساعة.'] },
           { title: 'Réinitialisation du mot de passe', lines: ['Vous avez demandé à réinitialiser le mot de passe de votre compte. Le lien est valable une heure.'] },
-          { url, ar: 'اختيار كلمة مرور جديدة', fr: 'Choisir un nouveau mot de passe' },
+          { url: `${siteUrl()}/ar/account/reset?token=${token}`, urlFr: `${siteUrl()}/fr/account/reset?token=${token}`, ar: 'اختيار كلمة مرور جديدة', fr: 'Choisir un nouveau mot de passe' },
         )
       },
     },
@@ -184,8 +186,8 @@ export const Volunteers: CollectionConfig = {
     description: { ar: 'سجل كل الحسابات، متطوعين ومنخرطين معًا. للعمل اليومي استعمل صفحتي «المتطوعون» و«المنخرطون» في لوحة التحكم. بيانات شخصية: للمدير ومسؤول التطوع فقط.', fr: 'Registre de tous les comptes, bénévoles et membres ensemble. Au quotidien, utilisez les pages « Bénévoles » et « Membres » du tableau de bord. Données personnelles : administrateurs et responsables uniquement.' },
   },
   access: {
-    // Registration is open to visitors (from the site); team members create accounts from the admin.
-    create: ({ req }) => !isVolunteer(req.user),
+    // Registration is open to visitors (from the site); administrators and volunteer managers create accounts from the admin.
+    create: ({ req }) => (isStaff(req.user) ? hasRole(req.user, 'admin', 'volunteerManager') : !isVolunteer(req.user)),
     read: selfOrTeam,
     update: selfOrTeam,
     delete: ({ req }) => hasRole(req.user, 'admin'),
@@ -225,6 +227,15 @@ export const Volunteers: CollectionConfig = {
       },
     ],
     beforeChange: [
+      ({ data, originalDoc, operation }) => {
+        // A new or changed address is unconfirmed until its owner opens the link sent to it.
+        const changed = data.email !== undefined && String(data.email ?? '').toLowerCase() !== String(originalDoc?.email ?? '').toLowerCase()
+        if (operation === 'create' || changed) {
+          data.emailVerifiedAt = null
+          data.emailVerificationSentAt = mailConfigured() && data.email ? new Date().toISOString() : null
+        }
+        return data
+      },
       async ({ data, originalDoc, operation, req }) => {
         if (operation !== 'update' || !originalDoc) return data
         const status = String(originalDoc.memberStatus ?? 'applicant')
@@ -282,19 +293,11 @@ export const Volunteers: CollectionConfig = {
       async ({ doc, previousDoc, operation, req }) => {
         if (operation === 'create') {
           await audit(req, { action: 'volunteer.registered', targetCollection: 'volunteers', targetId: doc.id })
-          if (!isStaff(req.user) && doc.email) {
-            await sendMailSafe(req.payload.logger, {
-              to: doc.email,
-              subject: 'مرحبًا بك في جمعية شباب المستقبل / Bienvenue à l’Association Jeunesse de Futur',
-              html: bilingualHtml(
-                { title: 'تم إنشاء حسابك كمتطوع', lines: ['يمكنك الآن التقديم على فرص التطوع المفتوحة. الانخراط في الجمعية اختياري ومنفصل عن التطوع.'] },
-                { title: 'Votre compte bénévole est créé', lines: ['Vous pouvez dès maintenant postuler aux missions ouvertes. L’adhésion à l’association est facultative et distincte du bénévolat.'] },
-                { url: `${siteUrl()}/ar/volunteer`, ar: 'فرص التطوع', fr: 'Voir les missions' },
-              ),
-            })
-          }
+          // Registration message with the confirmation link; "registration complete" follows once confirmed.
+          if (doc.email) await sendVerificationMail(doc as never, { welcome: true }).catch((err) => req.payload.logger.error({ err, msg: 'verification mail not sent' }))
           return doc
         }
+        if (doc.email && doc.email !== previousDoc?.email) await sendVerificationMail(doc as never).catch((err) => req.payload.logger.error({ err, msg: 'verification mail not sent' }))
         const changed = TRACKED.filter((f) => JSON.stringify(doc[f] ?? null) !== JSON.stringify(previousDoc?.[f] ?? null))
         if (changed.length) await audit(req, { action: 'volunteer.updated', targetCollection: 'volunteers', targetId: doc.id, summary: `fields: ${changed.join(', ')}` })
         if (doc.memberStatus !== previousDoc?.memberStatus) await membershipChanged(req, doc as Record<string, unknown>, String(previousDoc?.memberStatus ?? 'applicant'))
@@ -313,7 +316,7 @@ export const Volunteers: CollectionConfig = {
               html: bilingualHtml(
                 { title: approved ? 'تمت الموافقة على طلب التعديل' : 'لم تتم الموافقة على طلب التعديل', lines: [approved ? 'يمكنك تعديل استمارة الانخراط مرة واحدة. بعد الحفظ تُقفل من جديد.' : 'تواصل مع الجمعية لمزيد من التوضيح.'] },
                 { title: approved ? 'Modification autorisée' : 'Modification non autorisée', lines: [approved ? 'Vous pouvez modifier votre formulaire une fois. Il se verrouille à nouveau après l’enregistrement.' : 'Contactez l’association pour plus d’informations.'] },
-                approved ? { url: `${siteUrl()}/ar/account/profile`, ar: 'تعديل الاستمارة', fr: 'Modifier le formulaire' } : undefined,
+                approved ? { url: `${siteUrl()}/ar/account/profile`, urlFr: `${siteUrl()}/fr/account/profile`, ar: 'تعديل الاستمارة', fr: 'Modifier le formulaire' } : undefined,
               ),
             })
           }
@@ -360,6 +363,17 @@ export const Volunteers: CollectionConfig = {
               // Volunteer profile (name, e-mail, education, age, gender) — not part of the membership form.
               name: 'gender', type: 'select', label: t('الجنس', 'Genre'), options: genderOptions as never,
               access: { read: selfOrTeamField, update: selfOrTeamField },
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'emailVerifiedAt', type: 'date', label: t('تاريخ تأكيد البريد', 'E-mail confirmé le'),
+                  admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' }, description: t('إلزامي قبل المشاركة في أي نشاط. يؤكده صاحبه برابط يصله، أو يؤكده الفريق من الزر أعلى الصفحة.', 'Obligatoire avant toute mission. La personne confirme par le lien reçu, ou l’équipe par le bouton en haut de page.') },
+                  access: { read: selfOrTeamField, update: () => false, create: () => false },
+                },
+                { name: 'emailVerificationSentAt', type: 'date', label: t('أُرسل رابط التأكيد في', 'Lien envoyé le'), admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } }, access: { read: selfOrTeamField, update: () => false, create: () => false } },
+              ],
             },
             { name: 'isMinor', type: 'checkbox', label: t('قاصر (أقل من 18 سنة)', 'Mineur (moins de 18 ans)'), admin: { readOnly: true }, access: { read: selfOrTeamField, update: () => false } },
             {

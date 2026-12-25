@@ -18,7 +18,7 @@ export default async function Register({ params }: PageProps) {
   const [rules, privacy] = await Promise.all([payloadClient().then(getVolunteerRules), getPageByKey(lang, 'privacy')])
   return (
     <section className="section-tight auth-page">
-      <div className="container auth-card">
+      <div className="container auth-card is-wide">
         <h1>{t.title}</h1>
         <p className="muted">{t.lead}</p>
         <RegisterForm lang={lang} open={rules.applicationsOpen} privacyHref={privacy?.slug ? href(lang, 'page', privacy.slug) : undefined} />

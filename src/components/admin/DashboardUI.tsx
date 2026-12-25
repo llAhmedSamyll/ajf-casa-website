@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import { Fa, type FaName } from '../Fa.tsx'
 import { SafePart } from './SafePart.tsx'
 
 type L = 'ar' | 'fr'
@@ -10,7 +11,7 @@ type L = 'ar' | 'fr'
 /* Tabs: one section of the dashboard at a time (WAI-ARIA tabs pattern) */
 /* ------------------------------------------------------------------ */
 
-export type DashTab = { id: string; label: string; icon: string; badge?: number | null; content: ReactNode }
+export type DashTab = { id: string; label: string; icon: FaName; badge?: number | null; content: ReactNode }
 
 /**
  * The dashboard's main sections as tabs. The chosen tab is kept in the address (?tab=…), so the back
@@ -61,7 +62,7 @@ export function DashTabs({ label, tabs, lang }: { label: string; tabs: DashTab[]
             aria-selected={active === t.id} aria-controls={`dash-panel-${t.id}`} tabIndex={active === t.id ? 0 : -1}
             onClick={() => select(t.id)}
           >
-            <span className="ajf-tabs__icon" aria-hidden="true">{t.icon}</span>
+            <Fa name={t.icon} size={16} />
             <span>{t.label}</span>
             {typeof t.badge === 'number' && t.badge > 0 && <span className="ajf-tabs__badge">{t.badge}</span>}
           </button>
@@ -144,19 +145,20 @@ export function FeedbackHost({ lang }: { lang: L }) {
     <>
       <div className="ajf-toasts" role="status" aria-live="polite" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         {toasts.map((t) => (
-          <p key={t.id} className={`ajf-toast is-${t.tone}`}><span aria-hidden="true">{t.tone === 'ok' ? '✓' : '!'}</span>{t.text}</p>
+          <p key={t.id} className={`ajf-toast is-${t.tone}`}><span aria-hidden="true"><Fa name={t.tone === 'ok' ? 'ok' : 'warning'} size={18} /></span>{t.text}</p>
         ))}
       </div>
       <dialog ref={dialog} className="ajf-confirm" dir={lang === 'ar' ? 'rtl' : 'ltr'} onCancel={(e) => { e.preventDefault(); answer(false) }} aria-labelledby="ajf-confirm-title">
         {ask && (
-          <form method="dialog" onSubmit={(e) => { e.preventDefault(); answer(true) }}>
+          // Not a <form>: this box also opens inside Payload's record form, and forms cannot be nested.
+          <div className="ajf-confirm__box">
             <h2 id="ajf-confirm-title">{ask.title}</h2>
             {ask.message && <p>{ask.message}</p>}
             <div className="ajf-confirm__actions">
-              <button type="submit" className={`ajf-btn ${ask.danger ? 'ajf-btn--danger' : 'ajf-btn--primary'}`} autoFocus>{ask.confirm}</button>
+              <button type="button" className={`ajf-btn ${ask.danger ? 'ajf-btn--danger' : 'ajf-btn--primary'}`} autoFocus onClick={() => answer(true)}>{ask.confirm}</button>
               <button type="button" className="ajf-btn" onClick={() => answer(false)}>{ask.cancel}</button>
             </div>
-          </form>
+          </div>
         )}
       </dialog>
     </>
@@ -200,7 +202,7 @@ async function send(lang: L, request: { url: string; method?: string; body?: unk
 export type ActionProps = {
   lang: L
   label: string
-  icon?: string
+  icon?: FaName
   tone?: 'primary' | 'danger' | 'plain' | 'quiet'
   request: { url: string; method?: string; body?: unknown }
   success: string
@@ -224,7 +226,7 @@ export function ActionButton({ lang, label, icon, tone = 'plain', request, succe
   }, [confirm, lang, request, router, success])
   return (
     <button type="button" className={`ajf-btn ajf-btn--${tone}${small ? ' ajf-btn--sm' : ''}`} disabled={busy} aria-busy={busy || undefined} onClick={run}>
-      {icon && <span aria-hidden="true">{icon}</span>}
+      {icon && <Fa name={icon} size={15} />}
       <span>{busy ? ui[lang].working : label}</span>
     </button>
   )
@@ -233,14 +235,14 @@ export function ActionButton({ lang, label, icon, tone = 'plain', request, succe
 /** A button that first asks for a short note (e.g. what to correct in a membership form), then sends it. */
 /** Opens a small text box, then sends `body` with the typed text added under `noteKey`. */
 export function NoteAction({ lang, label, icon, placeholder, submit, success, request, noteKey = 'note' }: {
-  lang: L; label: string; icon?: string; placeholder: string; submit: string; success: string
+  lang: L; label: string; icon?: FaName; placeholder: string; submit: string; success: string
   request: { url: string; method?: string; body?: Record<string, unknown> }; noteKey?: string
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  if (!open) return <button type="button" className="ajf-btn ajf-btn--plain" onClick={() => setOpen(true)}>{icon && <span aria-hidden="true">{icon}</span>}<span>{label}</span></button>
+  if (!open) return <button type="button" className="ajf-btn ajf-btn--plain" onClick={() => setOpen(true)}>{icon && <Fa name={icon} size={15} />}<span>{label}</span></button>
   return (
     <form
       className="ajf-note"

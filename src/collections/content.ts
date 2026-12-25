@@ -1,16 +1,16 @@
 import type { CollectionConfig, Field } from 'payload'
 import { requireBothLanguages } from '../hooks/publishing.ts'
 import { revalidateDeleted, revalidateDoc } from '../hooks/revalidate.ts'
-import { adminOnly, contentTeam, opportunityTeam, publishedOrSignedIn } from '../lib/access.ts'
+import { adminOnly, contentRead, contentTeam, hiddenUnless, opportunityRead, opportunityTeam } from '../lib/access.ts'
 import { body, cover, groups, labels, location, order, published, slug, summary, title } from './fields.ts'
 
-const access = { read: publishedOrSignedIn, create: contentTeam, update: contentTeam, delete: adminOnly }
+const access = { read: contentRead, create: contentTeam, update: contentTeam, delete: adminOnly }
 const refresh = { afterChange: [revalidateDoc], afterDelete: [revalidateDeleted] }
 const hooks = { beforeChange: [requireBothLanguages('title')], ...refresh }
 
 export const Pages: CollectionConfig = {
   slug: 'pages', labels: labels('صفحة', 'الصفحات', 'Page', 'Pages'),
-  admin: { group: groups.content, useAsTitle: 'title', defaultColumns: ['title', 'key', 'published'] },
+  admin: { group: groups.content, hidden: hiddenUnless('admin', 'editor'), useAsTitle: 'title', defaultColumns: ['title', 'key', 'published'] },
   access, hooks,
   fields: [
     title, slug, body, cover,
@@ -50,7 +50,7 @@ const casablanca = {
 
 export const Projects: CollectionConfig = {
   slug: 'projects', labels: labels('مشروع', 'المشاريع', 'Projet', 'Projets'),
-  admin: { group: groups.content, useAsTitle: 'title', defaultColumns: ['title', 'domain', 'date', 'published'] },
+  admin: { group: groups.content, hidden: hiddenUnless('admin', 'editor'), useAsTitle: 'title', defaultColumns: ['title', 'domain', 'date', 'published'] },
   access, hooks, defaultSort: '-date',
   fields: [
     title, slug, summary, body,
@@ -70,10 +70,10 @@ export const Projects: CollectionConfig = {
 export const Opportunities: CollectionConfig = {
   slug: 'opportunities', labels: labels('فرصة تطوع', 'فرص التطوع', 'Mission', 'Missions bénévoles'),
   admin: {
-    group: groups.volunteers, useAsTitle: 'title', defaultColumns: ['title', 'startsAt', 'state', 'published'],
+    group: groups.volunteers, hidden: hiddenUnless('admin', 'volunteerManager'), useAsTitle: 'title', defaultColumns: ['title', 'startsAt', 'state', 'published'],
     description: { ar: 'نشاط يمكن للمتطوعين التقديم عليه. املأ العنوان والموعد والعدد، ثم علّم «منشور على الموقع».', fr: 'Une action à laquelle les bénévoles peuvent postuler. Renseignez titre, date et places, puis cochez « Publié sur le site ».' },
   },
-  access: { ...access, create: opportunityTeam, update: opportunityTeam },
+  access: { read: opportunityRead, create: opportunityTeam, update: opportunityTeam, delete: adminOnly },
   hooks, defaultSort: 'startsAt',
   fields: [
     title, slug, summary, body, location,
@@ -123,7 +123,7 @@ export const Opportunities: CollectionConfig = {
 
 export const News: CollectionConfig = {
   slug: 'news', labels: labels('خبر', 'الأخبار', 'Actualité', 'Actualités'),
-  admin: { group: groups.content, useAsTitle: 'title', defaultColumns: ['title', 'publishedAt', 'published'] },
+  admin: { group: groups.content, hidden: hiddenUnless('admin', 'editor'), useAsTitle: 'title', defaultColumns: ['title', 'publishedAt', 'published'] },
   access, hooks, defaultSort: '-publishedAt',
   fields: [
     title, slug, summary, body,
@@ -134,7 +134,7 @@ export const News: CollectionConfig = {
 
 export const Partners: CollectionConfig = {
   slug: 'partners', labels: labels('شريك', 'الشركاء', 'Partenaire', 'Partenaires'),
-  admin: { group: groups.content, useAsTitle: 'name', defaultColumns: ['name', 'published'] },
+  admin: { group: groups.content, hidden: hiddenUnless('admin', 'editor'), useAsTitle: 'name', defaultColumns: ['name', 'published'] },
   access, hooks: { beforeChange: [requireBothLanguages('name')], ...refresh }, defaultSort: 'order',
   fields: [
     { name: 'name', type: 'text', localized: true, required: true, label: { ar: 'الاسم', fr: 'Nom' } },

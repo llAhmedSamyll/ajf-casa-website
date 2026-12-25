@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { compressUpload } from '../hooks/compressUpload.ts'
 import { revalidateDeleted, revalidateDoc } from '../hooks/revalidate.ts'
-import { adminOnly, hasRole, isVolunteer, signedIn } from '../lib/access.ts'
+import { adminOnly, contentTeam, hasRole, hiddenUnless, isVolunteer, mediaCreators } from '../lib/access.ts'
 import { compressImage } from '../lib/compressImage.ts'
 import { privateFileHeaders, volunteerFileDeleteAccess, volunteerFileReadAccess } from '../lib/privateFiles.ts'
 import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
@@ -19,7 +19,7 @@ export const Media: CollectionConfig = {
       fr: 'Pour choisir la partie visible quand la photo est recadrée (cartes, bandeaux) : ouvrez la photo > « Modifier l’image » (crayon) > placez le point focal sur les visages ou le sujet > Appliquer > Enregistrer.',
     },
   },
-  access: { read: () => true, create: signedIn, update: signedIn, delete: adminOnly },
+  access: { read: () => true, create: mediaCreators, update: contentTeam, delete: adminOnly },
   hooks: { beforeOperation: [compressUpload], afterChange: [revalidateDoc], afterDelete: [revalidateDeleted] },
   upload: {
     staticDir: 'storage/media',
@@ -62,7 +62,7 @@ export const PrivateFiles: CollectionConfig = {
 export const VolunteerFiles: CollectionConfig = {
   slug: 'volunteer-files',
   labels: { singular: { ar: 'صورة أو وثيقة شخصية', fr: 'Photo ou pièce personnelle' }, plural: { ar: 'صور ووثائق الأشخاص', fr: 'Photos et pièces des personnes' } },
-  admin: { group: groups.accounts, defaultColumns: ['filename', 'kind', 'owner', 'createdAt'], hidden: ({ user }) => !hasRole(user, 'admin', 'volunteerManager') },
+  admin: { group: groups.accounts, defaultColumns: ['filename', 'kind', 'owner', 'createdAt'], hidden: hiddenUnless('admin', 'volunteerManager') },
   access: {
     create: ({ req }) => isVolunteer(req.user) || hasRole(req.user, 'admin', 'volunteerManager'),
     // Owner or the volunteer team only; enforced on every route that serves the file (lib/privateFiles.ts).

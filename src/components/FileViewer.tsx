@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 
+import { Fa } from './Fa.tsx'
+
 /**
  * Full-screen file viewer shown on top of the current page — for every photo, identity copy,
  * certificate, member file, form or other document, in the site and in the admin.
@@ -238,23 +240,23 @@ export function FileViewerHost({ lang, intercept = false }: { lang: L; intercept
       <style>{CSS}</style>
       <div className="fv__bar">
         <button ref={closeBtn} type="button" className="fv__btn fv__close" onClick={close} aria-label={t.close}>
-          <span aria-hidden="true">✕</span><span className="fv__label">{t.close}</span>
+          <Fa name="close" size={17} /><span className="fv__label">{t.close}</span>
         </button>
         <p className="fv__title" title={req.name}>{req.name || t.file}</p>
         <div className="fv__tools">
           {kind === 'image' && state === 'ready' && (
             <>
-              <button type="button" className="fv__btn" onClick={() => setScale(zoom.s / 1.5)} disabled={zoom.s <= 1} aria-label={t.zoomOut}><span aria-hidden="true">−</span></button>
+              <button type="button" className="fv__btn" onClick={() => setScale(zoom.s / 1.5)} disabled={zoom.s <= 1} aria-label={t.zoomOut}><Fa name="zoomOut" size={16} /></button>
               <button type="button" className="fv__btn fv__pct" onClick={() => setScale(1)} aria-label={t.reset} disabled={zoom.s === 1}>{Math.round(zoom.s * 100)}%</button>
-              <button type="button" className="fv__btn" onClick={() => setScale(zoom.s * 1.5)} disabled={zoom.s >= ZMAX} aria-label={t.zoomIn}><span aria-hidden="true">+</span></button>
+              <button type="button" className="fv__btn" onClick={() => setScale(zoom.s * 1.5)} disabled={zoom.s >= ZMAX} aria-label={t.zoomIn}><Fa name="zoomIn" size={16} /></button>
             </>
           )}
           {/* Pages shown here (member file, form, certificate) carry their own print button; PDFs get one here. */}
           {kind === 'pdf' && pdfInline && state === 'ready' && (
-            <button type="button" className="fv__btn" onClick={print}><span aria-hidden="true">⎙</span><span className="fv__label">{t.print}</span></button>
+            <button type="button" className="fv__btn" onClick={print}><Fa name="print" size={16} /><span className="fv__label">{t.print}</span></button>
           )}
           {showDownload && (
-            <a className="fv__btn" href={req.url} download={fileName || ''} data-no-viewer=""><span aria-hidden="true">⤓</span><span className="fv__label">{t.download}</span></a>
+            <a className="fv__btn" href={req.url} download={fileName || ''} data-no-viewer=""><Fa name="download" size={16} /><span className="fv__label">{t.download}</span></a>
           )}
         </div>
       </div>
@@ -278,11 +280,11 @@ export function FileViewerHost({ lang, intercept = false }: { lang: L; intercept
         )}
         {(state === 'error' || (!canFrame && kind !== 'image')) && (
           <div className="fv__msg" role={state === 'error' ? 'alert' : undefined}>
-            <span className="fv__icon" aria-hidden="true">{state === 'error' ? '!' : kind === 'pdf' ? 'PDF' : '▤'}</span>
+            <span className="fv__icon" aria-hidden="true"><Fa name={state === 'error' ? 'warning' : 'file'} size={24} /></span>
             <p className="fv__msgTitle">{state === 'error' ? t.failed : kind === 'pdf' ? t.noPdf : t.noPreview}</p>
             <p>{state === 'error' ? t.failedHint : kind === 'pdf' ? t.noPdfHint : t.noPreviewHint}</p>
             {state !== 'error' && req.download && (
-              <a className="fv__btn fv__btn--primary" href={req.url} download={fileName || ''} data-no-viewer=""><span aria-hidden="true">⤓</span>{t.download}{fileName ? ` — ${fileName}` : ''}</a>
+              <a className="fv__btn fv__btn--primary" href={req.url} download={fileName || ''} data-no-viewer=""><Fa name="download" size={16} />{t.download}{fileName ? ` — ${fileName}` : ''}</a>
             )}
             <button type="button" className="fv__btn" onClick={close}>{t.close}</button>
           </div>
@@ -294,7 +296,7 @@ export function FileViewerHost({ lang, intercept = false }: { lang: L; intercept
 }
 
 const CSS = `
-.fv{position:fixed;inset:0;z-index:100000;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:#0B1510;isolation:isolate;color:#fff;font-family:inherit;font-size:16px}
+.fv{position:fixed;inset:0;z-index:100000;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:#0B1510;isolation:isolate;color:#fff;font-family:var(--font-text,inherit);font-size:15px}
 .fv__bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:rgb(0 0 0 / .35)}
 .fv__title{flex:1 1 0;min-width:0;margin:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fv__tools{display:flex;gap:6px;flex:none}
@@ -302,7 +304,7 @@ const CSS = `
 .fv__btn:hover{background:rgb(255 255 255 / .2)}
 .fv__btn:focus-visible{outline:3px solid #FFB27A;outline-offset:2px}
 .fv__btn:disabled{opacity:.4;cursor:default}
-.fv__btn span[aria-hidden]{font-size:18px;line-height:1}
+.fv__btn svg{flex:none}
 .fv__close{background:#fff;color:#14231A;border-color:#fff}
 .fv__close:hover{background:#EEF7F1}
 .fv__btn--primary{background:#1B6B3D;border-color:#1B6B3D}

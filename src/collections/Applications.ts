@@ -1,4 +1,4 @@
-import type { CollectionConfig, FieldAccess } from 'payload'
+import { APIError, type CollectionConfig, type FieldAccess } from 'payload'
 
 import { audit } from '../lib/audit.ts'
 import { bilingualHtml, sendMailSafe, siteUrl } from '../lib/mail.ts'
@@ -49,7 +49,13 @@ export const Applications: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
-      ({ data, originalDoc, req, operation }) => {
+      async ({ data, originalDoc, req, operation }) => {
+        // Nobody joins an event with an unconfirmed address, even if they applied before this rule existed.
+        if (operation === 'update' && data.status === 'accepted' && originalDoc?.status !== 'accepted') {
+          const id = (originalDoc?.volunteer as { id?: number })?.id ?? originalDoc?.volunteer
+          const v = id ? await req.payload.findByID({ collection: 'volunteers', id, depth: 0, overrideAccess: true, disableErrors: true, req }) : null
+          if (!v?.emailVerifiedAt) throw new APIError('لم يؤكد هذا المتطوع بريده بعد. لا يمكن قبوله قبل التأكيد. / Ce bénévole n’a pas encore confirmé son e-mail. Confirmation requise avant de l’accepter.', 409)
+        }
         if (operation === 'update' && data.status && data.status !== originalDoc?.status && hasRole(req.user, 'admin', 'volunteerManager')) {
           data.decidedAt = new Date().toISOString()
           data.decidedBy = (req.user as { id: number }).id
@@ -71,7 +77,7 @@ export const Applications: CollectionConfig = {
             html: bilingualHtml(
               { title: doc.opportunityTitle?.ar ?? doc.reference, lines: [message.ar] },
               { title: doc.opportunityTitle?.fr ?? doc.reference, lines: [message.fr] },
-              { url: `${siteUrl()}/ar/account`, ar: 'حسابي', fr: 'Mon espace' },
+              { url: `${siteUrl()}/ar/account`, urlFr: `${siteUrl()}/fr/account`, ar: 'حسابي', fr: 'Mon espace' },
             ),
           })
         return doc

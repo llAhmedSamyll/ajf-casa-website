@@ -22,14 +22,14 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.614.0",
-    "@fontsource-variable/manrope": "^5.3.2",
-    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource-variable/cairo": "^5.3.1",
     "@payloadcms/db-postgres": "^3.97.0",
     "@payloadcms/next": "^3.97.0",
     "@payloadcms/plugin-cloud-storage": "^3.97.0",
     "@payloadcms/richtext-lexical": "^3.97.0",
     "@payloadcms/storage-s3": "^3.97.0",
     "@payloadcms/translations": "^3.97.0",
+    "dubai-font": "1.1.1",
     "graphql": "^16.15.0",
     "jsqr": "^1.4.0",
     "next": "^16.5.3",
@@ -37,8 +37,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sharp": "^0.35.6",
-    "simple-icons": "^16.41.0"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

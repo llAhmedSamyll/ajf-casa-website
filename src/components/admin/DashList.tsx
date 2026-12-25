@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { Fa, type FaName } from '../Fa.tsx'
+
 /**
  * Shared dashboard pieces (server-rendered). A list is a table on wide screens and a stack of cards on
  * phones — the same rows, the same information and the same buttons, only laid out differently.
@@ -50,18 +52,18 @@ export function DataList({ caption, columns, rows, empty }: { caption: string; c
 }
 
 export type Tone = 'new' | 'wait' | 'ok' | 'no' | 'off' | 'info'
-const ICONS: Record<Tone, string> = { new: '●', wait: '⏳', ok: '✓', no: '✕', off: '–', info: 'ℹ' }
+const ICONS: Record<Tone, FaName> = { new: 'dot', wait: 'hourglass', ok: 'check', no: 'close', off: 'minus', info: 'info' }
 
 /** Status as text + symbol + colour (never colour alone). */
 export function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return <span className={`ajf-badge is-${tone}`}><span aria-hidden="true">{ICONS[tone]}</span>{children}</span>
+  return <span className={`ajf-badge is-${tone}`}><Fa name={ICONS[tone]} size={tone === 'new' ? 8 : 12} />{children}</span>
 }
 
 /** A short plain-language explanation, placed next to what it explains. */
 export function Help({ children, more, moreLabel }: { children: ReactNode; more?: ReactNode; moreLabel?: string }) {
   return (
     <div className="ajf-help">
-      <span className="ajf-help__icon" aria-hidden="true">ℹ</span>
+      <Fa name="info" size={18} className="ajf-help__icon" />
       <div>
         <p>{children}</p>
         {more && <details><summary>{moreLabel}</summary><div className="ajf-help__more">{more}</div></details>}

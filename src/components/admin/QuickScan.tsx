@@ -2,6 +2,7 @@
 import jsQR from 'jsqr'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { Fa } from '../Fa.tsx'
 import { viewFile } from '../FileViewer.tsx'
 
 type Lang = 'ar' | 'fr'
@@ -9,17 +10,17 @@ type Toast = { tone: 'ok' | 'warn' | 'err'; text: string }
 
 const T = {
   ar: {
-    title: 'مسح رمز QR', lead: 'رمز الحضور (متطوع مقبول في نشاط): يسجّل حضوره. بطاقة العضوية (عضو منخرط): تفتح ملفه.',
-    scan: 'مسح الآن', manual: 'أو أدخل مرجع طلب (AJF-26-…)', go: 'تأكيد', close: 'إغلاق الكاميرا', aim: 'وجّه الكاميرا نحو رمز QR',
+    title: 'ماسح QR', event: 'رمز حضور النشاط: يسجّل الحضور', card: 'بطاقة العضوية: تفتح ملف العضو', today: (n: number) => `${n === 1 ? 'نشاط واحد' : `${n} أنشطة`} اليوم`, noneToday: 'لا نشاط اليوم', page: 'شاشة الحضور',
+    scan: 'مسح الآن', manual: 'أو أدخل المرجع: AJF-26-…', go: 'تأكيد', close: 'إغلاق الكاميرا', aim: 'وجّه الكاميرا نحو رمز QR',
     opening: 'بطاقة عضو: فتح الملف…', unknown: 'رمز غير معروف', noCamera: 'تعذّر فتح الكاميرا. اسمح للمتصفح باستعمالها أو أدخل المرجع.',
-    present: (n: string, o: string) => `✓ ${n} — تم تسجيل الحضور (${o})`, already: (n: string) => `${n}: الحضور مسجل مسبقًا`,
+    present: (n: string, o: string) => `${n} — تم تسجيل الحضور (${o})`, already: (n: string) => `${n}: الحضور مسجل مسبقًا`,
     reasons: { invalid: 'رمز غير صالح', notFound: 'طلب غير موجود', notAccepted: 'الطلب غير مقبول', wrongEvent: 'رمز لنشاط آخر', outsideWindow: 'خارج وقت النشاط', closed: 'النشاط مغلق' } as Record<string, string>,
   },
   fr: {
-    title: 'Scanner un code QR', lead: 'Code de présence (bénévole accepté) : enregistre sa présence. Carte de membre (membre adhérent) : ouvre son dossier.',
-    scan: 'Scanner', manual: 'ou saisir une référence (AJF-26-…)', go: 'Valider', close: 'Fermer la caméra', aim: 'Visez le code QR',
+    title: 'Scanner QR', event: 'Code de présence : enregistre la présence', card: 'Carte de membre : ouvre le dossier', today: (n: number) => `${n} mission${n > 1 ? 's' : ''} aujourd’hui`, noneToday: 'Pas de mission aujourd’hui', page: 'Écran de présence',
+    scan: 'Scanner', manual: 'ou la référence : AJF-26-…', go: 'Valider', close: 'Fermer la caméra', aim: 'Visez le code QR',
     opening: 'Carte de membre : ouverture du dossier…', unknown: 'Code inconnu', noCamera: 'Caméra indisponible. Autorisez-la ou saisissez la référence.',
-    present: (n: string, o: string) => `✓ ${n} — présence enregistrée (${o})`, already: (n: string) => `${n} : présence déjà enregistrée`,
+    present: (n: string, o: string) => `${n} — présence enregistrée (${o})`, already: (n: string) => `${n} : présence déjà enregistrée`,
     reasons: { invalid: 'Code invalide', notFound: 'Candidature introuvable', notAccepted: 'Candidature non acceptée', wrongEvent: 'Code d’une autre mission', outsideWindow: 'Hors horaires', closed: 'Mission clôturée' } as Record<string, string>,
   },
 }
@@ -30,7 +31,7 @@ const memberTokenOf = (code: string) => /\/member\/(AJFM1\.[\w.-]+)/.exec(code)?
  * One-tap scanner on the admin home. A member card opens the member file; an attendance code (or a
  * typed application reference) records the presence for its mission, without choosing the mission first.
  */
-export function QuickScan({ lang }: { lang: Lang }) {
+export function QuickScan({ lang, today }: { lang: Lang; today: number }) {
   const t = T[lang]
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
@@ -136,22 +137,25 @@ export function QuickScan({ lang }: { lang: Lang }) {
 
   return (
     <section className="ajf-qs" aria-labelledby="ajf-qs-title">
-      <button type="button" className="ajf-qs__go" onClick={() => void start()}>
-        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10" />
-        </svg>
-        <span>{t.scan}</span>
-      </button>
-
-      <div className="ajf-qs__text">
-        <h2 id="ajf-qs-title">{t.title}</h2>
-        <p>{t.lead}</p>
+      <div className="ajf-qs__head">
+        <span className="ajf-qs__mark"><Fa name="qrcode" size={26} /></span>
+        <div>
+          <h2 id="ajf-qs-title">{t.title} <span className={`ajf-badge ${today ? 'is-ok' : 'is-off'}`}>{today ? t.today(today) : t.noneToday}</span></h2>
+          <ul>
+            <li><Fa name="calendarCheck" size={13} /> {t.event}</li>
+            <li><Fa name="idCard" size={13} /> {t.card}</li>
+          </ul>
+        </div>
+      </div>
+      <div className="ajf-qs__do">
+        <button type="button" className="ajf-btn ajf-btn--primary ajf-qs__go" onClick={() => void start()}><Fa name="camera" size={18} /> <span>{t.scan}</span></button>
         <form className="ajf-qs__manual" onSubmit={(e) => { e.preventDefault(); void handle(manual.toUpperCase()); setManual('') }}>
-          <input value={manual} onChange={(e) => setManual(e.target.value)} placeholder={t.manual} dir="ltr" aria-label={t.manual} />
+          <input value={manual} onChange={(e) => setManual(e.target.value)} placeholder={t.manual} aria-label={t.manual} />
           <button type="submit" className="ajf-btn">{t.go}</button>
         </form>
-        {toast && !open && <p className={`ajf-qs__toast is-${toast.tone}`} role="status">{toast.text}</p>}
+        <a className="ajf-link" href="/admin/scan">{t.page}</a>
       </div>
+      {toast && !open && <p className={`ajf-qs__toast is-${toast.tone}`} role="status">{toast.text}</p>}
 
       {open && (
         <div className="ajf-qs__overlay" role="dialog" aria-modal="true" aria-label={t.title}>
@@ -160,7 +164,7 @@ export function QuickScan({ lang }: { lang: Lang }) {
           <div className="ajf-qs__frame" aria-hidden="true" />
           <p className="ajf-qs__aim">{t.aim}</p>
           {toast && <p className={`ajf-qs__toast is-${toast.tone}`} role="status">{toast.text}</p>}
-          <button ref={closeBtn} type="button" className="ajf-qs__close" onClick={stop}>✕ {t.close}</button>
+          <button ref={closeBtn} type="button" className="ajf-qs__close" onClick={stop}><Fa name="close" size={16} /> {t.close}</button>
         </div>
       )}
     </section>

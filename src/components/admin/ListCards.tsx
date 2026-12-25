@@ -1,5 +1,6 @@
 import type { BeforeListTableServerProps, Field } from 'payload'
 
+import { Fa } from '../Fa.tsx'
 import { Status } from './DashList.tsx'
 
 type L = 'ar' | 'fr'
@@ -62,7 +63,7 @@ export function ListCards({ data, collectionConfig, listPreferences, i18n, searc
     if (v === null || v === undefined || v === '') return '—'
     const f = fields.get(k)
     if (k === 'createdAt' || k === 'updatedAt' || f?.type === 'date') { const d = new Date(String(v)); return Number.isNaN(d.getTime()) ? String(v) : dateFmt.format(d) }
-    if (f?.type === 'checkbox' || typeof v === 'boolean') return v ? `✓ ${c.yes}` : `– ${c.no}`
+    if (f?.type === 'checkbox' || typeof v === 'boolean') return v ? c.yes : c.no
     if (f?.type === 'select' || f?.type === 'radio') {
       const opts = (f.options ?? []) as ({ label?: unknown; value: string } | string)[]
       const pick = (val: unknown) => { const o = opts.find((x) => (typeof x === 'string' ? x : x.value) === val); return o ? (typeof o === 'string' ? o : text(o.label, lang) || o.value) : String(val) }
@@ -97,13 +98,13 @@ export function ListCards({ data, collectionConfig, listPreferences, i18n, searc
     <div className="ajf-listcards" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       {sortable.length > 0 && docs.length > 1 && (
         <details className="ajf-listcards__sort">
-          <summary>⇅ {c.sort}</summary>
+          <summary><Fa name="sort" size={14} /> {c.sort}</summary>
           <ul>
             <li><a href={sortHref('-createdAt')} aria-current={currentSort === '-createdAt' ? 'true' : undefined}>{c.newest}</a></li>
             {sortable.filter((k) => k !== 'createdAt').map((k) => (
               <li key={k}>
-                <a href={sortHref(k)} aria-current={currentSort === k ? 'true' : undefined}>{label(k)} ↑</a>
-                <a href={sortHref(`-${k}`)} aria-current={currentSort === `-${k}` ? 'true' : undefined}>{label(k)} ↓</a>
+                <a href={sortHref(k)} aria-current={currentSort === k ? 'true' : undefined}>{label(k)} <Fa name="up" size={11} /></a>
+                <a href={sortHref(`-${k}`)} aria-current={currentSort === `-${k}` ? 'true' : undefined}>{label(k)} <Fa name="down" size={11} /></a>
               </li>
             ))}
           </ul>
@@ -127,7 +128,7 @@ export function ListCards({ data, collectionConfig, listPreferences, i18n, searc
                   </dl>
                 )}
                 <div className="ajf-actions">
-                  <a className="ajf-btn" href={`${base}/${doc.id}`}>✎ {c.edit}</a>
+                  <a className="ajf-btn" href={`${base}/${doc.id}`}><Fa name="pen" size={14} /> {c.edit}</a>
                 </div>
               </li>
             )

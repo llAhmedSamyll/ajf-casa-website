@@ -3,6 +3,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import { audit } from './audit.ts'
 import { randomCode, sign, verifySigned } from './crypto.ts'
 import { bilingualHtml, sendMailSafe, siteUrl } from './mail.ts'
+import { href } from '../site/i18n.ts'
 
 /**
  * Attendance rules (owner decision):
@@ -92,7 +93,7 @@ export async function closeOpportunity(payload: Payload, opportunityId: number, 
         html: bilingualHtml(
           { title: app.opportunityTitle?.ar ?? 'شكرًا', lines: [`احتُسبت لك ${opp.hours} ساعة تطوع. شهادتك متاحة الآن.`] },
           { title: app.opportunityTitle?.fr ?? 'Merci', lines: [`${opp.hours} h de bénévolat vous ont été créditées. Votre attestation est disponible.`] },
-          { url: `${siteUrl()}/ar/certificate/${certificateCode}`, ar: 'عرض الشهادة', fr: 'Voir l’attestation' },
+          { url: `${siteUrl()}/ar/certificate/${certificateCode}`, urlFr: `${siteUrl()}${href('fr', 'certificate', certificateCode)}`, ar: 'عرض الشهادة', fr: 'Voir l’attestation' },
         ),
       })
   }

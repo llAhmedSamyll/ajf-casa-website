@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 
 import { hasRole } from '../../lib/access.ts'
 import { applicationCounts, membersWhere, membersWhoVolunteer, volunteersWhere } from '../../lib/people.ts'
+import { Fa } from '../Fa.tsx'
 import { FeedbackHost } from './DashboardUI.tsx'
 import { Help } from './DashList.tsx'
 import { EditRequests, MemberList, MembershipRequests, VolunteerList, type Person } from './PeopleLists.tsx'
@@ -69,7 +70,7 @@ function Shell({ lang, path, tab, tabs, counts, labels, q, total, page, pages, t
   const url = (o: { tab?: string; page?: number; q?: string }) => { const p = new URLSearchParams({ tab: o.tab ?? tab }); const s = o.q ?? q; if (s) p.set('q', s); if (o.page && o.page > 1) p.set('page', String(o.page)); return `${path}?${p}` }
   return (
     <>
-      <header className="ajf-page__head"><h1>{title}</h1><a className="ajf-link" href={other.href}>{other.label} {lang === 'ar' ? '←' : '→'}</a></header>
+      <header className="ajf-page__head"><h1>{title}</h1><a className="ajf-link" href={other.href}>{other.label} <Fa name="arrow" size={12} className="ajf-flip" /></a></header>
       <Help more={more} moreLabel={moreLabel}>{help}</Help>
       <nav className="ajf-tabs__bar ajf-filters" aria-label={title}>
         {tabs.map((k) => (

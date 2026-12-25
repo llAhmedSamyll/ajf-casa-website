@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 
+import { Fa } from '../Fa.tsx'
 import { memberPath } from '../../lib/memberCard.ts'
 import { personKind } from '../../lib/people.ts'
+import { membershipNumber } from '../../lib/volunteerProfile.ts'
 import { ViewFileLink } from '../FileViewer.tsx'
 import { ActionButton, NoteAction } from './DashboardUI.tsx'
 import { DataList, Status } from './DashList.tsx'
@@ -10,7 +12,7 @@ type L = 'ar' | 'fr'
 export type Person = {
   id: number; fullName?: string | null; email?: string | null; username?: string | null; memberStatus?: string | null; accountStatus?: string | null
   membershipSubmittedAt?: string | null; membershipDecidedAt?: string | null; membershipNote?: string | null; feePaidYear?: number | null
-  idCopy?: unknown; photo?: unknown; totalHours?: number | null; createdAt: string; editRequestNote?: string | null; editRequestedAt?: string | null
+  idCopy?: unknown; photo?: unknown; totalHours?: number | null; createdAt: string; editRequestNote?: string | null; editRequestedAt?: string | null; emailVerifiedAt?: string | null
 }
 export type Counts = Record<number, { all: number; waiting: number }>
 
@@ -23,6 +25,7 @@ export const peopleCopy = {
       waiting: (n: number) => `${n} تنتظر قرارك`, active: 'نشط', suspended: 'موقوف', seeApps: 'طلباته',
       suspend: 'إيقاف الحساب', suspendQ: 'إيقاف حساب هذا المتطوع؟', suspendMsg: 'لن يستطيع التقديم على فرص جديدة. طلباته وساعاته تبقى، ولا يتغير انخراطه إن كان عضوًا.', suspendedDone: 'أُوقف الحساب.',
       activate: 'تفعيل الحساب', activated: 'فُعّل الحساب.',
+      emailNo: 'البريد غير مؤكد', confirmEmail: 'تأكيد البريد يدويًا', confirmEmailQ: 'هل تحققت من أن هذا البريد لصاحب الحساب؟', confirmEmailMsg: 'استعمله فقط إن تحققت منه بنفسك (بالهاتف أو بالمقر). بعده يستطيع التقديم على الفرص. يُسجَّل في سجل العمليات.', emailDone: 'أُكّد البريد.',
       empty: 'لا يوجد متطوعون هنا.',
     },
     m: {
@@ -46,6 +49,7 @@ export const peopleCopy = {
       waiting: (n: number) => `${n} à décider`, active: 'Actif', suspended: 'Suspendu', seeApps: 'Ses candidatures',
       suspend: 'Suspendre', suspendQ: 'Suspendre le compte de ce bénévole ?', suspendMsg: 'Il ne pourra plus postuler. Ses candidatures et ses heures restent, et son adhésion ne change pas s’il est membre.', suspendedDone: 'Compte suspendu.',
       activate: 'Réactiver', activated: 'Compte réactivé.',
+      emailNo: 'E-mail non confirmé', confirmEmail: 'Confirmer l’e-mail à la main', confirmEmailQ: 'Avez-vous vérifié que cet e-mail est bien le sien ?', confirmEmailMsg: 'À utiliser seulement si vous l’avez vérifié vous-même (téléphone ou siège). La personne pourra ensuite postuler. C’est noté dans le journal.', emailDone: 'E-mail confirmé.',
       empty: 'Aucun bénévole ici.',
     },
     m: {
@@ -88,17 +92,18 @@ export function VolunteerList({ lang, people, counts, caption }: { lang: L; peop
         return {
           id: v.id, title: who(v), sub: <bdi dir="ltr">{localPhone(v)}</bdi>,
           cells: {
-            kind: <>{<Kind lang={lang} person={v} volunteers />}{v.accountStatus === 'suspended' && <> <Status tone="no">{t.suspended}</Status></>}</>,
+            kind: <>{<Kind lang={lang} person={v} volunteers />}{v.accountStatus === 'suspended' && <> <Status tone="no">{t.suspended}</Status></>}{!v.emailVerifiedAt && <> <Status tone="wait">{t.emailNo}</Status></>}</>,
             apps: n.waiting ? <>{n.all} · <Status tone="new">{t.waiting(n.waiting)}</Status></> : n.all,
             hours: v.totalHours ?? 0, since: day(lang, v.createdAt),
           },
           actions: (
             <>
-              <a className="ajf-btn" href={record(v.id)}>✎ {c.edit}</a>
+              <a className="ajf-btn" href={record(v.id)}><Fa name="pen" size={14} /> {c.edit}</a>
+              {!v.emailVerifiedAt && <ActionButton lang={lang} icon="mailCheck" label={t.confirmEmail} request={{ url: `/api/volunteers/${v.id}/confirm-email`, method: 'POST', body: {} }} success={t.emailDone} confirm={{ title: t.confirmEmailQ, message: t.confirmEmailMsg, confirm: t.confirmEmail }} />}
               {n.all > 0 && <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications?where[or][0][and][0][volunteer][equals]=${v.id}`}>{t.seeApps}</a>}
               {v.accountStatus === 'suspended'
-                ? <ActionButton lang={lang} tone="primary" icon="🔓" label={t.activate} request={{ url: `/api/volunteers/${v.id}`, body: { accountStatus: 'active' } }} success={t.activated} />
-                : <ActionButton lang={lang} tone="quiet" icon="🔒" label={t.suspend} request={{ url: `/api/volunteers/${v.id}`, body: { accountStatus: 'suspended' } }} success={t.suspendedDone} confirm={{ title: t.suspendQ, message: t.suspendMsg, confirm: t.suspend, danger: true }} />}
+                ? <ActionButton lang={lang} tone="primary" icon="unlock" label={t.activate} request={{ url: `/api/volunteers/${v.id}`, body: { accountStatus: 'active' } }} success={t.activated} />
+                : <ActionButton lang={lang} tone="quiet" icon="lock" label={t.suspend} request={{ url: `/api/volunteers/${v.id}`, body: { accountStatus: 'suspended' } }} success={t.suspendedDone} confirm={{ title: t.suspendQ, message: t.suspendMsg, confirm: t.suspend, danger: true }} />}
             </>
           ),
         }
@@ -116,7 +121,7 @@ export function MemberList({ lang, people, both, caption, former = false }: { la
       columns={[{ key: 'p', label: t.cols.person }, { key: 'since', label: t.cols.since }, { key: 'fee', label: t.cols.fee }, { key: 'id', label: t.cols.id }, { key: 'also', label: t.cols.also }]}
       empty={<p>{former ? t.emptyFormer : t.empty}</p>}
       rows={people.map((v) => ({
-        id: v.id, title: who(v), sub: <bdi dir="ltr">{localPhone(v)}</bdi>,
+        id: v.id, title: who(v), sub: <><bdi dir="ltr">{membershipNumber(v.id)}</bdi> · <bdi dir="ltr">{localPhone(v)}</bdi></>,
         cells: {
           since: day(lang, v.membershipDecidedAt),
           fee: (v.feePaidYear ?? 0) >= y ? <Status tone="ok">{t.paid(v.feePaidYear!)}</Status> : <Status tone="wait">{t.notPaid(y)}</Status>,
@@ -125,9 +130,9 @@ export function MemberList({ lang, people, both, caption, former = false }: { la
         },
         actions: (
           <>
-            <ViewFileLink className="ajf-btn" url={memberPath(v.id)} name={`${t.file} — ${who(v)}`} kind="page" printable>▤ {t.file}</ViewFileLink>
-            {!former && (v.feePaidYear ?? 0) < y && <ActionButton lang={lang} tone="primary" icon="✓" label={t.pay(y)} request={{ url: `/api/volunteers/${v.id}`, body: { feePaidYear: y } }} success={t.payDone} confirm={{ title: t.payQ(y), message: t.payMsg, confirm: t.pay(y) }} />}
-            <a className="ajf-btn ajf-btn--quiet" href={record(v.id)}>✎ {c.edit}</a>
+            <ViewFileLink className="ajf-btn" url={memberPath(v.id)} name={`${t.file} — ${who(v)}`} kind="page" printable><Fa name="folder" size={15} /> {t.file}</ViewFileLink>
+            {!former && (v.feePaidYear ?? 0) < y && <ActionButton lang={lang} tone="primary" icon="check" label={t.pay(y)} request={{ url: `/api/volunteers/${v.id}`, body: { feePaidYear: y } }} success={t.payDone} confirm={{ title: t.payQ(y), message: t.payMsg, confirm: t.pay(y) }} />}
+            <a className="ajf-btn ajf-btn--quiet" href={record(v.id)}><Fa name="pen" size={14} /> {c.edit}</a>
           </>
         ),
       }))}
@@ -152,11 +157,11 @@ export function MembershipRequests({ lang, people, caption, returned = false }: 
         },
         actions: (
           <>
-            <ActionButton lang={lang} tone="primary" icon="✓" label={t.approve} request={{ url: `/api/volunteers/${v.id}/membership`, method: 'POST', body: { decision: 'approve' } }} success={t.approved} confirm={{ title: t.approveQ, message: t.approveMsg, confirm: t.approve }} />
-            {!returned && <NoteAction lang={lang} icon="↺" label={t.ret} placeholder={t.retNote} submit={t.retSend} success={t.returned} request={{ url: `/api/volunteers/${v.id}/membership`, method: 'POST', body: { decision: 'return' } }} />}
-            <ViewFileLink className="ajf-btn ajf-btn--quiet" url={memberPath(v.id)} name={`${t.formFile} — ${who(v)}`} kind="page" printable>▤ {t.formFile}</ViewFileLink>
-            <ViewFileLink className="ajf-btn ajf-btn--quiet" url={`${memberPath(v.id)}/form`} name={`${t.form} — ${who(v)}`} kind="page" printable>⎙ {t.form}</ViewFileLink>
-            <a className="ajf-btn ajf-btn--quiet" href={record(v.id)}>✎ {c.edit}</a>
+            <ActionButton lang={lang} tone="primary" icon="check" label={t.approve} request={{ url: `/api/volunteers/${v.id}/membership`, method: 'POST', body: { decision: 'approve' } }} success={t.approved} confirm={{ title: t.approveQ, message: t.approveMsg, confirm: t.approve }} />
+            {!returned && <NoteAction lang={lang} icon="undo" label={t.ret} placeholder={t.retNote} submit={t.retSend} success={t.returned} request={{ url: `/api/volunteers/${v.id}/membership`, method: 'POST', body: { decision: 'return' } }} />}
+            <ViewFileLink className="ajf-btn ajf-btn--quiet" url={memberPath(v.id)} name={`${t.formFile} — ${who(v)}`} kind="page" printable><Fa name="folder" size={15} /> {t.formFile}</ViewFileLink>
+            <ViewFileLink className="ajf-btn ajf-btn--quiet" url={`${memberPath(v.id)}/form`} name={`${t.form} — ${who(v)}`} kind="page" printable><Fa name="print" size={15} /> {t.form}</ViewFileLink>
+            <a className="ajf-btn ajf-btn--quiet" href={record(v.id)}><Fa name="pen" size={14} /> {c.edit}</a>
           </>
         ),
       }))}
@@ -177,9 +182,9 @@ export function EditRequests({ lang, people, caption }: { lang: L; people: Perso
         cells: { asked: day(lang, v.editRequestedAt), reason: v.editRequestNote || '—' },
         actions: (
           <>
-            <ActionButton lang={lang} tone="primary" icon="🔓" label={t.allow} request={{ url: `/api/volunteers/${v.id}`, body: { editStatus: 'approved' } }} success={t.allowed} confirm={{ title: t.allowQ, message: t.allowMsg, confirm: t.allow }} />
-            <ActionButton lang={lang} icon="🔒" label={t.keep} request={{ url: `/api/volunteers/${v.id}`, body: { editStatus: 'locked' } }} success={t.kept} confirm={{ title: t.keepQ, message: t.keepMsg, confirm: t.keep }} />
-            <a className="ajf-btn ajf-btn--quiet" href={record(v.id)}>✎ {c.edit}</a>
+            <ActionButton lang={lang} tone="primary" icon="unlock" label={t.allow} request={{ url: `/api/volunteers/${v.id}`, body: { editStatus: 'approved' } }} success={t.allowed} confirm={{ title: t.allowQ, message: t.allowMsg, confirm: t.allow }} />
+            <ActionButton lang={lang} icon="lock" label={t.keep} request={{ url: `/api/volunteers/${v.id}`, body: { editStatus: 'locked' } }} success={t.kept} confirm={{ title: t.keepQ, message: t.keepMsg, confirm: t.keep }} />
+            <a className="ajf-btn ajf-btn--quiet" href={record(v.id)}><Fa name="pen" size={14} /> {c.edit}</a>
           </>
         ),
       }))}

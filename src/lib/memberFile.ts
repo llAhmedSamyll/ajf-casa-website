@@ -1,8 +1,10 @@
+import { faSvg } from '../components/faSvg.ts'
 import {
   ANNUAL_FEE_MAD, committeeOptions, educationLevelOptions, idDocTypeOptions, languageOptions, maritalStatusOptions, skillOptions, yesNoOptions,
   type Option,
 } from './officialForm.ts'
 import { decrypt, isEncrypted } from './crypto.ts'
+import { membershipNumber } from './volunteerProfile.ts'
 import { PRINT_SCRIPT } from './printScript.ts'
 import { VIEWER_CSS, viewerScript } from './inlineViewer.ts'
 
@@ -19,7 +21,7 @@ const day = (lang: Lang, v: unknown) =>
 
 const L = {
   ar: {
-    title: 'ملف الانخراط', inApp: 'لحفظ PDF افتح هذه الصفحة في Chrome أو Safari (القائمة ⋮ ← فتح في المتصفح).', next: 'مسح التالي', form2: 'الاستمارة الرسمية', print: 'طباعة / حفظ PDF', admin: 'فتح في لوحة التحكم', download: 'تحميل', open: 'فتح',
+    title: 'ملف الانخراط', memberNo: 'رقم العضوية', inApp: 'لحفظ PDF افتح هذه الصفحة في Chrome أو Safari (القائمة ⋮ ← فتح في المتصفح).', next: 'مسح التالي', form2: 'الاستمارة الرسمية', print: 'طباعة / حفظ PDF', admin: 'فتح في لوحة التحكم', download: 'تحميل', open: 'فتح',
     official: 'بيانات الاستمارة الرسمية', identity: 'إثبات الهوية', extra: 'بيانات إضافية', membership: 'الانخراط', paper: 'الملف الورقي',
     photo1: 'الصورة 1', photo2: 'الصورة 2', noPhoto: 'لا توجد صورة',
     familyName: 'الاسم العائلي', firstName: 'الاسم الشخصي', educationLevel: 'المستوى الدراسي', specialization: 'التخصص الدراسي', profession: 'المهنة',
@@ -35,7 +37,7 @@ const L = {
     watermark: 'وثيقة داخلية — بيانات شخصية محمية بالقانون 09-08',
   },
   fr: {
-    title: 'Dossier d’adhésion', inApp: 'Pour enregistrer en PDF, ouvrez cette page dans Chrome ou Safari (menu ⋮ → Ouvrir dans le navigateur).', next: 'Scanner le suivant', form2: 'Formulaire officiel', print: 'Imprimer / PDF', admin: 'Ouvrir dans l’administration', download: 'Télécharger', open: 'Ouvrir',
+    title: 'Dossier d’adhésion', memberNo: 'N° de membre', inApp: 'Pour enregistrer en PDF, ouvrez cette page dans Chrome ou Safari (menu ⋮ → Ouvrir dans le navigateur).', next: 'Scanner le suivant', form2: 'Formulaire officiel', print: 'Imprimer / PDF', admin: 'Ouvrir dans l’administration', download: 'Télécharger', open: 'Ouvrir',
     official: 'Formulaire officiel', identity: 'Pièce d’identité', extra: 'Données supplémentaires', membership: 'Adhésion', paper: 'Dossier papier',
     photo1: 'Photo 1', photo2: 'Photo 2', noPhoto: 'Pas de photo',
     familyName: 'Nom', firstName: 'Prénom', educationLevel: 'Niveau d’études', specialization: 'Spécialité', profession: 'Profession',
@@ -81,19 +83,21 @@ export function renderMemberFile(v: MemberDoc, { lang, canDecide, adminUrl, idEn
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>${esc(t.title)} — ${esc(v.fullName)}</title>
 <style>
-:root{--g:#1B6B3D;--t:#14231A;--m:#4A5A50;--b:#D9CFBE;--s:#F3EDE1;--a:#B4470A}
-*{box-sizing:border-box}body{margin:0;background:#EEE9DF;color:var(--t);font:15px/1.6 ${lang === 'ar' ? "'IBM Plex Sans Arabic'," : ''}system-ui,-apple-system,'Segoe UI',sans-serif}
-.bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#0F2419;color:#fff}
-.bar strong{margin-inline-end:auto}.bar a,.bar button{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:999px;border:0;background:#ffffff1f;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
-.bar .go{background:var(--g)}.bar .ret{background:var(--a)}.bar .inapp{flex-basis:100%;padding:8px 12px;border-radius:10px;background:#B4470A;font-weight:700}.bar .inapp[hidden]{display:none}
-.page{max-width:900px;margin:18px auto;background:#fff;border-radius:16px;padding:28px;box-shadow:0 8px 30px #0001}
-header{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;border-bottom:2px solid var(--g);padding-bottom:16px;margin-bottom:18px}
-header img.logo{width:64px}header h1{margin:0;font-size:1.5rem}header p{margin:2px 0 0;color:var(--m)}
+@font-face{font-family:Cairo;font-weight:200 1000;font-display:swap;src:url(/fonts/cairo/cairo-arabic-wght-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Cairo;font-weight:200 1000;font-display:swap;src:url(/fonts/cairo/cairo-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-200B,U+200F,U+2012-206F,U+20AC,U+2122}
+:root{--g:#1D7747;--t:#1A2B22;--m:#4B5D53;--b:#DBE7DF;--s:#EDF5F0;--a:#A04009}
+*{box-sizing:border-box}body{margin:0;background:#F6FAF7;color:var(--t);font:14px/1.6 Cairo,system-ui,-apple-system,'Segoe UI',sans-serif}
+.bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;background:#E4F3E9;color:#17301F;border-bottom:1px solid #C6DFCF}
+.bar strong{margin-inline-end:auto}.bar a,.bar button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 13px;border-radius:9px;border:1px solid #B9D3C4;background:#fff;color:#17301F;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.bar .go{background:var(--g);border-color:var(--g);color:#fff}.bar .ret{background:var(--a);border-color:var(--a);color:#fff}.bar .inapp{flex-basis:100%;padding:8px 12px;border-radius:10px;background:#A04009;color:#fff;font-weight:700}.bar .inapp[hidden]{display:none}
+.page{max-width:900px;margin:18px auto;background:#fff;border-radius:16px;padding:22px;border:1px solid var(--b)}
+header{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;border-bottom:2px solid var(--g);padding-bottom:12px;margin-bottom:14px}
+header img.logo{width:52px}header h1{margin:0;font-size:1.2rem}header p{margin:2px 0 0;color:var(--m)}
 .status{padding:6px 14px;border-radius:999px;font-weight:800;background:var(--s)}.status.member{background:#E3F1E7;color:var(--g)}.status.pending{background:#FCEBDD;color:#9A3C08}.status.rejected{background:#FBE4E6;color:#B5142B}
 .photos{display:flex;gap:12px;flex-wrap:wrap}
 h2{font-size:1.05rem;margin:22px 0 10px;padding:6px 12px;border-radius:8px;background:var(--s)}
 dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}.row{display:grid;grid-template-columns:42% 1fr;gap:10px;padding:7px 0;border-bottom:1px dashed var(--b)}
-dt{color:var(--m);font-weight:600}dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+bdi{white-space:nowrap}dt{color:var(--m);font-weight:600}dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 .docs{display:flex;gap:14px;flex-wrap:wrap}.doc{margin:0;width:200px}.doc.big{width:260px}.doc img,.doc .ph{display:grid;place-items:center;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--b);background:var(--s);color:var(--m);font-weight:800;text-decoration:none}
 .photos .doc img,.photos .doc .ph{aspect-ratio:3/4;width:130px}.photos .doc{width:130px}
 figcaption{font-size:.82rem;color:var(--m);margin-top:4px}figcaption a{color:var(--g);font-weight:700}
@@ -103,15 +107,15 @@ figcaption{font-size:.82rem;color:var(--m);margin-top:4px}figcaption a{color:var
 .wm{margin-top:20px;text-align:center;font-size:.78rem;color:var(--m)}
 dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92vw}dialog textarea{width:100%;min-height:90px;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--b)}
 dialog menu{display:flex;gap:8px;padding:0;margin:12px 0 0;justify-content:flex-end}dialog button{min-height:40px;padding:6px 14px;border-radius:999px;border:0;font:inherit;font-weight:700;cursor:pointer}
-@media(max-width:640px){dl{grid-template-columns:1fr}header{grid-template-columns:auto 1fr}.status{grid-column:1/-1;justify-self:start}.page{padding:18px;margin:0;border-radius:0}}
+@media(max-width:640px){dl{grid-template-columns:1fr}header{grid-template-columns:auto 1fr}.status{grid-column:1/-1;justify-self:start}.page{padding:14px;margin:0;border-radius:0;border:0}}
 ${VIEWER_CSS}
 @media print{body{background:#fff}.bar,.no-print{display:none!important}.page{box-shadow:none;margin:0;max-width:none;padding:0}@page{size:A4;margin:14mm}a{color:inherit;text-decoration:none}figcaption a{display:none}}
 </style></head><body>
 <div class="bar no-print"><strong>${esc(t.title)}</strong>
-${canDecide && (status === 'pending' || status === 'rejected') ? `<button class="go" id="approve">✓ ${esc(t.approve)}</button><button class="ret" id="return">↺ ${esc(t.ret)}</button>` : ''}
-<a class="go" href="/admin?scan=1" data-nav>⌗ ${esc(t.next)}</a>${formUrl ? `<a href="${esc(formUrl)}" data-view="page" data-name="${esc(t.form2)}">▤ ${esc(t.form2)}</a>` : ''}<button type="button" onclick="ajfPrint()">⎙ ${esc(t.print)}</button><a href="${esc(adminUrl)}" data-nav>${esc(t.admin)}</a><small class="inapp" data-inapp hidden>${esc(t.inApp)}</small></div>
+${canDecide && (status === 'pending' || status === 'rejected') ? `<button class="go" id="approve">${faSvg('check')} ${esc(t.approve)}</button><button class="ret" id="return">${faSvg('undo')} ${esc(t.ret)}</button>` : ''}
+<a class="go" href="/admin?scan=1" data-nav>${faSvg('qrcode')} ${esc(t.next)}</a>${formUrl ? `<a href="${esc(formUrl)}" data-view="page" data-name="${esc(t.form2)}">${faSvg('file')} ${esc(t.form2)}</a>` : ''}<button type="button" onclick="ajfPrint()">${faSvg('print')} ${esc(t.print)}</button><a href="${esc(adminUrl)}" data-nav>${esc(t.admin)}</a><small class="inapp" data-inapp hidden>${esc(t.inApp)}</small></div>
 <main class="page">
-<header><img class="logo" src="/brand/mark.png" alt=""><div><h1>${esc(v.fullName)}</h1><p>${esc(t.title)} · AJF CASA · #${esc(v.id)}</p></div><span class="status ${esc(status)}">${esc(t.statuses[status] ?? status)}</span></header>
+<header><img class="logo" src="/brand/mark.png" alt=""><div><h1>${esc(v.fullName)}</h1><p>${esc(t.title)} · AJF CASA · ${status === 'member' || status === 'former' ? `${esc(t.memberNo)} <bdi dir="ltr"><b>${esc(membershipNumber(v.id))}</b></bdi>` : `#${esc(v.id)}`}</p></div><span class="status ${esc(status)}">${esc(t.statuses[status] ?? status)}</span></header>
 ${status === 'rejected' && v.membershipNote ? `<p class="note">${esc(v.membershipNote)}</p>` : ''}
 <div class="photos">${media(v.photo as FileDoc, t.photo1, t)}${media(v.photo2 as FileDoc, t.photo2, t)}</div>
 <h2>${esc(t.official)}</h2><dl>

@@ -1,3 +1,4 @@
+import { Icon } from './Icons.tsx'
 import { ta } from '../accountDictionary.ts'
 import { formatDate, type Lang } from '../i18n.ts'
 import { PrintButton } from './account.tsx'
@@ -25,7 +26,7 @@ export function CertificateView({ lang, data }: { lang: Lang; data: CertificateD
   return (
     <section className="section-tight certificate-page">
       <div className="container">
-        <p className="cert-valid no-print"><span className="chip chip-open">✓ {t.valid}</span></p>
+        <p className="cert-valid no-print"><span className="chip chip-open"><Icon name="check" size={14} /> {t.valid}</span></p>
         <article className={`certificate ${fit}`.trim()}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/mark.webp" alt="" className="cert-mark" width={480} height={352} />

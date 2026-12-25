@@ -2,6 +2,8 @@
 import { useTranslation } from '@payloadcms/ui'
 import { usePathname, useRouter } from 'next/navigation'
 
+import { Fa } from '../Fa.tsx'
+
 /**
  * Header button, in the same place on every admin page: back to the dashboard home (not the public
  * site). Already on the dashboard, it returns to the first tab without reloading.
@@ -26,7 +28,7 @@ export function DashHomeButton() {
         } else router.push('/admin')
       }}
     >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5" /></svg>
+      <Fa name="gauge" size={17} />
       <span>{fr ? 'Tableau de bord' : 'لوحة التحكم'}</span>
     </a>
   )

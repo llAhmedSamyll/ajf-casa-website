@@ -1,3 +1,4 @@
+import { faSvg } from '../components/faSvg.ts'
 import {
   ANNUAL_FEE_MAD, CONSENT_TEXT, CONSENT_VERSION, committeeOptions, educationLevelOptions, languageOptions, maritalStatusOptions, skillOptions, yesNoOptions,
   type Option,
@@ -54,11 +55,11 @@ export function renderOfficialForm(v: MemberDoc, { memberUrl, lang = 'ar' }: { m
 @font-face{font-family:Plex;font-weight:700;font-display:swap;src:url(/fonts/form/plex-arabic-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{--g:#1B6B3D;--gd:#0F3D23;--ink:#14231A;--m:#55655B;--line:#C9BFAE;--soft:#F4EFE5;--pen:#0B2C6F}
 *{box-sizing:border-box}html,body{margin:0}
-body{background:#E7E2D8;color:var(--ink);font:400 10.4pt/1.45 Plex,'IBM Plex Sans Arabic',Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.bar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#0F2419;color:#fff;font-size:11pt}
+body{background:#EDF3EF;color:var(--ink);font:400 10.4pt/1.45 Plex,'IBM Plex Sans Arabic',Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;background:#E4F3E9;color:#17301F;border-bottom:1px solid #C6DFCF;font-size:11pt}
 .bar strong{margin-inline-end:auto}.bar small{opacity:.75;flex-basis:100%;font-size:9pt}
-.bar a,.bar button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 16px;border-radius:999px;border:0;background:#ffffff22;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
-.bar .go{background:var(--g)}.bar .inapp{opacity:1;padding:8px 12px;border-radius:10px;background:#B4470A;font-weight:700}.bar .inapp[hidden]{display:none}
+.bar a,.bar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 14px;border-radius:9px;border:1px solid #B9D3C4;background:#fff;color:#17301F;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.bar .go{background:var(--g);border-color:var(--g);color:#fff}.bar .inapp{opacity:1;padding:8px 12px;border-radius:10px;background:#A04009;color:#fff;font-weight:700}.bar .inapp[hidden]{display:none}
 .stage{padding:20px 8px 40px}
 .sheet{position:relative;width:210mm;min-height:297mm;margin:0 auto;background:#fff;padding:11mm 13mm 9mm;box-shadow:0 10px 40px #0002;display:flex;flex-direction:column}
 .sheet::before{content:'';position:absolute;inset:6mm;border:1.2pt solid var(--g);border-radius:3mm;pointer-events:none}
@@ -97,7 +98,7 @@ ${VIEWER_CSS}
 @media print{body{background:#fff}.bar{display:none!important}.stage{padding:0;display:flex;justify-content:center}.sheet{box-shadow:none;margin:0;min-height:296mm;break-inside:avoid}@page{size:A4;margin:0}}
 </style></head><body>
 <div class="bar"><strong>${esc(ui.bar)} · ${esc(name)}</strong>
-<button type="button" class="go" onclick="ajfPrint()">⎙ ${esc(ui.print)}</button><a href="${esc(memberUrl)}" data-nav>${esc(ui.file)}</a><a href="/admin/collections/volunteers/${esc(v.id)}" data-nav>${esc(ui.admin)}</a>
+<button type="button" class="go" onclick="ajfPrint()">${faSvg('print')} ${esc(ui.print)}</button><a href="${esc(memberUrl)}" data-nav>${esc(ui.file)}</a><a href="/admin/collections/volunteers/${esc(v.id)}" data-nav>${esc(ui.admin)}</a>
 <small>${esc(ui.hint)}</small><small class="inapp" data-inapp hidden>${esc(ui.inApp)}</small></div>
 <div class="stage"><main class="sheet">
 <header class="hd">

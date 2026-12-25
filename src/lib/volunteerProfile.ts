@@ -36,6 +36,9 @@ export const MEMBERSHIP_FILE_STATUSES = ['pending', 'member', 'rejected', 'forme
 /** "applicant" = never sent the membership form: a volunteer only, with no membership file. */
 export const hasMembershipFile = (memberStatus: unknown) => (MEMBERSHIP_FILE_STATUSES as readonly string[]).includes(String(memberStatus ?? ''))
 
+/** Membership number on the card, the file and the acceptance message: fixed for life, from the account number. */
+export const membershipNumber = (id: number | string) => `AJF-${String(id).padStart(4, '0')}`
+
 /** Only an approved member has the membership identification QR and member card. */
 export const isApprovedMember = (memberStatus: unknown) => memberStatus === 'member'
 

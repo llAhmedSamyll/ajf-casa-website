@@ -40,21 +40,29 @@ function fakeReq(volunteer: Record<string, unknown>) {
   return { req: { user: { collection: 'volunteers', id: 7 }, payload, context: {}, json: async () => ({ opportunity: 3 }) }, created }
 }
 
+const confirmed = { emailVerifiedAt: '2026-12-25T08:00:00.000Z' }
 describe('applying needs the volunteer profile, never membership', () => {
+  it('nobody applies before confirming their e-mail address, members included', async () => {
+    for (const memberStatus of ['applicant', 'member']) {
+      const { req, created } = fakeReq({ ...profile, memberStatus })
+      await assert.rejects(() => applyEndpoint.handler(req as never) as Promise<unknown>, (e: { status?: number }) => e.status === 403)
+      assert.equal(created.filter((c) => c.collection === 'applications').length, 0, memberStatus)
+    }
+  })
   it('a volunteer who is not a member (never sent the form) can apply', async () => {
-    const { req, created } = fakeReq({ ...profile, memberStatus: 'applicant' })
+    const { req, created } = fakeReq({ ...profile, ...confirmed, memberStatus: 'applicant' })
     const res = (await applyEndpoint.handler(req as never)) as Response
     assert.equal(res.status, 201)
     assert.ok(created.some((c) => c.collection === 'applications' && c.volunteer === 7))
   })
   it('a pending or returned membership does not block applying', async () => {
     for (const memberStatus of ['pending', 'rejected']) {
-      const { req } = fakeReq({ ...profile, memberStatus })
+      const { req } = fakeReq({ ...profile, ...confirmed, memberStatus })
       assert.equal(((await applyEndpoint.handler(req as never)) as Response).status, 201, memberStatus)
     }
   })
   it('an approved member with an incomplete volunteer profile is asked for it (membership does not replace it)', async () => {
-    const { req, created } = fakeReq({ ...profile, gender: null, memberStatus: 'member' })
+    const { req, created } = fakeReq({ ...profile, ...confirmed, gender: null, memberStatus: 'member' })
     await assert.rejects(() => applyEndpoint.handler(req as never) as Promise<unknown>, (e: { status?: number }) => e.status === 403)
     assert.equal(created.filter((c) => c.collection === 'applications').length, 0)
   })

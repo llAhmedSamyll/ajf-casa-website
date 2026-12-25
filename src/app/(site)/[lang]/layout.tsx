@@ -1,7 +1,4 @@
-import '@fontsource/ibm-plex-sans-arabic/400.css'
-import '@fontsource/ibm-plex-sans-arabic/500.css'
-import '@fontsource/ibm-plex-sans-arabic/700.css'
-import '@fontsource-variable/manrope'
+import '../../fonts.css'
 import '../site.css'
 
 import type { Metadata, Viewport } from 'next'
@@ -54,18 +51,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FBF8F2' },
-    { media: '(prefers-color-scheme: dark)', color: '#0D1913' },
-  ],
+  themeColor: '#FFFFFF',
 }
 
 /**
- * Runs before first paint so a saved or system dark theme never flashes light. A page shown inside
+ * Runs before first paint so a dark theme chosen with the moon button never flashes light. The site is light
+ * for everyone until they choose otherwise, whatever the phone's own setting. A page shown inside
  * the in-page file viewer (a certificate, say) is marked so it drops the site header and footer.
  * The installed app's launch screen shows once per opening, not on every page.
  */
-const themeScript = `(function(){try{if(sessionStorage.getItem('ajf-launched'))document.documentElement.classList.add('is-launched');sessionStorage.setItem('ajf-launched','1')}catch(e){}try{if(window.self!==window.top)document.documentElement.classList.add('is-embedded')}catch(e){}try{var t=localStorage.getItem('ajf-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})()`
+const themeScript = `(function(){try{if(sessionStorage.getItem('ajf-launched'))document.documentElement.classList.add('is-launched');sessionStorage.setItem('ajf-launched','1')}catch(e){}try{if(window.self!==window.top)document.documentElement.classList.add('is-embedded')}catch(e){}try{var t=localStorage.getItem('ajf-theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})()`
 
 export default async function SiteLayout({ children, params }: Props) {
   const { lang } = await params

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import QRCode from 'qrcode'
 
-import { AccountTabs, ChangePassword, DeleteAccount, VolunteerProfileForm, WithdrawButton } from '@/site/components/account'
+import { AccountTabs, ChangePassword, DeleteAccount, VerifyEmail, VolunteerProfileForm, WithdrawButton } from '@/site/components/account'
 import { AccountHead } from '@/site/components/AccountHead'
 import { MembershipFile } from '@/site/components/MembershipFile'
 import { Icon } from '@/site/components/Icons'
@@ -15,7 +15,7 @@ import { currentVolunteer } from '@/site/volunteer'
 import { attendanceToken, qrVisible } from '@/lib/attendance'
 import { FORM_LOCKED_STATUSES, missingProfileFields } from '@/lib/officialForm'
 import { memberUrl } from '@/lib/memberCard'
-import { accountLayout, volunteerProfileMissing } from '@/lib/volunteerProfile'
+import { accountLayout, membershipNumber, volunteerProfileMissing } from '@/lib/volunteerProfile'
 import { getVolunteerRules } from '@/globals/VolunteerSettings'
 
 export const metadata: Metadata = { robots: { index: false } }
@@ -108,6 +108,8 @@ export default async function Account({ params, searchParams }: Props) {
       <MembershipFile lang={lang} status={{ filePhotos: me.filePhotos, fileIdCopy: me.fileIdCopy, fileForm: me.fileForm, feePaidYear: me.feePaidYear }} compact />
     </>
   )
+  const year = new Date().getFullYear()
+  const feePaid = Number(me.feePaidYear) >= year
   const memberCardTab = memberQr && (
     <section className="member-card" aria-labelledby="member-card-title">
       <div className="member-card-qr" role="img" aria-label={t.flow.memberTitle} dangerouslySetInnerHTML={{ __html: memberQr }} />
@@ -115,7 +117,9 @@ export default async function Account({ params, searchParams }: Props) {
         <span className="member-card-badge"><Icon name="check" size={16} />{t.dash.member.member}</span>
         <h2 id="member-card-title">{t.flow.memberTitle}</h2>
         <p className="member-card-name">{me.fullName}</p>
-        {me.membershipDecidedAt && <p className="muted">{t.flow.memberSince} {formatDate(lang, me.membershipDecidedAt)}{me.feePaidYear ? ` · ${me.feePaidYear}` : ''}</p>}
+        <p className="member-card-no">{t.flow.memberNo} <bdi dir="ltr">{membershipNumber(me.id)}</bdi></p>
+        {me.membershipDecidedAt && <p className="muted">{t.flow.memberSince} {formatDate(lang, me.membershipDecidedAt)}</p>}
+        <p className="member-card-fee"><Icon name={feePaid ? 'check' : 'info'} size={16} /> {feePaid ? t.flow.feePaid(String(year)) : t.flow.feeDue(String(year))}</p>
         <p>{t.flow.memberText}</p>
       </div>
     </section>
@@ -207,13 +211,13 @@ export default async function Account({ params, searchParams }: Props) {
   // Which tabs, in which order, comes from accountLayout (lib/volunteerProfile.ts): the membership card
   // tab exists only for an approved member; a plain volunteer gets the volunteer profile only.
   const allTabs = {
-    qr: { id: 'qr', label: t.tabs.qr, icon: 'shield', content: memberCardTab },
-    file: { id: 'file', label: t.tabs.file, icon: 'box', content: membershipTab },
-    membership: { id: 'membership', label: t.tabs.membership, icon: 'box', content: membershipTab },
+    qr: { id: 'qr', label: t.tabs.qr, icon: 'idCard', content: memberCardTab },
+    file: { id: 'file', label: t.tabs.file, icon: 'clipboard', content: membershipTab },
+    membership: { id: 'membership', label: t.tabs.membership, icon: 'clipboard', content: membershipTab },
     activities: { id: 'activities', label: t.tabs.activities, icon: 'calendar', badge: apps.length, content: activitiesTab },
-    certificates: { id: 'certificates', label: t.tabs.certificates, icon: 'education', badge: certificates.length, content: certificatesTab },
-    me: { id: 'me', label: t.tabs.me, icon: 'users', content: meTab },
-    settings: { id: 'settings', label: t.tabs.settings, icon: 'shield', content: settingsTab },
+    certificates: { id: 'certificates', label: t.tabs.certificates, icon: 'award', badge: certificates.length, content: certificatesTab },
+    me: { id: 'me', label: t.tabs.me, icon: 'user', content: meTab },
+    settings: { id: 'settings', label: t.tabs.settings, icon: 'gear', content: settingsTab },
   }
   const tabs = layout.tabs.map((id) => allTabs[id])
 
@@ -237,6 +241,7 @@ export default async function Account({ params, searchParams }: Props) {
               <span>{notice === 'welcome' ? t.flow.welcome : notice === 'saved' ? t.flow.saved : notice === 'submitted' ? t.flow.submitted : notice === 'applied' ? t.flow.applied(ref) : ''}</span>
             </p>
           )}
+          {!me.emailVerifiedAt && <VerifyEmail lang={lang} email={me.email ?? ''} sentBefore={Boolean(me.emailVerificationSentAt)} />}
           {profileMissing.length > 0 && (
             <p className="notice notice-info profile-missing"><Icon name="shield" /><span>{t.me.missing} {profileMissing.map((m) => ({ firstName: t.register.firstName, familyName: t.register.familyName, email: t.register.email, educationLevel: t.me.education, birthDate: t.me.birthDate, gender: t.me.gender })[m]).join(lang === 'ar' ? '، ' : ', ')} <a href="#tab-me">{t.apply.complete}</a></span></p>
           )}

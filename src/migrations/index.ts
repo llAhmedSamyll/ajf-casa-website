@@ -11,6 +11,7 @@ import * as migration_20261223_171708_users_name from './20261223_171708_users_n
 import * as migration_20261224_163924_volunteer_gender from './20261224_163924_volunteer_gender';
 import * as migration_20261224_170605_volunteer_file_owner_backfill from './20261224_170605_volunteer_file_owner_backfill';
 import * as migration_20261224_183648_remove_ten_years_counter from './20261224_183648_remove_ten_years_counter';
+import * as migration_20261225_081713_email_verification from './20261225_081713_email_verification';
 
 export const migrations = [
   {
@@ -76,6 +77,11 @@ export const migrations = [
   {
     up: migration_20261224_183648_remove_ten_years_counter.up,
     down: migration_20261224_183648_remove_ten_years_counter.down,
-    name: '20261224_183648_remove_ten_years_counter'
+    name: '20261224_183648_remove_ten_years_counter',
+  },
+  {
+    up: migration_20261225_081713_email_verification.up,
+    down: migration_20261225_081713_email_verification.down,
+    name: '20261225_081713_email_verification'
   },
 ];

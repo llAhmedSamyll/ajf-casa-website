@@ -2,6 +2,8 @@
 import jsQR from 'jsqr'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { Fa } from '../Fa.tsx'
+
 type Event = { id: number; title: string; startsAt: string; endsAt: string; hours: number; accepted: number; present: number }
 type Result = { tone: 'ok' | 'warn' | 'err'; text: string }
 
@@ -12,7 +14,7 @@ const copy = {
     event: 'النشاط', start: 'تشغيل الكاميرا', stop: 'إيقاف الكاميرا', manual: 'أو أدخل مرجع الطلب (AJF-…)', check: 'تأكيد',
     present: 'حاضر', of: 'من', accepted: 'مقبول', close: 'إغلاق النشاط واحتساب الساعات الآن',
     confirmClose: 'سيتم احتساب الساعات للحاضرين وإصدار الشهادات وأرشفة النشاط. متابعة؟', closed: (n: number, h: number) => `تم احتساب ${h} ساعة لـ ${n} متطوع وأُرشف النشاط.`,
-    ok: (n: string) => `✓ ${n}: تم تسجيل الحضور`, already: (n: string) => `${n}: الحضور مسجل مسبقًا`, noCamera: 'تعذّر فتح الكاميرا. اسمح للمتصفح باستعمالها أو أدخل المرجع يدويًا.',
+    ok: (n: string) => `${n}: تم تسجيل الحضور`, already: (n: string) => `${n}: الحضور مسجل مسبقًا`, noCamera: 'تعذّر فتح الكاميرا. اسمح للمتصفح باستعمالها أو أدخل المرجع يدويًا.',
     memberCard: 'بطاقة عضو: فتح ملف الانخراط…',
     reasons: { invalid: 'رمز غير صالح', notFound: 'طلب غير موجود', notAccepted: 'الطلب غير مقبول لهذا النشاط', wrongEvent: 'هذا الرمز لنشاط آخر', outsideWindow: 'خارج وقت النشاط', closed: 'النشاط مغلق' } as Record<string, string>,
   },
@@ -22,7 +24,7 @@ const copy = {
     event: 'Mission', start: 'Ouvrir la caméra', stop: 'Fermer la caméra', manual: 'ou saisissez la référence (AJF-…)', check: 'Valider',
     present: 'présents', of: 'sur', accepted: 'acceptés', close: 'Clôturer et créditer les heures maintenant',
     confirmClose: 'Les heures seront créditées aux présents, les attestations émises et la mission archivée. Continuer ?', closed: (n: number, h: number) => `${h} h créditées à ${n} bénévole(s), mission archivée.`,
-    ok: (n: string) => `✓ ${n} : présence enregistrée`, already: (n: string) => `${n} : présence déjà enregistrée`, noCamera: 'Caméra indisponible. Autorisez-la ou saisissez la référence.',
+    ok: (n: string) => `${n} : présence enregistrée`, already: (n: string) => `${n} : présence déjà enregistrée`, noCamera: 'Caméra indisponible. Autorisez-la ou saisissez la référence.',
     memberCard: 'Carte de membre : ouverture du dossier…',
     reasons: { invalid: 'Code invalide', notFound: 'Candidature introuvable', notAccepted: 'Candidature non acceptée', wrongEvent: 'Code d’une autre mission', outsideWindow: 'Hors horaires de la mission', closed: 'Mission clôturée' } as Record<string, string>,
   },
@@ -165,14 +167,14 @@ export function ScanClient({ lang }: { lang: 'ar' | 'fr' }) {
           <canvas ref={canvas} hidden />
           <div className="ajf-scan__actions">
             {running ? <button type="button" className="ajf-btn" onClick={stop}>{t.stop}</button>
-              : <button type="button" className="ajf-btn ajf-btn--primary" onClick={start}>{t.start}</button>}
+              : <button type="button" className="ajf-btn ajf-btn--primary" onClick={start}><Fa name="camera" size={16} /> {t.start}</button>}
           </div>
           <form className="ajf-scan__manual" onSubmit={(e) => { e.preventDefault(); if (manual.trim()) { void submit(manual.trim().toUpperCase()); setManual('') } }}>
             <input value={manual} onChange={(e) => setManual(e.target.value)} placeholder={t.manual} aria-label={t.manual} dir="ltr" />
             <button type="submit" className="ajf-btn">{t.check}</button>
           </form>
           <ul className="ajf-scan__results" aria-live="polite">
-            {results.map((r, i) => <li key={i} className={`is-${r.tone}`}>{r.text}</li>)}
+            {results.map((r, i) => <li key={i} className={`is-${r.tone}`}><Fa name={r.tone === 'ok' ? 'ok' : r.tone === 'warn' ? 'info' : 'warning'} size={16} /> {r.text}</li>)}
           </ul>
           <button type="button" className="ajf-btn ajf-scan__close" onClick={close}>{t.close}</button>
         </>

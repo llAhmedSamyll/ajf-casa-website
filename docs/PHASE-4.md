@@ -13,7 +13,7 @@ Built on Phase 3 (commit `1224f39`). This zip also contains the media upload hot
    |---|---|---|
    | `FIELD_ENCRYPTION_KEY` | `openssl rand -base64 32` — **save a copy outside Vercel**; never change it once CIN numbers are stored | yes, before CIN collection is switched on |
    | `CRON_SECRET` | `openssl rand -hex 32` | yes |
-   | `RESEND_API_KEY`, `MAIL_FROM`, `ADMIN_NOTIFY_EMAIL` | Resend key; sender on a verified domain | optional — without them nothing is e-mailed |
+   | `RESEND_API_KEY`, `MAIL_FROM`, `ADMIN_NOTIFY_EMAIL` | Resend key; sender on a verified domain | needed for new volunteers to confirm their address (mandatory before joining an event); without them nothing is e-mailed and the team confirms addresses by hand |
 
 4. Push. `build:deploy` runs the migration `20261223_152120_phase4_volunteers`
    (new tables: volunteers, applications, volunteer_files, audit_logs, volunteer_settings;

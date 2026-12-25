@@ -132,9 +132,9 @@ export function HeroCarousel({ slides, labels, dir }: { slides: Slide[]; labels:
         <div className="carousel-controls">
           <button type="button" className="carousel-btn" onClick={() => setPlaying((p) => !p)} aria-label={playing ? labels.pause : labels.play} aria-pressed={!playing}>
             {playing ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+              <Icon name="pause" size={18} />
             ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+              <Icon name="play" size={18} />
             )}
           </button>
           <button type="button" className="carousel-btn carousel-prev" onClick={() => go(-1)} aria-label={labels.prev}><Icon name="arrow" size={18} /></button>

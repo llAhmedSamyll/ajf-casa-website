@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { Fa } from '../Fa.tsx'
 import { emptyBankFields } from '../../lib/donation.ts'
 
 type L = 'ar' | 'fr'
@@ -25,7 +26,7 @@ export function BankStatus({ empty, lang, link }: { empty: Field[]; lang: L; lin
   const ok = empty.length === 0
   return (
     <section className={`ajf-bank ${ok ? 'is-ok' : 'is-off'}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-      <div className="ajf-bank__head"><h3>{t.title}</h3><span className={`ajf-badge ${ok ? 'is-ok' : 'is-wait'}`}><span aria-hidden="true">{ok ? '✓' : '✎'}</span> {ok ? t.on : t.off}</span></div>
+      <div className="ajf-bank__head"><h3>{t.title}</h3><span className={`ajf-badge ${ok ? 'is-ok' : 'is-wait'}`}><Fa name={ok ? 'check' : 'pen'} size={12} /> {ok ? t.on : t.off}</span></div>
       <p>{ok ? t.ok : <>{t.todo} <strong>{empty.map((k) => t.fields[k]).join(lang === 'ar' ? '، ' : ', ')}</strong>.</>}</p>
       {link && !ok && <a className="ajf-btn" href="/admin/globals/donation-settings">{t.open}</a>}
       {ok && <a className="ajf-btn" href={`/${lang}/donate`}>{t.see}</a>}

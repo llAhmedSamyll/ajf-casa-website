@@ -3,6 +3,7 @@
 import { useState } from 'react'
 
 import type { Media as MediaDoc } from '../../payload-types.ts'
+import { Icon } from './Icons.tsx'
 import { Img } from './Media.tsx'
 
 /** YouTube id from the usual link shapes (watch, youtu.be, shorts, embed). */
@@ -52,7 +53,7 @@ export function VideoFeature({ url, poster, title, duration, playLabel }: {
       )}
       <span className="video-shade" aria-hidden="true" />
       <span className="video-play" aria-hidden="true">
-        <svg width="34" height="34" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+        <Icon name="play" size={28} />
       </span>
       {duration && <span className="video-duration" dir="ltr">{duration}</span>}
     </button>

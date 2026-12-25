@@ -18,7 +18,7 @@ import { SiteSettings } from './globals/SiteSettings.ts'
 import { VolunteerSettings } from './globals/VolunteerSettings.ts'
 import {
   applyEndpoint, attendanceCloseEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, dailyJobEndpoint,
-  changePasswordEndpoint, deleteAccountEndpoint, membershipDecisionEndpoint, myPassEndpoint, requestEditEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
+  changePasswordEndpoint, confirmEmailEndpoint, deleteAccountEndpoint, mailTestEndpoint, membershipDecisionEndpoint, sendVerificationEndpoint, verifyEmailEndpoint, myPassEndpoint, requestEditEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
 } from './endpoints/volunteer.ts'
 import { resendAdapter } from './lib/mail.ts'
 import { readEnv } from './lib/env.ts'
@@ -46,6 +46,8 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: dirname },
     meta: { titleSuffix: ' | AJF CASA' },
+    // Light for everyone, whatever the phone's own setting: one consistent look with the site.
+    theme: 'light',
     // Local icon instead of Gravatar: no request about the team's e-mail addresses to an outside service.
     avatar: 'default',
     // Only registered at run time when S3 storage is configured (lib/storage.ts). Listed here so that
@@ -78,10 +80,10 @@ export default buildConfig({
   collections: withPhoneCards([
     { ...Applications, endpoints: [applyEndpoint, withdrawEndpoint, myPassEndpoint] },
     Opportunities, Projects, News, Pages, Partners, Media, PrivateFiles,
-    { ...Volunteers, endpoints: [changePasswordEndpoint, deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint] },
+    { ...Volunteers, endpoints: [changePasswordEndpoint, deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint, verifyEmailEndpoint, sendVerificationEndpoint, confirmEmailEndpoint] },
     VolunteerFiles, Users, AuditLogs,
   ]),
-  endpoints: [volunteerConfigEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceCloseEndpoint, dailyJobEndpoint],
+  endpoints: [volunteerConfigEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceCloseEndpoint, dailyJobEndpoint, mailTestEndpoint],
   email: resendAdapter(),
   globals: [SiteSettings, DonationSettings, VolunteerSettings].map((g) => ({ ...g, admin: { ...g.admin, hideAPIURL: true } })),
   editor: lexicalEditor(),

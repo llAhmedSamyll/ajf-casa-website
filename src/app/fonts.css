@@ -1,0 +1,13 @@
+/**
+ * Two typefaces for the whole site and dashboard:
+ *  - Dubai (body, labels, buttons, small text). (c) Dubai Executive Council, used under the Dubai Font licence. The files are
+ *    read from the npm package at build time and are never stored in this repository.
+ *  - Cairo (headings and large text). SIL Open Font License.
+ */
+@import '@fontsource-variable/cairo';
+
+@font-face { font-family: 'Dubai'; font-style: normal; font-weight: 400; font-display: swap; src: url('../../node_modules/dubai-font/dubai-font/fonts/Dubai-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Dubai'; font-style: normal; font-weight: 500 600; font-display: swap; src: url('../../node_modules/dubai-font/dubai-font/fonts/Dubai-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Dubai'; font-style: normal; font-weight: 700 900; font-display: swap; src: url('../../node_modules/dubai-font/dubai-font/fonts/Dubai-Bold.woff2') format('woff2'); }
+
+:root { --font-text: 'Dubai', 'Segoe UI', Tahoma, system-ui, sans-serif; --font-head: 'Cairo Variable', 'Dubai', 'Segoe UI', Tahoma, system-ui, sans-serif; }

@@ -19,13 +19,25 @@ export const hasRole = (user: unknown, ...roles: Role[]) => {
 export const adminOnly: Access = ({ req }) => hasRole(req.user, 'admin')
 export const adminField: FieldAccess = ({ req }) => hasRole(req.user, 'admin')
 export const contentTeam: Access = ({ req }) => hasRole(req.user, 'admin', 'editor')
-export const opportunityTeam: Access = ({ req }) => hasRole(req.user, 'admin', 'editor', 'volunteerManager')
+/** Opportunities belong to volunteering, not to website content: administrators and volunteer managers. */
+export const opportunityTeam: Access = ({ req }) => hasRole(req.user, 'admin', 'volunteerManager')
+/** New images: the content team, and volunteer managers for the cover of an opportunity. */
+export const mediaCreators: Access = ({ req }) => hasRole(req.user, 'admin', 'editor', 'volunteerManager')
 /** People who handle volunteers' personal data: administrators and volunteer managers only. */
 export const volunteerTeam: Access = ({ req }) => hasRole(req.user, 'admin', 'volunteerManager')
 export const volunteerTeamField: FieldAccess = ({ req }) => hasRole(req.user, 'admin', 'volunteerManager')
 export const staffOnly: Access = ({ req }) => isStaff(req.user)
-/** Kept for existing imports: now means "signed in as a team member". */
-export const signedIn = staffOnly
 
-/** Visitors and volunteers see published items only; the team sees everything. */
-export const publishedOrSignedIn: Access = ({ req }) => (isStaff(req.user) ? true : { published: { equals: true } })
+/**
+ * Roles (one per team account; any number of people may have the same role):
+ *  - admin: everything;
+ *  - volunteerManager: volunteers, members, applications, opportunities, attendance; people's photos and
+ *    documents. No website content, no settings, no team accounts;
+ *  - editor: projects, news, pages, partners, images. No people, no documents, no settings, never deletes.
+ * Everyone else — visitors, volunteers and the roles without that work — sees published items only.
+ */
+const publishedOr = (...roles: Role[]): Access => ({ req }) => (hasRole(req.user, ...roles) ? true : { published: { equals: true } })
+export const contentRead = publishedOr('admin', 'editor')
+export const opportunityRead = publishedOr('admin', 'volunteerManager')
+/** Hides a section from the side menu (and its pages) for the roles that do not work with it. */
+export const hiddenUnless = (...roles: Role[]) => ({ user }: { user: unknown }) => !hasRole(user, ...roles)
