@@ -31,6 +31,30 @@ export function ScrollState() {
   return null
 }
 
+/** A thin line at the top while the next page is on its way, so a tap never seems ignored on a slow connection. */
+export function PageProgress({ label }: { label: string }) {
+  const pathname = usePathname()
+  const [on, setOn] = useState(false)
+  useEffect(() => setOn(false), [pathname])
+  useEffect(() => {
+    let stop: ReturnType<typeof setTimeout> | undefined
+    const click = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.hasAttribute('download') || a.hasAttribute('data-no-viewer')) return
+      const to = new URL(a.href, window.location.href)
+      if (to.origin !== window.location.origin || to.pathname === window.location.pathname) return
+      setOn(true)
+      clearTimeout(stop)
+      stop = setTimeout(() => setOn(false), 15_000)
+    }
+    const off = () => setOn(false)
+    document.addEventListener('click', click)
+    window.addEventListener('pageshow', off)
+    return () => { document.removeEventListener('click', click); window.removeEventListener('pageshow', off); clearTimeout(stop) }
+  }, [])
+  return <div className={`page-progress${on ? ' is-on' : ''}`} role="status">{on && <span className="sr-only">{label}</span>}</div>
+}
+
 export type NavItem = { href: string; label: string; exact?: boolean; icon?: string }
 
 const isActive = (pathname: string, item: NavItem) =>
@@ -233,14 +257,15 @@ async function copyText(text: string, from: HTMLElement) {
 }
 
 /** Copies and says so clearly: the button turns green with a tick; if the browser refuses, it says that too. */
-export function CopyButton({ text, label, done, failed, className = 'btn btn-ghost btn-sm' }: { text: string; label: string; done: string; failed?: string; className?: string }) {
+export function CopyButton({ text, label, done, failed, className = 'btn btn-ghost btn-sm', iconOnly }: { text: string; label: string; done: string; failed?: string; className?: string; iconOnly?: boolean }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <button
       type="button"
-      className={`${className} copy-btn${state === 'copied' ? ' is-copied' : state === 'failed' ? ' is-failed' : ''}`}
+      aria-label={iconOnly ? label : undefined} data-tip={iconOnly ? label : undefined}
+      className={`${iconOnly ? 'icon-copy' : className} copy-btn${state === 'copied' ? ' is-copied' : state === 'failed' ? ' is-failed' : ''}`}
       onClick={async (e) => {
         const ok = await copyText(text, e.currentTarget)
         clearTimeout(timer.current)
@@ -249,7 +274,9 @@ export function CopyButton({ text, label, done, failed, className = 'btn btn-gho
       }}
     >
       <Icon name={state === 'copied' ? 'check' : 'copy'} size={18} />
-      <span aria-live="polite">{state === 'copied' ? done : state === 'failed' ? failed ?? label : label}</span>
+      {iconOnly
+        ? <span aria-live="polite">{state === 'copied' ? done : state === 'failed' ? failed : ''}</span>
+        : <span aria-live="polite">{state === 'copied' ? done : state === 'failed' ? failed ?? label : label}</span>}
     </button>
   )
 }
@@ -259,7 +286,7 @@ export function CopyButton({ text, label, done, failed, className = 'btn btn-gho
  * makes the page behind inert and closes on Escape. Also closes on the backdrop and the close button,
  * gives focus back to the button that opened it, and opens by itself for links ending in #bank.
  */
-export function BankDialog({ id = 'bank', openLabel, hint, title, closeLabel, children }: { id?: string; openLabel: string; hint?: string; title: string; closeLabel: string; children: ReactNode }) {
+export function BankDialog({ id = 'bank', openLabel, title, closeLabel, children }: { id?: string; openLabel: string; title: string; closeLabel: string; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
 
@@ -303,9 +330,9 @@ export function BankDialog({ id = 'bank', openLabel, hint, title, closeLabel, ch
 
   return (
     <>
-      <button ref={opener} type="button" className="btn btn-primary btn-lg bank-open" aria-haspopup="dialog" aria-controls={`${id}-dialog`} onClick={open}>
-        <Icon name="card" size={22} />
-        <span className="bank-open-text"><span>{openLabel}</span>{hint && <small>{hint}</small>}</span>
+      <button ref={opener} type="button" className="btn btn-primary btn-sm bank-open" aria-haspopup="dialog" aria-controls={`${id}-dialog`} onClick={open}>
+        <Icon name="card" size={18} />
+        <span>{openLabel}</span>
       </button>
       <dialog
         ref={dialog} id={`${id}-dialog`} className="bank-dialog" aria-labelledby={`${id}-dialog-title`}

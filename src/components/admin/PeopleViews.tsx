@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 
 import { hasRole } from '../../lib/access.ts'
 import { applicationCounts, membersWhere, membersWhoVolunteer, volunteersWhere } from '../../lib/people.ts'
+import { peopleSearch } from '../../lib/peopleSearch.ts'
 import { Fa } from '../Fa.tsx'
 import { FeedbackHost } from './DashboardUI.tsx'
 import { Help } from './DashList.tsx'
@@ -15,41 +16,34 @@ const PAGE = 25
 
 const T = {
   ar: {
-    only: 'هذه الصفحة للمدير ومسؤول التطوع.', search: 'ابحث بالاسم أو الهاتف أو البريد', go: 'بحث', clear: 'مسح البحث', prev: 'السابق', next: 'التالي', page: (a: number, b: number) => `صفحة ${a} من ${b}`, found: (n: number) => `${n} نتيجة`,
+    what: 'شرح:', only: 'هذه الصفحة للمدير ومسؤول التطوع.', search: 'ابحث بالاسم أو الهاتف أو البريد', go: 'بحث', clear: 'مسح البحث', prev: 'السابق', next: 'التالي', page: (a: number, b: number) => `صفحة ${a} من ${b}`, found: (n: number) => (n === 1 ? 'نتيجة واحدة' : n === 2 ? 'نتيجتان' : `${n} ${n <= 10 ? 'نتائج' : 'نتيجة'}`), zero: 'لا نتيجة',
     v: {
       title: 'المتطوعون', help: 'المتطوع له حساب بسيط (الاسم، البريد، المستوى الدراسي، السن، الجنس) ويقدّم على فرص التطوع. لا يحتاج إلى انخراط ولا إلى أداء أي واجب.',
-      more: 'إذا كان الشخص عضوًا منخرطًا ويتطوع أيضًا، يظهر هنا وفي صفحة «المنخرطون»، مع علامة «عضو منخرط ومتطوع». إيقاف الحساب يمنع التقديم فقط ولا يغيّر الانخراط.', moreLabel: 'ماذا لو كان متطوعًا ومنخرطًا في الوقت نفسه؟',
+      more: 'إذا كان الشخص عضوًا منخرطًا ويتطوع أيضًا، يظهر هنا وفي صفحة «المنخرطون»، مع علامة «عضو منخرط ومتطوع». إيقاف الحساب يمنع التقديم فقط ولا يغيّر الانخراط.',
       tabs: { all: 'كل المتطوعين', waiting: 'لديهم طلب ينتظر', none: 'لم يقدّموا بعد', suspended: 'حسابات موقوفة' } as Record<string, string>, other: 'انتقل إلى المنخرطين',
     },
     m: {
       title: 'المنخرطون', help: 'العضو المنخرط أرسل استمارة الانخراط الرسمية وأدى 100 درهم ووافقت عليه الجمعية. له بطاقة عضوية (QR) وملف عضو.',
-      more: 'قبول الانخراط لا يقبل طلبات التطوع، وقبول طلب تطوع لا يجعل الشخص عضوًا. من لم يرسل استمارة الانخراط لا يظهر هنا أبدًا: ستجده في صفحة «المتطوعون».', moreLabel: 'ما الفرق عن المتطوعين؟',
+      more: 'قبول الانخراط لا يقبل طلبات التطوع، وقبول طلب تطوع لا يجعل الشخص عضوًا. من لم يرسل استمارة الانخراط لا يظهر هنا أبدًا: ستجده في صفحة «المتطوعون».',
       tabs: { member: 'الأعضاء', pending: 'طلبات للموافقة', edits: 'طلبات تعديل', rejected: 'أُعيدت للتصحيح', former: 'أعضاء سابقون' } as Record<string, string>, other: 'انتقل إلى المتطوعين',
     },
   },
   fr: {
-    only: 'Page réservée aux administrateurs et responsables bénévoles.', search: 'Nom, téléphone ou e-mail', go: 'Rechercher', clear: 'Effacer', prev: 'Précédent', next: 'Suivant', page: (a: number, b: number) => `Page ${a} sur ${b}`, found: (n: number) => `${n} résultat${n > 1 ? 's' : ''}`,
+    what: 'Explication :', only: 'Page réservée aux administrateurs et responsables bénévoles.', search: 'Nom, téléphone ou e-mail', go: 'Rechercher', clear: 'Effacer', prev: 'Précédent', next: 'Suivant', page: (a: number, b: number) => `Page ${a} sur ${b}`, found: (n: number) => `${n} résultat${n > 1 ? 's' : ''}`, zero: 'Aucun résultat',
     v: {
       title: 'Bénévoles', help: 'Un bénévole a un compte simple (nom, e-mail, études, âge, genre) et postule aux missions. Ni adhésion ni cotisation ne sont nécessaires.',
-      more: 'Une personne à la fois membre et bénévole apparaît ici et dans « Membres », avec la mention « Membre et bénévole ». Suspendre un compte empêche seulement de postuler, sans toucher à l’adhésion.', moreLabel: 'Et si la personne est bénévole et membre ?',
+      more: 'Une personne à la fois membre et bénévole apparaît ici et dans « Membres », avec la mention « Membre et bénévole ». Suspendre un compte empêche seulement de postuler, sans toucher à l’adhésion.',
       tabs: { all: 'Tous les bénévoles', waiting: 'Candidature à décider', none: 'Jamais postulé', suspended: 'Comptes suspendus' } as Record<string, string>, other: 'Aller aux membres',
     },
     m: {
       title: 'Membres adhérents', help: 'Un membre adhérent a envoyé le formulaire officiel, réglé 100 MAD et a été validé par l’association. Il a une carte de membre (QR) et un dossier.',
-      more: 'Valider une adhésion n’accepte aucune candidature, et accepter une candidature ne crée pas de membre. Qui n’a pas envoyé le formulaire n’apparaît jamais ici : voyez la page « Bénévoles ».', moreLabel: 'Quelle différence avec les bénévoles ?',
+      more: 'Valider une adhésion n’accepte aucune candidature, et accepter une candidature ne crée pas de membre. Qui n’a pas envoyé le formulaire n’apparaît jamais ici : voyez la page « Bénévoles ».',
       tabs: { member: 'Membres', pending: 'Demandes à valider', edits: 'Modifications demandées', rejected: 'À corriger', former: 'Anciens membres' } as Record<string, string>, other: 'Aller aux bénévoles',
     },
   },
 }
 
 const first = (v: unknown) => (Array.isArray(v) ? String(v[0] ?? '') : typeof v === 'string' ? v : '')
-
-/** Search on the same fields everywhere; a Moroccan number typed 06… also finds the stored 2126… */
-const searchWhere = (q: string): Where | null => {
-  if (!q) return null
-  const digits = q.replace(/\D/g, '')
-  return { or: [{ fullName: { like: q } }, { email: { like: q } }, ...(digits.length >= 3 ? [{ username: { like: digits.replace(/^0/, '') } }] : [])] }
-}
 
 function Frame({ initPageResult, params, searchParams, children }: AdminViewServerProps & { children: ReactNode }) {
   const { req } = initPageResult
@@ -62,16 +56,15 @@ function Frame({ initPageResult, params, searchParams, children }: AdminViewServ
   )
 }
 
-function Shell({ lang, path, tab, tabs, counts, labels, q, total, page, pages, title, help, more, moreLabel, other, children }: {
+function Shell({ lang, path, tab, tabs, counts, labels, q, total, page, pages, title, help, more, other, children }: {
   lang: L; path: string; tab: string; tabs: string[]; counts: Record<string, number>; labels: Record<string, string>; q: string; total: number; page: number; pages: number
-  title: string; help: string; more: string; moreLabel: string; other: { href: string; label: string }; children: ReactNode
+  title: string; help: string; more: string; other: { href: string; label: string }; children: ReactNode
 }) {
   const t = T[lang]
   const url = (o: { tab?: string; page?: number; q?: string }) => { const p = new URLSearchParams({ tab: o.tab ?? tab }); const s = o.q ?? q; if (s) p.set('q', s); if (o.page && o.page > 1) p.set('page', String(o.page)); return `${path}?${p}` }
   return (
     <>
-      <header className="ajf-page__head"><h1>{title}</h1><a className="ajf-link" href={other.href}>{other.label} <Fa name="arrow" size={12} className="ajf-flip" /></a></header>
-      <Help more={more} moreLabel={moreLabel}>{help}</Help>
+      <header className="ajf-page__head"><h1>{title} <Help more={more} label={`${t.what} ${title}`}>{help}</Help></h1><a className="ajf-link" href={other.href}>{other.label} <Fa name="arrow" size={12} className="ajf-flip" /></a></header>
       <nav className="ajf-tabs__bar ajf-filters" aria-label={title}>
         {tabs.map((k) => (
           <a key={k} className="ajf-tabs__tab" href={url({ tab: k, q: '' })} aria-current={k === tab ? 'page' : undefined}><span>{labels[k]}</span><span className="ajf-sec__count">{counts[k] ?? 0}</span></a>
@@ -81,7 +74,7 @@ function Shell({ lang, path, tab, tabs, counts, labels, q, total, page, pages, t
         <input type="hidden" name="tab" value={tab} />
         <input type="search" name="q" defaultValue={q} placeholder={t.search} aria-label={t.search} />
         <button type="submit" className="ajf-btn ajf-btn--primary">{t.go}</button>
-        {q && <p><strong>{t.found(total)}</strong> · <a className="ajf-link" href={url({ q: '' })}>{t.clear}</a></p>}
+        {q && <p><strong>{total ? t.found(total) : t.zero}</strong> · <a className="ajf-link" href={url({ q: '' })}>{t.clear}</a></p>}
       </form>
       {children}
       {pages > 1 && (
@@ -114,7 +107,7 @@ export async function VolunteersView(props: AdminViewServerProps) {
   const tabs = Object.keys(filters)
   const tab = tabs.includes(first(props.searchParams?.tab)) ? first(props.searchParams?.tab) : 'all'
   const q = first(props.searchParams?.q).trim().slice(0, 80)
-  const s = searchWhere(q)
+  const s = peopleSearch(q)
   const page = Math.max(1, Number(first(props.searchParams?.page)) || 1)
   const [counts, found] = await Promise.all([
     Promise.all(tabs.map(async (k) => [k, (await payload.count({ collection: 'volunteers', overrideAccess: true, where: filters[k] })).totalDocs] as const)).then(Object.fromEntries),
@@ -124,8 +117,8 @@ export async function VolunteersView(props: AdminViewServerProps) {
   return (
     <Frame {...props}>
       <Shell lang={lang} path="/admin/volunteers" tab={tab} tabs={tabs} counts={counts} labels={t.v.tabs} q={q} total={found.totalDocs} page={found.page ?? 1} pages={found.totalPages}
-        title={t.v.title} help={t.v.help} more={t.v.more} moreLabel={t.v.moreLabel} other={{ href: '/admin/membership', label: t.v.other }}>
-        <VolunteerList lang={lang} people={people} counts={await applicationCounts(payload, people.map((p) => p.id))} caption={t.v.tabs[tab]!} />
+        title={t.v.title} help={t.v.help} more={t.v.more} other={{ href: '/admin/membership', label: t.v.other }}>
+        <VolunteerList lang={lang} people={people} counts={await applicationCounts(payload, people.map((p) => p.id))} caption={t.v.tabs[tab]!} q={q} />
       </Shell>
     </Frame>
   )
@@ -147,7 +140,7 @@ export async function MembersView(props: AdminViewServerProps) {
   // Opened from an e-mail or the menu: start with what is waiting, else with the members.
   const tab = tabs.includes(first(props.searchParams?.tab)) ? first(props.searchParams?.tab) : counts.pending ? 'pending' : 'member'
   const q = first(props.searchParams?.q).trim().slice(0, 80)
-  const s = searchWhere(q)
+  const s = peopleSearch(q)
   const page = Math.max(1, Number(first(props.searchParams?.page)) || 1)
   const found = await payload.find({
     collection: 'volunteers', overrideAccess: true, depth: 0, limit: PAGE, page, where: s ? { and: [filters[tab]!, s] } : filters[tab],
@@ -158,10 +151,10 @@ export async function MembersView(props: AdminViewServerProps) {
   return (
     <Frame {...props}>
       <Shell lang={lang} path="/admin/membership" tab={tab} tabs={tabs} counts={counts} labels={t.m.tabs} q={q} total={found.totalDocs} page={found.page ?? 1} pages={found.totalPages}
-        title={t.m.title} help={t.m.help} more={t.m.more} moreLabel={t.m.moreLabel} other={{ href: '/admin/volunteers', label: t.m.other }}>
-        {tab === 'pending' || tab === 'rejected' ? <MembershipRequests lang={lang} people={people} caption={caption} returned={tab === 'rejected'} />
-          : tab === 'edits' ? <EditRequests lang={lang} people={people} caption={caption} />
-          : <MemberList lang={lang} people={people} both={new Set(await membersWhoVolunteer(payload))} caption={caption} former={tab === 'former'} />}
+        title={t.m.title} help={t.m.help} more={t.m.more} other={{ href: '/admin/volunteers', label: t.m.other }}>
+        {tab === 'pending' || tab === 'rejected' ? <MembershipRequests lang={lang} people={people} caption={caption} returned={tab === 'rejected'} q={q} />
+          : tab === 'edits' ? <EditRequests lang={lang} people={people} caption={caption} q={q} />
+          : <MemberList lang={lang} people={people} both={new Set(await membersWhoVolunteer(payload))} caption={caption} former={tab === 'former'} q={q} />}
       </Shell>
     </Frame>
   )

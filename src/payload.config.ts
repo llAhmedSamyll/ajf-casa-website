@@ -4,7 +4,7 @@ import { ar } from '@payloadcms/translations/languages/ar'
 import { fr } from '@payloadcms/translations/languages/fr'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildConfig, type CollectionConfig } from 'payload'
+import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
 import { News, Opportunities, Pages, Partners, Projects } from './collections/content.ts'
@@ -20,23 +20,13 @@ import {
   applyEndpoint, attendanceCloseEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, dailyJobEndpoint,
   changePasswordEndpoint, confirmEmailEndpoint, deleteAccountEndpoint, mailTestEndpoint, membershipDecisionEndpoint, sendVerificationEndpoint, verifyEmailEndpoint, myPassEndpoint, requestEditEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
 } from './endpoints/volunteer.ts'
+import { decorateCollection, decorateGlobal } from './lib/adminUi.ts'
 import { resendAdapter } from './lib/mail.ts'
 import { readEnv } from './lib/env.ts'
 import { storagePlugins } from './lib/storage.ts'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
-/** Every admin list also renders as cards on phones (same documents, same search/filter/sort); the table stays on computers. */
-function withPhoneCards(collections: CollectionConfig[]): CollectionConfig[] {
-  return collections.map((c) => ({
-    ...c,
-    admin: {
-      ...c.admin,
-      hideAPIURL: true, // developer tab, only confusing for the team
-      components: { ...c.admin?.components, beforeListTable: [...(c.admin?.components?.beforeListTable ?? []), '/components/admin/ListCards#ListCards'] },
-    },
-  }))
-}
 const { useS3 } = readEnv()
 
 export default buildConfig({
@@ -65,27 +55,28 @@ export default buildConfig({
         membership: { Component: '/components/admin/PeopleViews#MembersView', path: '/membership' },
       },
       beforeNavLinks: ['/components/admin/ScanNavLink#PeopleNavLinks'],
-      providers: ['/components/admin/AdminFileViewer#AdminFileViewer'],
+      providers: ['/components/admin/AdminFileViewer#AdminFileViewer', '/components/admin/BusyBar#BusyBar'],
       // "Dashboard home" button, same place on every admin page.
       actions: ['/components/admin/DashHomeButton#DashHomeButton'],
     },
   },
-  i18n: { supportedLanguages: { ar, fr }, fallbackLanguage: 'ar' },
+  // The header's language menu changes the content being shown, not the dashboard itself: say so.
+  i18n: { supportedLanguages: { ar, fr }, fallbackLanguage: 'ar', translations: { ar: { general: { locale: 'لغة المحتوى', createNew: 'إضافة جديد' } }, fr: { general: { locale: 'Langue du contenu', createNew: 'Ajouter' } } } },
   localization: {
     locales: [{ code: 'ar', label: 'العربية', rtl: true }, { code: 'fr', label: 'Français' }],
     defaultLocale: 'ar',
     fallback: false,
   },
   // This order is the order of the side menu: volunteering, website content, images, registers, administration.
-  collections: withPhoneCards([
+  collections: [
     { ...Applications, endpoints: [applyEndpoint, withdrawEndpoint, myPassEndpoint] },
     Opportunities, Projects, News, Pages, Partners, Media, PrivateFiles,
     { ...Volunteers, endpoints: [changePasswordEndpoint, deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint, verifyEmailEndpoint, sendVerificationEndpoint, confirmEmailEndpoint] },
     VolunteerFiles, Users, AuditLogs,
-  ]),
+  ].map(decorateCollection),
   endpoints: [volunteerConfigEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceCloseEndpoint, dailyJobEndpoint, mailTestEndpoint],
   email: resendAdapter(),
-  globals: [SiteSettings, DonationSettings, VolunteerSettings].map((g) => ({ ...g, admin: { ...g.admin, hideAPIURL: true } })),
+  globals: [SiteSettings, DonationSettings, VolunteerSettings].map(decorateGlobal),
   editor: lexicalEditor(),
   db: postgresAdapter({
     pool: {

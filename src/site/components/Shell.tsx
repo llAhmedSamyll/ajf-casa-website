@@ -33,12 +33,9 @@ export function Brand({ lang, settings, compact }: { lang: Lang; settings: SiteS
   const name = settings.siteName || (lang === 'ar' ? 'جمعية شباب المستقبل' : 'Association Jeunesse de Futur')
   return (
     <Link href={href(lang)} className={`brand${compact ? ' brand-compact' : ''}`} aria-label={name}>
+      {/* The association's own artwork, name included: the full logo in the footer, its upper part in the header. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/mark.webp" alt="" width={480} height={352} className="brand-mark" />
-      <span className="brand-text">
-        <span className="brand-name">{name}</span>
-        <span className="brand-sub">AJF CASA</span>
-      </span>
+      {compact ? <img src="/brand/logo-full.webp" alt="" width={960} height={698} className="brand-full" loading="lazy" /> : <img src="/brand/logo.webp" alt="" width={440} height={237} className="brand-logo" />}
     </Link>
   )
 }

@@ -19,6 +19,22 @@ export const summary: Field = { name: 'summary', type: 'textarea', localized: tr
 export const location: Field = { name: 'location', type: 'text', localized: true, label: { ar: 'المكان', fr: 'Lieu' } }
 export const cover: Field = { name: 'cover', type: 'upload', relationTo: 'media', label: { ar: 'صورة الغلاف', fr: 'Image de couverture' } }
 
+/** Practical details of a caravan or trip. All optional: each one shows on the site only once it is filled in. */
+export const trip: Field = {
+  name: 'trip', type: 'group', label: { ar: 'تفاصيل القافلة أو الرحلة', fr: 'Détails de la caravane ou du voyage' },
+  admin: { description: { ar: 'اختياري. يظهر على الموقع ما تكتبه فقط.', fr: 'Facultatif. Seul ce qui est rempli apparaît sur le site.' } },
+  fields: [
+    { type: 'row', fields: [
+      { name: 'departure', type: 'text', localized: true, label: { ar: 'الانطلاق (اليوم والساعة والمكان)', fr: 'Départ (jour, heure, lieu)' } },
+      { name: 'return', type: 'text', localized: true, label: { ar: 'العودة (اليوم والساعة)', fr: 'Retour (jour, heure)' } },
+    ] },
+    { type: 'row', fields: [
+      { name: 'overnight', type: 'text', localized: true, label: { ar: 'المبيت', fr: 'Hébergement' } },
+      { name: 'costs', type: 'text', localized: true, label: { ar: 'التكاليف على المشارك', fr: 'Frais pour le participant' } },
+    ] },
+  ],
+}
+
 const latin = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 /** Filled automatically (from a French title when there is one) so editors can ignore it. */

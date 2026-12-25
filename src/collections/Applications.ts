@@ -3,6 +3,7 @@ import { APIError, type CollectionConfig, type FieldAccess } from 'payload'
 import { audit } from '../lib/audit.ts'
 import { bilingualHtml, sendMailSafe, siteUrl } from '../lib/mail.ts'
 import { hasRole, isVolunteer, volunteerTeamField } from '../lib/access.ts'
+import { guardianConsentMissing } from '../lib/volunteerProfile.ts'
 import { groups } from './fields.ts'
 
 const t = (ar: string, fr: string) => ({ ar, fr })
@@ -36,7 +37,8 @@ export const Applications: CollectionConfig = {
     group: groups.volunteers,
     useAsTitle: 'reference',
     defaultColumns: ['reference', 'volunteerName', 'status', 'attendedAt', 'createdAt'],
-    listSearchableFields: ['reference', 'volunteerName', 'opportunityTitle'],
+    // Only real text fields: naming the whole "opportunityTitle" group here made every search fail and hang blank.
+    listSearchableFields: ['reference', 'volunteerName', 'opportunityTitle.ar', 'opportunityTitle.fr'],
     description: t('قائمة المراجعة: صفِّ حسب الحالة «جديد».', 'File d’examen : filtrez sur le statut « Nouvelle ».'),
   },
   indexes: [{ fields: ['volunteer', 'opportunity'], unique: true }],
@@ -54,6 +56,7 @@ export const Applications: CollectionConfig = {
         if (operation === 'update' && data.status === 'accepted' && originalDoc?.status !== 'accepted') {
           const id = (originalDoc?.volunteer as { id?: number })?.id ?? originalDoc?.volunteer
           const v = id ? await req.payload.findByID({ collection: 'volunteers', id, depth: 0, overrideAccess: true, disableErrors: true, req }) : null
+          if (v && guardianConsentMissing(v as never)) throw new APIError('هذا المتطوع دون 18 سنة وموافقة ولي أمره غير مسجلة. سجّلها في حسابه أولًا. / Ce bénévole a moins de 18 ans et l’accord de son représentant légal manque. Enregistrez-le d’abord dans son compte.', 409)
           if (!v?.emailVerifiedAt) throw new APIError('لم يؤكد هذا المتطوع بريده بعد. لا يمكن قبوله قبل التأكيد. / Ce bénévole n’a pas encore confirmé son e-mail. Confirmation requise avant de l’accepter.', 409)
         }
         if (operation === 'update' && data.status && data.status !== originalDoc?.status && hasRole(req.user, 'admin', 'volunteerManager')) {

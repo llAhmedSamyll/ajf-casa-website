@@ -74,8 +74,9 @@ function viewable(a: HTMLAnchorElement): ViewRequest | null {
 }
 
 /** A link that opens a file in the viewer; without JavaScript it still opens in the same tab. */
-export function ViewFileLink({ url, name, kind, download, printable, className, title, children, stopPropagation }: ViewRequest & {
-  className?: string; title?: string; children: ReactNode; stopPropagation?: boolean
+export function ViewFileLink({ url, name, kind, download, printable, className, title, tip, children, stopPropagation }: ViewRequest & {
+  /** Icon-only link: its name, read aloud and shown in a bubble. */
+  tip?: string; className?: string; title?: string; children: ReactNode; stopPropagation?: boolean
 }) {
   const onClick = (e: ReactMouseEvent<HTMLAnchorElement>) => {
     if (stopPropagation) e.stopPropagation()
@@ -83,7 +84,7 @@ export function ViewFileLink({ url, name, kind, download, printable, className, 
     e.preventDefault()
     viewFile({ url, name, kind: kind ?? guessKind(url), download, printable })
   }
-  return <a href={url} className={className} title={title} onClick={onClick} data-no-viewer="" aria-haspopup="dialog">{children}</a>
+  return <a href={url} className={className} title={title} data-tip={tip} aria-label={tip} onClick={onClick} data-no-viewer="" aria-haspopup="dialog">{children}</a>
 }
 
 type Zoom = { s: number; x: number; y: number }

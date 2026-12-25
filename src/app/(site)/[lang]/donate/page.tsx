@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import QRCode from 'qrcode'
 
 import { PageHero, WhatsAppButton } from '@/site/components/Blocks'
-import { BankDetails } from '@/site/components/BankDetails'
+import { BankRow } from '@/site/components/BankDetails'
 import { Icon } from '@/site/components/Icons'
 import { getSettings, payloadClient } from '@/site/data'
 import { t } from '@/site/dictionary'
@@ -58,25 +58,9 @@ export default async function Donate({ params }: PageProps) {
       <PageHero title={dn.title} lead={dn.lead} crumbs={[{ href: href(lang), label: d.nav.home }]} />
 
       <section className="section-tight">
-        <div className="container donate-grid">
-          <div className="bank-card">
-            <div className="bank-head"><h2>{dn.byTransfer}</h2></div>
-            <p className="bank-lead">{dn.detailsLead}</p>
-            <BankDetails lang={lang} settings={s} bank={bank} />
-            {bank.entered && <p className="muted" style={{ margin: '12px 0 0', fontSize: '.95rem' }}>{dn.confirmNote}</p>}
-          </div>
-          <div style={{ display: 'grid', gap: 16 }}>
-            {qr && (
-              <div className="qr-card">
-                <div className="qr" role="img" aria-label="QR RIB" dangerouslySetInnerHTML={{ __html: qr }} />
-                <p>{dn.qr}</p>
-              </div>
-            )}
-            <div className="notice"><Icon name="shield" /><p>{dn.safety}</p></div>
-          </div>
-        </div>
+        <div className="container"><BankRow lang={lang} settings={s} bank={bank} qr={qr} /></div>
         {outcomes.length > 0 && (
-          <div className="container" style={{ marginTop: 40 }}>
+          <div className="container" style={{ marginTop: 28 }}>
             <h2 style={{ fontSize: '1.5rem' }}>{dn.outcomes}</h2>
             <ul className="outcomes">
               {outcomes.map((o) => (
@@ -85,7 +69,7 @@ export default async function Donate({ params }: PageProps) {
             </ul>
           </div>
         )}
-        <div className="container" style={{ marginTop: 48 }}>
+        <div className="container" style={{ marginTop: 28 }}>
           <h2 style={{ fontSize: '1.5rem' }}>{dn.other}</h2>
           {alternatives}
         </div>

@@ -41,7 +41,8 @@ export function renderOfficialForm(v: MemberDoc, { memberUrl, lang = 'ar' }: { m
   const nationalId = typeof raw === 'string' && isEncrypted(raw) ? decrypt(raw) ?? '' : (raw as string) || ''
   const photo = v.photo && typeof v.photo === 'object' ? (v.photo as Exclude<FileDoc, number | null | undefined>).url : null
   const name = [v.firstName, v.familyName].filter(Boolean).join(' ') || String(v.fullName ?? '')
-  const ref = `AJF-${String(v.id).padStart(5, '0')}`
+  // No account: the blank form offered to visitors (public/forms/ajf-casa-adhesion.pdf is this page printed).
+  const ref = v.id ? `AJF-${String(v.id).padStart(5, '0')}` : ''
   const prior = v.priorMembership === 'yes' ? [v.priorMembershipWhen, v.priorMembershipName].filter(Boolean).join(' — ') : ''
   const signedOn = numericDate(v.membershipSubmittedAt ?? v.formConsentAt)
 
@@ -106,7 +107,7 @@ ${VIEWER_CSS}
   <div class="ttl"><h1>استمارة العضوية</h1><p>الموسم ${esc(CONSENT_VERSION)}</p></div>
   <div class="photo">${photo ? `<img src="${esc(photo)}" alt="الصورة">` : 'الصـورة'}</div>
 </header>
-<div class="ref"><span>رقم الملف: <b dir="ltr">${esc(ref)}</b></span><span>تاريخ الإيداع: <b dir="ltr">${esc(signedOn) || '—'}</b></span></div>
+<div class="ref"><span>رقم الملف: <b dir="ltr">${esc(ref) || '…………'}</b></span><span>تاريخ الإيداع: <b dir="ltr">${esc(signedOn) || (ref ? '—' : '…………')}</b></span></div>
 
 <section><h2><em>1</em>المعلومات الشخصية</h2><div class="grid">
 ${field('الإسم العائلي', v.familyName)}${field('الإسم الشخصي', v.firstName)}
@@ -137,7 +138,7 @@ ${box(Boolean(v.fileIdCopy), 'نسخة من بطاقة التعريف الوطن
 <div class="when">${field('في', '')}${field('بتاريخ', signedOn)}</div>
 <div class="sigs"><div>إمضاء العضو المنخرط :</div><div>إمضاء رئيس الجمعية :</div></div>
 
-<footer class="ft"><span><b>جمعية شباب المستقبل</b> · ASSOCIATION JEUNESSE DE FUTUR · AJF CASA</span><span>وثيقة داخلية — معطيات شخصية محمية (القانون 09-08) · <span dir="ltr">${esc(ref)}</span></span></footer>
+<footer class="ft"><span><b>جمعية شباب المستقبل</b> · ASSOCIATION JEUNESSE DE FUTUR · AJF CASA</span><span>وثيقة داخلية — معطيات شخصية محمية (القانون 09-08)${ref ? ` · <span dir="ltr">${esc(ref)}</span>` : ''}</span></footer>
 </main></div>
 <script>
 (function(){var s=document.querySelector('.sheet');function fit(){var w=document.documentElement.clientWidth-16,full=794;s.style.zoom=w<full?String(w/full):''}

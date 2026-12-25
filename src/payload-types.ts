@@ -233,6 +233,9 @@ export interface Volunteer {
   emailVerifiedAt?: string | null;
   emailVerificationSentAt?: string | null;
   isMinor?: boolean | null;
+  /**
+   * ضرورية قبل التقديم على أي نشاط أو القبول فيه. يؤكدها صاحب الحساب، أو يضعها الفريق بعد استلام الموافقة.
+   */
   guardianConsent?: boolean | null;
   accountStatus?: ('active' | 'suspended') | null;
   totalHours?: number | null;
@@ -343,10 +346,10 @@ export interface VolunteerFile {
   id: number;
   kind: 'photo' | 'idCopy';
   owner?: (number | null) | Volunteer;
-  prefix?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
   url?: string | null;
   thumbnailURL?: string | null;
   filename?: string | null;
@@ -402,6 +405,15 @@ export interface Opportunity {
    * مفتوح: يقبل طلبات جديدة. مغلق: يوقف التقديم والطلبات السابقة تبقى. منتهٍ: بعد النشاط.
    */
   state: 'open' | 'closed' | 'finished';
+  /**
+   * اختياري. يظهر على الموقع ما تكتبه فقط.
+   */
+  trip?: {
+    departure?: string | null;
+    return?: string | null;
+    overnight?: string | null;
+    costs?: string | null;
+  };
   cover?: (number | null) | Media;
   applyUntil?: string | null;
   applyUntil_tz?: 'Africa/Casablanca' | null;
@@ -423,11 +435,14 @@ export interface Opportunity {
  */
 export interface Media {
   id: number;
+  /**
+   * جملة قصيرة تصف ما يظهر، مثل: «متطوعون يوزعون القفف في الحوز». يقرؤها المكفوفون ومحركات البحث. اكتبها بالعربية والفرنسية.
+   */
   alt?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
   url?: string | null;
   thumbnailURL?: string | null;
   filename?: string | null;
@@ -511,7 +526,27 @@ export interface Project {
   domain?: ('solidarity' | 'health' | 'education' | 'environment' | 'social') | null;
   date?: string | null;
   location?: string | null;
+  /**
+   * المشاريع الجارية تظهر أولًا على الموقع، ثم الأحدث تاريخًا.
+   */
   state?: ('ongoing' | 'completed') | null;
+  /**
+   * جملة قصيرة بأرقام مؤكدة، مثل: «حوالي 120 أسرة، نحو 500 شخص». تظهر على بطاقة المشروع.
+   */
+  results?: string | null;
+  /**
+   * اختياري. زر «تطوع معنا» على المشروع الجاري يفتح هذه الفرصة، أو صفحة التطوع إن تُركت فارغة.
+   */
+  opportunity?: (number | null) | Opportunity;
+  /**
+   * اختياري. يظهر على الموقع ما تكتبه فقط.
+   */
+  trip?: {
+    departure?: string | null;
+    return?: string | null;
+    overnight?: string | null;
+    costs?: string | null;
+  };
   cover?: (number | null) | Media;
   photos?: (number | Media)[] | null;
   published?: boolean | null;
@@ -602,10 +637,10 @@ export interface Partner {
 export interface PrivateFile {
   id: number;
   description?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
   url?: string | null;
   thumbnailURL?: string | null;
   filename?: string | null;
@@ -617,7 +652,7 @@ export interface PrivateFile {
   focalY?: number | null;
 }
 /**
- * من فعل ماذا بالبيانات الشخصية. لا يحتوي على القيم نفسها.
+ * من فعل ماذا ومتى (بتوقيت المغرب). لا يحتوي على البيانات الشخصية نفسها.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "audit-logs".
@@ -809,6 +844,14 @@ export interface OpportunitiesSelect<T extends boolean = true> {
   capacity?: T;
   archivedAt?: T;
   state?: T;
+  trip?:
+    | T
+    | {
+        departure?: T;
+        return?: T;
+        overnight?: T;
+        costs?: T;
+      };
   cover?: T;
   applyUntil?: T;
   applyUntil_tz?: T;
@@ -835,6 +878,16 @@ export interface ProjectsSelect<T extends boolean = true> {
   date?: T;
   location?: T;
   state?: T;
+  results?: T;
+  opportunity?: T;
+  trip?:
+    | T
+    | {
+        departure?: T;
+        return?: T;
+        overnight?: T;
+        costs?: T;
+      };
   cover?: T;
   photos?: T;
   published?: T;
@@ -890,10 +943,10 @@ export interface PartnersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
-  prefix?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
+  prefix?: T;
+  _objectKey?: T;
   url?: T;
   thumbnailURL?: T;
   filename?: T;
@@ -924,10 +977,10 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface PrivateFilesSelect<T extends boolean = true> {
   description?: T;
-  prefix?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
+  prefix?: T;
+  _objectKey?: T;
   url?: T;
   thumbnailURL?: T;
   filename?: T;
@@ -1021,10 +1074,10 @@ export interface VolunteersSelect<T extends boolean = true> {
 export interface VolunteerFilesSelect<T extends boolean = true> {
   kind?: T;
   owner?: T;
-  prefix?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
+  prefix?: T;
+  _objectKey?: T;
   url?: T;
   thumbnailURL?: T;
   filename?: T;
@@ -1129,7 +1182,7 @@ export interface SiteSetting {
    */
   heroImage?: (number | null) | Media;
   /**
-   * من 3 إلى 6 صور أفقية من أنشطة الجمعية. إذا تُركت فارغة، تُعرض تلقائيًا أغلفة أحدث المشاريع. لاختيار ما يبقى ظاهرًا من كل صورة: نقطة التركيز في مكتبة الصور.
+   * من 3 إلى 6 صور أفقية، بعرض 1600 بكسل على الأقل، والوجوه قريبة من الوسط (على الكمبيوتر يظهر العنوان فوق جانب من الصورة). اسحب الصور لتغيير ترتيبها. إذا تُركت فارغة تظهر أغلفة المشاريع. لتحديد الجزء الظاهر: نقطة التركيز في مكتبة الصور.
    */
   heroSlides?:
     | {
@@ -1175,6 +1228,9 @@ export interface SiteSetting {
     | {
         label?: string | null;
         value: number;
+        /**
+         * تظهر المصادر كلها في سطر واحد تحت الأرقام: اكتب المصدر نفسه بالصيغة نفسها، مثل «تقارير الجمعية».
+         */
         source: string;
         updatedOn: string;
         id?: string | null;
@@ -1244,9 +1300,10 @@ export interface VolunteerSetting {
   id: number;
   applicationsOpen?: boolean | null;
   /**
-   * لا تفعّله قبل تأكيد التصريح/الإذن لدى اللجنة الوطنية (CNDP، القانون 09-08). يتطلب أيضًا مفتاح التشفير FIELD_ENCRYPTION_KEY في الاستضافة.
+   * لا يبدأ الجمع إلا بعد وضع علامة التأكيد أدناه (تصريح أو إذن CNDP، القانون 09-08) والحفظ. إيقافه لا يحذف ما حُفظ سابقًا. يحتاج أيضًا إلى مفتاح التشفير FIELD_ENCRYPTION_KEY في الاستضافة.
    */
   collectNationalId?: boolean | null;
+  nationalIdDeclared?: boolean | null;
   /**
    * اختياري. وإلا يُستعمل البريد العمومي للجمعية.
    */
@@ -1364,6 +1421,7 @@ export interface DonationSettingsSelect<T extends boolean = true> {
 export interface VolunteerSettingsSelect<T extends boolean = true> {
   applicationsOpen?: T;
   collectNationalId?: T;
+  nationalIdDeclared?: T;
   notifyEmail?: T;
   keepClosedApplicationsMonths?: T;
   keepIncompleteAccountsMonths?: T;

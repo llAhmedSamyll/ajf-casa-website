@@ -8,7 +8,8 @@ import {
   committeeOptions, educationLevelOptions, FORM_LOCKED_STATUSES, idDocTypeOptions, languageOptions, missingProfileFields, maritalStatusOptions, skillOptions, yesNoOptions, type Option,
 } from '../../lib/officialForm.ts'
 import { passwordChangeProblem } from '../../lib/password.ts'
-import { genderOptions, volunteerProfileMissing, type VolunteerProfileField } from '../../lib/volunteerProfile.ts'
+import { HelpTip } from '../../components/HelpTip.tsx'
+import { genderOptions, guardianConsentMissing, isUnder18, volunteerProfileMissing, type VolunteerProfileField } from '../../lib/volunteerProfile.ts'
 import { looksLikeEmail, normalizePhone } from '../../lib/phone.ts'
 import { optionalInternalPath, safeInternalPath } from '../../lib/safeRedirect.ts'
 import { pickLang, ta } from '../accountDictionary.ts'
@@ -39,6 +40,14 @@ function Field({ label, hint, children, error }: { label: string; hint?: string;
     </label>
   )
 }
+
+/** "* required" once at the top of a form; each required field carries the * itself (site.css). */
+const RequiredNote = ({ lang }: { lang: Lang }) => <p className="req-note"><span aria-hidden="true">*</span> {ta(lang).me.required}</p>
+
+/** Under 18: the parent's or guardian's consent, asked as soon as the birth date shows it is needed (also checked on the server). */
+const GuardianBox = ({ lang, checked }: { lang: Lang; checked?: boolean }) => (
+  <label className="check guardian"><input type="checkbox" name="guardianConsent" required defaultChecked={checked} /><span>{ta(lang).me.guardian}</span></label>
+)
 
 function Alert({ tone, children }: { tone: 'ok' | 'err'; children: ReactNode }) {
   return <p className={`form-alert ${tone === 'ok' ? 'is-ok' : 'is-err'}`} role={tone === 'err' ? 'alert' : 'status'}>{children}</p>
@@ -80,7 +89,7 @@ export function LoginForm({ lang }: { lang: Lang }) {
       <Field label={t.identifier}><input name="identifier" required autoComplete="username" dir="ltr" /></Field>
       <Field label={t.password}><input name="password" type="password" required autoComplete="current-password" dir="ltr" /></Field>
       {error && <Alert tone="err">{error}</Alert>}
-      <button className="btn btn-primary btn-lg" disabled={busy}>{t.submit}</button>
+      <button className="btn btn-primary btn-lg" disabled={busy} aria-busy={busy || undefined}>{t.submit}</button>
       <p className="form-links">
         <Link href={href(lang, 'account', 'forgot')}>{t.forgot}</Link>
         <span>{t.noAccount} <Link href={href(lang, 'account', 'register')}>{t.register}</Link></span>
@@ -94,6 +103,7 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
   const router = useRouter()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [minor, setMinor] = useState(false)
   if (!open) return <Alert tone="err">{t.closed}</Alert>
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -113,6 +123,7 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
       firstName: String(f.get('firstName') ?? '').trim(), familyName: String(f.get('familyName') ?? '').trim(),
       educationLevel: f.get('educationLevel') || null, gender: f.get('gender') || null,
       birthDate: birth ? new Date(`${birth}T12:00:00Z`).toISOString() : null,
+      ...(isUnder18(birth) ? { guardianConsent: f.get('guardianConsent') === 'on' } : {}),
       privacyConsent: f.get('privacy') === 'on', website: f.get('website'),
     })
     if (!res.ok) {
@@ -128,6 +139,7 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
   }
   return (
     <form className="form" onSubmit={submit}>
+      <RequiredNote lang={lang} />
       <div className="form-row is-pair">
         <Field label={t.firstName}><input name="firstName" required autoComplete="given-name" /></Field>
         <Field label={t.familyName}><input name="familyName" required autoComplete="family-name" /></Field>
@@ -141,8 +153,9 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
             {educationLevelOptions.map((o) => <option key={o.value} value={o.value}>{o.label[lang]}</option>)}
           </select>
         </Field>
-        <Field label={ta(lang).me.birthDate}><input name="birthDate" type="date" required dir="ltr" max={new Date().toISOString().slice(0, 10)} /></Field>
+        <Field label={ta(lang).me.birthDate}><input name="birthDate" type="date" required dir="ltr" max={new Date().toISOString().slice(0, 10)} onChange={(e) => setMinor(isUnder18(e.target.value))} /></Field>
       </div>
+      {minor && <GuardianBox lang={lang} />}
       <fieldset className="choice-row">
         <legend>{ta(lang).me.gender}</legend>
         {genderOptions.map((o) => <label key={o.value} className="check"><input type="radio" name="gender" value={o.value} required /><span>{o.label[lang]}</span></label>)}
@@ -157,7 +170,7 @@ export function RegisterForm({ lang, privacyHref, open }: { lang: Lang; privacyH
         <span>{t.privacy}{privacyHref && <> <a href={privacyHref} target="_blank" rel="noopener">{t.privacyLink}</a></>}</span>
       </label>
       {error && <Alert tone="err">{error}</Alert>}
-      <button className="btn btn-primary btn-lg" disabled={busy}>{t.submit}</button>
+      <button className="btn btn-primary btn-lg" disabled={busy} aria-busy={busy || undefined}>{t.submit}</button>
       <p className="form-links"><span>{t.haveAccount} <Link href={`${href(lang, 'account', 'login')}?as=volunteer`}>{ta(lang).login.submit}</Link></span></p>
     </form>
   )
@@ -263,18 +276,13 @@ export function VerifyEmail({ lang, email, sentBefore, onVerified }: { lang: Lan
   }
   return (
     <section className="verify-box" aria-label={t.title}>
-      <span className="icon-bubble tone-solidarity"><Icon name="mail" size={22} /></span>
-      <div>
-        <strong>{t.title}</strong>
-        <p>{sent ? t.text : t.textNew} <bdi dir="ltr">{email}</bdi></p>
-        {code && <Alert tone={code === 'sent' || code === 'already' ? 'ok' : 'err'}>{t.codes[code]}</Alert>}
-        <div className="form-actions">
-          <button type="button" className={`btn btn-sm ${sent ? 'btn-ghost' : 'btn-primary'}`} disabled={busy} onClick={() => void send()}>{sent ? t.again : t.send}</button>
-          {sent && <button type="button" className="btn btn-sm btn-primary" onClick={() => void check(false)}>{t.check}</button>}
-          {code === 'unavailable' && <Link className="btn btn-sm btn-ghost" href={href(lang, 'contact')}>{t.contact}</Link>}
-        </div>
-        {sent && <p className="muted verify-hint">{t.spam}</p>}
-      </div>
+      <strong><Icon name="mail" size={16} />{t.title}</strong>
+      <HelpTip label={t.what}>{sent ? t.text : t.textNew} <bdi dir="ltr">{email}</bdi>. {t.spam}</HelpTip>
+      <span className="verify-do">
+        <button type="button" className={sent ? 'is-link' : ''} disabled={busy} aria-busy={busy || undefined} onClick={() => void send()}>{busy && <span className="spin" aria-hidden="true" />}{sent ? t.again : t.send}</button>
+        {sent && <button type="button" onClick={() => void check(false)}>{t.check}</button>}
+      </span>
+      {code && <p className={`verify-say ${code === 'sent' || code === 'already' ? 'is-ok' : ''}`} role={code === 'sent' || code === 'already' ? 'status' : 'alert'}>{t.codes[code]} {code === 'unavailable' && <Link href={href(lang, 'contact')}>{t.contact}</Link>}</p>}
     </section>
   )
 }
@@ -397,7 +405,7 @@ export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunit
     if (me && new URLSearchParams(window.location.search).get('ready')) document.querySelector('.apply-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [me])
 
-  if (me === undefined) return null
+  if (me === undefined) return <div className="apply-box" role="status" aria-label={t.loading}><span className="skel" style={{ height: 42 }} /></div>
   const here = typeof window !== 'undefined' ? window.location.pathname : ''
   if (existing) return <EventPass lang={lang} pass={existing} />
   if (!open) return <Alert tone="err">{t.apply.closed}</Alert>
@@ -410,7 +418,7 @@ export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunit
     )
   }
   // Applying needs the simple volunteer profile only — never membership (form, fee, approval).
-  if (volunteerProfileMissing(me as Record<string, unknown>).length) {
+  if (volunteerProfileMissing(me as Record<string, unknown>).length || guardianConsentMissing(me as Record<string, unknown>)) {
     return (
       <div className="apply-box">
         <p className="muted" style={{ margin: 0 }}>{t.apply.notMember}</p>
@@ -443,7 +451,7 @@ export function ApplyBox({ lang, opportunityId, open }: { lang: Lang; opportunit
     }}>
       <Field label={t.apply.motivation}><textarea name="motivation" rows={3} maxLength={1500} /></Field>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
-      <button className="btn btn-primary" disabled={busy}>{t.apply.submit}</button>
+      <button className="btn btn-primary" disabled={busy} aria-busy={busy || undefined}>{t.apply.submit}</button>
     </form>
   )
 }
@@ -494,6 +502,7 @@ export function VolunteerProfileForm({ lang, initial, locked }: { lang: Lang; in
   const [back, setBack] = useState('')
   useEffect(() => setBack(optionalInternalPath(new URLSearchParams(window.location.search).get('next'), { prefix: `/${lang}/` })), [lang])
   const missing = volunteerProfileMissing(initial)
+  const [minor, setMinor] = useState(isUnder18(initial.birthDate))
   const labelOf: Record<VolunteerProfileField, string> = { firstName: tr.firstName, familyName: tr.familyName, email: tr.email, educationLevel: t.education, birthDate: t.birthDate, gender: t.gender }
 
   const save = async (e: FormEvent<HTMLFormElement>) => {
@@ -507,6 +516,7 @@ export function VolunteerProfileForm({ lang, initial, locked }: { lang: Lang; in
       data.educationLevel = f.get('educationLevel') || null
       const birth = String(f.get('birthDate') ?? '')
       data.birthDate = birth ? new Date(`${birth}T12:00:00Z`).toISOString() : null
+      if (isUnder18(birth)) data.guardianConsent = f.get('guardianConsent') === 'on'
     }
     data.gender = f.get('gender') || null
     setBusy(true)
@@ -520,9 +530,9 @@ export function VolunteerProfileForm({ lang, initial, locked }: { lang: Lang; in
 
   return (
     <form className="form volunteer-profile" onSubmit={save}>
-      <h2>{t.title}</h2>
-      <p className="muted">{t.lead}</p>
-      {missing.length > 0 && <p className="notice notice-info"><Icon name="shield" /><span>{t.missing} {missing.map((m) => labelOf[m]).join(lang === 'ar' ? '، ' : ', ')}</span></p>}
+      <h2>{t.title} <HelpTip label={ta(lang).chooser.what}>{t.lead}</HelpTip></h2>
+      {(missing.length > 0 || guardianConsentMissing(initial)) && <p className="notice notice-info"><Icon name="shield" /><span>{t.missing} {[...missing.map((m) => labelOf[m]), ...(guardianConsentMissing(initial) ? [t.guardianShort] : [])].join(lang === 'ar' ? '، ' : ', ')}</span></p>}
+      {!locked && <RequiredNote lang={lang} />}
       {locked && <p className="muted lock-note">{t.locked}</p>}
       <div className="form-row is-pair">
         <Field label={tr.firstName}><input name="firstName" required defaultValue={String(initial.firstName ?? '')} disabled={locked} autoComplete="given-name" maxLength={150} /></Field>
@@ -536,15 +546,16 @@ export function VolunteerProfileForm({ lang, initial, locked }: { lang: Lang; in
             {educationLevelOptions.map((o) => <option key={o.value} value={o.value}>{o.label[lang]}</option>)}
           </select>
         </Field>
-        <Field label={t.birthDate}><input name="birthDate" type="date" required defaultValue={dayOf(initial.birthDate)} disabled={locked} dir="ltr" max={new Date().toISOString().slice(0, 10)} /></Field>
+        <Field label={t.birthDate}><input name="birthDate" type="date" required defaultValue={dayOf(initial.birthDate)} disabled={locked} dir="ltr" max={new Date().toISOString().slice(0, 10)} onChange={(e) => setMinor(isUnder18(e.target.value))} /></Field>
       </div>
+      {minor && !locked && <GuardianBox lang={lang} checked={initial.guardianConsent === true} />}
       <fieldset className="choice-row">
         <legend>{t.gender}</legend>
         {genderOptions.map((o) => <label key={o.value} className="check"><input type="radio" name="gender" value={o.value} required defaultChecked={initial.gender === o.value} /><span>{o.label[lang]}</span></label>)}
       </fieldset>
       {status && <Alert tone={status.tone}>{status.text}</Alert>}
       <div className="form-actions">
-        <button className="btn btn-primary" disabled={busy}>{t.save}</button>
+        <button className="btn btn-primary" disabled={busy} aria-busy={busy || undefined}>{t.save}</button>
         {back && status?.tone === 'ok' && <Link className="btn btn-outline" href={`${back}${back.includes('?') ? '&' : '?'}ready=1`}>{t.back}</Link>}
       </div>
     </form>
@@ -661,7 +672,7 @@ export function ChangePassword({ lang }: { lang: Lang }) {
       <Field label={t.confirm}><input name="confirm" type={show ? 'text' : 'password'} required minLength={8} maxLength={128} autoComplete="new-password" dir="ltr" /></Field>
       <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /><span>{t.show}</span></label>
       {status && <Alert tone={status.tone}>{status.text}</Alert>}
-      <button className="btn btn-primary" disabled={busy}>{t.submit}</button>
+      <button className="btn btn-primary" disabled={busy} aria-busy={busy || undefined}>{t.submit}</button>
     </form>
   )
 }
@@ -767,7 +778,7 @@ function EditGate({ lang, status, onRequested }: { lang: Lang; status: string; o
             <Field label={t.requestNote}><textarea id="edit-note" rows={3} maxLength={600} /></Field>
             {error && <Alert tone="err">{error}</Alert>}
             <div className="lock-actions">
-              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={async () => {
+              <button type="button" className="btn btn-primary btn-sm" disabled={busy} aria-busy={busy || undefined} onClick={async () => {
                 setBusy(true)
                 const note = (document.getElementById('edit-note') as HTMLTextAreaElement | null)?.value ?? ''
                 const res = await postJSON('/api/volunteers/request-edit', { note })
@@ -967,12 +978,13 @@ export function ProfileForm({ lang, initial, collectNationalId }: { lang: Lang; 
       ) : memberStatus === 'rejected' ? (
         <div className="lock-banner"><Icon name="close" size={22} /><div><strong>{ta(lang).flow.rejectedTitle}</strong><p>{String(initial.membershipNote ?? '')}</p></div></div>
       ) : (
-        <p className="notice notice-info"><Icon name="shield" /><span>{ta(lang).flow.applicantText} {t.firstFill}</span></p>
+        <p className="form-tipline">{t.firstFill} <HelpTip label={ta(lang).chooser.what}>{ta(lang).flow.applicantText}</HelpTip></p>
       )}
+      {!locked && <RequiredNote lang={lang} />}
       <fieldset disabled={locked}>
         <legend>{t.official}</legend>
         <div className="field">
-          <span className="field-label">{u.photos}</span>
+          <span className="field-label is-req">{u.photos}</span>
           <div className="file-grid">
             <FileSlot lang={lang} field="photo" kind="photo" volunteerId={initial.id} current={v.photo as FileRef} label={u.photo1} accept="image/jpeg,image/png,image/webp" onChange={(x) => set('photo', x)} />
             <FileSlot lang={lang} field="photo2" kind="photo" volunteerId={initial.id} current={v.photo2 as FileRef} label={u.photo2} accept="image/jpeg,image/png,image/webp" onChange={(x) => set('photo2', x)} />
@@ -1002,7 +1014,7 @@ export function ProfileForm({ lang, initial, collectNationalId }: { lang: Lang; 
         {input('otherSkills', t.otherSkills)}
         <Field label={t.committees}><MultiSelect lang={lang} options={committeeOptions} values={arr('committees')} onChange={(x) => set('committees', x)} labels={multiLabels} required /></Field>
         <div className="field id-proof">
-          <span className="field-label">{t.idTitle}</span>
+          <span className={`field-label ${collectNationalId ? 'is-req' : ''}`}>{t.idTitle}</span>
           {collectNationalId ? (
             <>
               <Field label={t.idDocType}><Select lang={lang} options={idDocTypeOptions} value={str('idDocType')} onChange={(x) => set('idDocType', x)} required placeholder={t.choose} /></Field>
@@ -1032,7 +1044,7 @@ export function ProfileForm({ lang, initial, collectNationalId }: { lang: Lang; 
       </fieldset>
 
       {status && <Alert tone={status.tone}>{status.text}</Alert>}
-      {!locked && <button className="btn btn-primary btn-lg" disabled={busy}>{submitting ? t.submit : t.saveEdit}</button>}
+      {!locked && <button className="btn btn-primary btn-lg" disabled={busy} aria-busy={busy || undefined}>{submitting ? t.submit : t.saveEdit}</button>}
     </form>
   )
 }

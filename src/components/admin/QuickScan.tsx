@@ -3,6 +3,7 @@ import jsQR from 'jsqr'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Fa } from '../Fa.tsx'
+import { HelpTip } from '../HelpTip.tsx'
 import { viewFile } from '../FileViewer.tsx'
 
 type Lang = 'ar' | 'fr'
@@ -140,11 +141,7 @@ export function QuickScan({ lang, today }: { lang: Lang; today: number }) {
       <div className="ajf-qs__head">
         <span className="ajf-qs__mark"><Fa name="qrcode" size={26} /></span>
         <div>
-          <h2 id="ajf-qs-title">{t.title} <span className={`ajf-badge ${today ? 'is-ok' : 'is-off'}`}>{today ? t.today(today) : t.noneToday}</span></h2>
-          <ul>
-            <li><Fa name="calendarCheck" size={13} /> {t.event}</li>
-            <li><Fa name="idCard" size={13} /> {t.card}</li>
-          </ul>
+          <h2 id="ajf-qs-title">{t.title} <span className={`ajf-badge ${today ? 'is-ok' : 'is-off'}`}>{today ? t.today(today) : t.noneToday}</span> <HelpTip label={t.title}>{t.event}.<br />{t.card}.</HelpTip></h2>
         </div>
       </div>
       <div className="ajf-qs__do">

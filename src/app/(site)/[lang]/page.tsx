@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { Counters, Faq, FaqLocation, MoreLink, NewsCard, OpportunityCard, PartnerGrid, ProjectCard, SectionHead, SocialHub, Timeline } from '@/site/components/Blocks'
-import { BankDetails } from '@/site/components/BankDetails'
+import { BankRow } from '@/site/components/BankDetails'
 import { Icon } from '@/site/components/Icons'
 import { HeroCarousel, type Slide } from '@/site/components/HeroCarousel'
 import { VideoFeature } from '@/site/components/VideoFeature'
@@ -32,7 +32,7 @@ export default async function Home({ params }: PageProps) {
   const [s, projects, opps, news, partners, bank] = await Promise.all([
     getSettings(lang),
     getProjects(lang, { limit: 6 }),
-    getOpportunities(lang, { limit: 3, where: { state: { equals: 'open' } } }),
+    getOpportunities(lang, { limit: 3, where: { and: [{ state: { equals: 'open' } }, { endsAt: { greater_than: new Date().toISOString() } }] } }),
     getNews(lang, { limit: 3 }),
     getPartners(lang),
     payloadClient().then((p) => getBankDetails(p, lang)),
@@ -121,19 +121,9 @@ export default async function Home({ params }: PageProps) {
       </section>
 
       {/* Bank details: always here, same button and popup as on the donate page. Saving the donation settings refreshes this page at once. */}
-      <section className="home-bank" aria-labelledby="home-bank-title">
+      <section className="home-bank" aria-labelledby="bank-strip-title">
         <div className="container">
-          <div className="home-bank-card" data-reveal>
-            <span className="icon-bubble tone-solidarity"><Icon name="heart" size={26} /></span>
-            <div className="home-bank-text">
-              <h2 id="home-bank-title">{d.donate.homeTitle}</h2>
-              <p>{d.donate.homeText}</p>
-            </div>
-            <div className="home-bank-actions">
-              <BankDetails lang={lang} settings={s} bank={bank} />
-              <Link href={href(lang, 'donate')} className="link-arrow">{d.donate.moreWays} <Icon name="arrow" size={16} /></Link>
-            </div>
-          </div>
+          <BankRow lang={lang} settings={s} bank={bank} more />
         </div>
       </section>
 

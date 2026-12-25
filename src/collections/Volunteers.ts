@@ -10,7 +10,7 @@ import {
   committeeOptions, CONSENT_VERSION, labelsFor, languageOptions, maritalStatusOptions, missingProfileFields, skillOptions, yesNoOptions,
 } from '../lib/officialForm.ts'
 import { passwordLengthOk } from '../lib/password.ts'
-import { genderOptions, hasMembershipFile, volunteerProfileMissing } from '../lib/volunteerProfile.ts'
+import { genderOptions, guardianConsentMissing, hasMembershipFile, volunteerProfileMissing } from '../lib/volunteerProfile.ts'
 import { formatPhone, normalizePhone } from '../lib/phone.ts'
 import { hasRole, isStaff, isVolunteer, volunteerTeam, volunteerTeamField } from '../lib/access.ts'
 import { groups } from './fields.ts'
@@ -152,9 +152,11 @@ async function membershipChanged(req: PayloadRequest, doc: Record<string, unknow
 }
 
 /** Official-form fields that are personal data: names of changed ones go to the audit log, never values. */
+const GUARDIAN_NEEDED = 'لمن هم دون 18 سنة، موافقة ولي الأمر ضرورية. / Avant 18 ans, l’accord d’un parent ou tuteur est obligatoire.'
+
 const TRACKED = ['familyName', 'firstName', 'educationLevel', 'specialization', 'profession', 'nationalId', 'address', 'email', 'username',
   'maritalStatus', 'priorMembership', 'priorMembershipWhen', 'priorMembershipName', 'languages', 'skills', 'otherSkills', 'committees',
-  'photo', 'photo2', 'idDocType', 'idCopy', 'idCopyBack', 'birthDate', 'memberStatus', 'feePaidYear', 'filePhotos', 'fileIdCopy', 'fileForm', 'accountStatus']
+  'photo', 'photo2', 'idDocType', 'idCopy', 'idCopyBack', 'birthDate', 'guardianConsent', 'memberStatus', 'feePaidYear', 'filePhotos', 'fileIdCopy', 'fileForm', 'accountStatus']
 
 export const Volunteers: CollectionConfig = {
   slug: 'volunteers',
@@ -221,6 +223,7 @@ export const Volunteers: CollectionConfig = {
           // A volunteer account needs the simple volunteer profile only — never the membership form or a fee.
           if (volunteerProfileMissing(data).length)
             throw new APIError('أكمل الاسم والبريد والمستوى الدراسي وتاريخ الازدياد والجنس. / Indiquez nom, e-mail, niveau d’études, date de naissance et genre.', 400)
+          if (guardianConsentMissing(data)) throw new APIError(GUARDIAN_NEEDED, 400)
           data.privacyConsentAt = new Date().toISOString()
         }
         return data
@@ -379,7 +382,9 @@ export const Volunteers: CollectionConfig = {
             {
               name: 'guardianConsent', type: 'checkbox',
               label: t('موافقة ولي الأمر (للقاصرين)', 'Accord du représentant légal (mineurs)'),
-              admin: { condition: (d) => Boolean(d?.isMinor) },
+              admin: {
+                description: t('ضرورية قبل التقديم على أي نشاط أو القبول فيه. يؤكدها صاحب الحساب، أو يضعها الفريق بعد استلام الموافقة.', 'Obligatoire avant toute candidature ou acceptation. Confirmée par la personne, ou cochée par l’équipe après réception de l’accord.'),
+                 condition: (d) => Boolean(d?.isMinor) },
               access: { read: selfOrTeamField, update: selfOrTeamField },
             },
             {

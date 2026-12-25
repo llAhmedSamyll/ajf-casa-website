@@ -13,8 +13,8 @@ export const VolunteerSettings: GlobalConfig = {
   hooks: {
     afterChange: [
       async ({ doc, previousDoc, req }) => {
-        if (doc.collectNationalId !== previousDoc?.collectNationalId)
-          await audit(req, { action: 'settings.changed', targetCollection: 'volunteer-settings', summary: `collectNationalId: ${doc.collectNationalId}` })
+        if (Boolean(doc.collectNationalId) !== Boolean(previousDoc?.collectNationalId) || Boolean(doc.nationalIdDeclared) !== Boolean(previousDoc?.nationalIdDeclared))
+          await audit(req, { action: 'settings.changed', targetCollection: 'volunteer-settings', summary: `collectNationalId: ${collectsNationalId(doc)}` })
         return doc
       },
     ],
@@ -24,16 +24,22 @@ export const VolunteerSettings: GlobalConfig = {
       name: 'applicationsOpen', type: 'checkbox', defaultValue: true,
       label: { ar: 'التسجيل والتقديم مفتوحان على الموقع', fr: 'Inscriptions et candidatures ouvertes sur le site' },
     },
+    // Says in plain words, live, whether the site asks for national IDs or not; stores nothing.
+    { name: 'nationalIdState', type: 'ui', admin: { components: { Field: '/components/admin/NationalIdState#NationalIdState' } } },
     {
       name: 'collectNationalId', type: 'checkbox', defaultValue: false,
       label: { ar: 'جمع رقم البطاقة الوطنية ونسختها عبر الموقع', fr: 'Collecter le n° et la copie de la CIN en ligne' },
       admin: {
         description: {
-          ar: 'لا تفعّله قبل تأكيد التصريح/الإذن لدى اللجنة الوطنية (CNDP، القانون 09-08). يتطلب أيضًا مفتاح التشفير FIELD_ENCRYPTION_KEY في الاستضافة.',
-          fr: 'N’activez pas avant la déclaration/autorisation CNDP (loi 09-08). Nécessite aussi FIELD_ENCRYPTION_KEY chez l’hébergeur.',
+          ar: 'لا يبدأ الجمع إلا بعد وضع علامة التأكيد أدناه (تصريح أو إذن CNDP، القانون 09-08) والحفظ. إيقافه لا يحذف ما حُفظ سابقًا. يحتاج أيضًا إلى مفتاح التشفير FIELD_ENCRYPTION_KEY في الاستضافة.',
+          fr: 'La collecte ne commence qu’après la confirmation ci-dessous (déclaration ou autorisation CNDP, loi 09-08) et l’enregistrement. L’arrêter n’efface rien de ce qui est déjà conservé. Nécessite aussi FIELD_ENCRYPTION_KEY chez l’hébergeur.',
         },
       },
       validate: (v: unknown) => !v || encryptionAvailable() || 'FIELD_ENCRYPTION_KEY غير موجود في الاستضافة / FIELD_ENCRYPTION_KEY manquant',
+    },
+    {
+      name: 'nationalIdDeclared', type: 'checkbox', defaultValue: false,
+      label: { ar: 'أؤكد أن الجمعية لديها تصريح أو إذن CNDP لجمع البطاقة الوطنية', fr: 'Je confirme que l’association a la déclaration ou l’autorisation CNDP pour collecter la CIN' },
     },
     {
       name: 'notifyEmail', type: 'email',
@@ -63,11 +69,18 @@ export type VolunteerRules = {
   keepAuditMonths: number
 }
 
+/**
+ * National IDs are asked for only when three things are true: the switch is on, an administrator has confirmed the
+ * CNDP declaration, and the encryption key exists. The switch alone (as set before this rule) collects nothing.
+ */
+export const collectsNationalId = (s: { collectNationalId?: boolean | null; nationalIdDeclared?: boolean | null } | null | undefined) =>
+  s?.collectNationalId === true && s?.nationalIdDeclared === true && encryptionAvailable()
+
 export async function getVolunteerRules(payload: { findGlobal: (a: never) => Promise<unknown> }): Promise<VolunteerRules> {
-  const s = (await payload.findGlobal({ slug: 'volunteer-settings', overrideAccess: true, depth: 0 } as never)) as Partial<VolunteerRules>
+  const s = (await payload.findGlobal({ slug: 'volunteer-settings', overrideAccess: true, depth: 0 } as never)) as Partial<VolunteerRules> & { nationalIdDeclared?: boolean | null }
   return {
     applicationsOpen: s.applicationsOpen ?? true,
-    collectNationalId: Boolean(s.collectNationalId) && encryptionAvailable(),
+    collectNationalId: collectsNationalId(s),
     notifyEmail: s.notifyEmail,
     keepClosedApplicationsMonths: s.keepClosedApplicationsMonths ?? 12,
     keepIncompleteAccountsMonths: s.keepIncompleteAccountsMonths ?? 6,

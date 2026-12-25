@@ -4,6 +4,7 @@ import { cache } from 'react'
 
 import type { Media, News, Opportunity, Page, Partner, Project, SiteSetting } from '../payload-types.ts'
 import type { Lang } from './i18n.ts'
+import { orderProjects } from './projects.ts'
 
 /**
  * Every read runs with visitor permissions (overrideAccess: false, no user), so the collections'
@@ -30,7 +31,11 @@ async function list<T>(collection: 'projects' | 'news' | 'opportunities' | 'part
   return res as unknown as { docs: T[]; totalDocs: number; totalPages: number; page?: number }
 }
 
-export const getProjects = cache((lang: Lang, args: ListArgs = {}) => list<Project>('projects', lang, { sort: '-date', ...args }))
+/** Ongoing projects first, then the newest; projects without a date come last. */
+export const getProjects = cache(async (lang: Lang, args: ListArgs = {}) => {
+  const all = await list<Project>('projects', lang, { sort: '-date', ...args, limit: 500 })
+  return { ...all, docs: orderProjects(all.docs).slice(0, args.limit ?? 50) }
+})
 export const getNews = cache((lang: Lang, args: ListArgs = {}) => list<News>('news', lang, { sort: '-publishedAt', ...args }))
 export const getOpportunities = cache((lang: Lang, args: ListArgs = {}) => list<Opportunity>('opportunities', lang, { sort: 'startsAt', ...args }))
 export const getPartners = cache((lang: Lang) => list<Partner>('partners', lang, { sort: 'order', limit: 100 }))
@@ -43,6 +48,7 @@ export const getProject = cache((lang: Lang, slug: string) => bySlug<Project>('p
 export const getArticle = cache((lang: Lang, slug: string) => bySlug<News>('news', lang, slug))
 export const getOpportunity = cache((lang: Lang, slug: string) => bySlug<Opportunity>('opportunities', lang, slug))
 export const getPage = cache((lang: Lang, slug: string) => bySlug<Page>('pages', lang, slug))
+export const getPages = cache((lang: Lang) => list<Page>('pages', lang, { limit: 200 }))
 export const getPageByKey = cache(async (lang: Lang, key: NonNullable<Page['key']>) => {
   const { docs } = await list<Page>('pages', lang, { where: { key: { equals: key } }, limit: 1 })
   return docs[0] ?? null

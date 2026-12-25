@@ -30,7 +30,7 @@ export const DonationSettings: GlobalConfig = {
     text('iban', 'IBAN', 'IBAN'),
     text('swift', 'SWIFT', 'SWIFT'),
     { name: 'instructions', type: 'textarea', localized: true, label: { ar: 'تعليمات التحويل', fr: 'Instructions' } },
-    { name: 'lastChangedBy', type: 'text', admin: { readOnly: true, position: 'sidebar' } },
-    { name: 'lastChangedAt', type: 'date', admin: { readOnly: true, position: 'sidebar' } },
+    { name: 'lastChangedBy', type: 'text', label: { ar: 'آخر من عدّلها', fr: 'Dernière modification par' }, admin: { readOnly: true, position: 'sidebar' } },
+    { name: 'lastChangedAt', type: 'date', label: { ar: 'تاريخ آخر تعديل', fr: 'Date de la modification' }, admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
   ],
 }

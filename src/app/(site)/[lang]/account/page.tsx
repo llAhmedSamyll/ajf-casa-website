@@ -5,6 +5,7 @@ import QRCode from 'qrcode'
 
 import { AccountTabs, ChangePassword, DeleteAccount, VerifyEmail, VolunteerProfileForm, WithdrawButton } from '@/site/components/account'
 import { AccountHead } from '@/site/components/AccountHead'
+import { HelpTip } from '@/components/HelpTip'
 import { MembershipFile } from '@/site/components/MembershipFile'
 import { Icon } from '@/site/components/Icons'
 import { ViewFileLink } from '@/components/FileViewer'
@@ -15,7 +16,7 @@ import { currentVolunteer } from '@/site/volunteer'
 import { attendanceToken, qrVisible } from '@/lib/attendance'
 import { FORM_LOCKED_STATUSES, missingProfileFields } from '@/lib/officialForm'
 import { memberUrl } from '@/lib/memberCard'
-import { accountLayout, membershipNumber, volunteerProfileMissing } from '@/lib/volunteerProfile'
+import { accountLayout, guardianConsentMissing, membershipNumber, volunteerProfileMissing } from '@/lib/volunteerProfile'
 import { getVolunteerRules } from '@/globals/VolunteerSettings'
 
 export const metadata: Metadata = { robots: { index: false } }
@@ -43,6 +44,7 @@ export default async function Account({ params, searchParams }: Props) {
   //  - member (منخرط): optional, via the membership form + fee + approval. Only an approved member
   //    has the membership card QR and the member-file tabs.
   const profileMissing = volunteerProfileMissing(me as never)
+  const guardianMissing = guardianConsentMissing(me as never)
   const layout = accountLayout({ memberStatus: status, profileMissing: profileMissing.length, applications: apps.length })
   const isMember = layout.memberCard
   const inMembership = layout.inMembership // form sent at least once (pending, member, rejected, former)
@@ -195,8 +197,7 @@ export default async function Account({ params, searchParams }: Props) {
       <ChangePassword lang={lang} />
       {layout.offerMembership && (
         <section className="join-card" aria-labelledby="join-title">
-          <h2 id="join-title">{t.join.title}</h2>
-          <p className="muted">{t.join.text}</p>
+          <h2 id="join-title">{t.join.title} <HelpTip label={t.chooser.what}>{t.join.text}</HelpTip></h2>
           <Link className="btn btn-ghost btn-sm" href={profileHref}>{t.join.cta}</Link>
         </section>
       )}
@@ -242,8 +243,8 @@ export default async function Account({ params, searchParams }: Props) {
             </p>
           )}
           {!me.emailVerifiedAt && <VerifyEmail lang={lang} email={me.email ?? ''} sentBefore={Boolean(me.emailVerificationSentAt)} />}
-          {profileMissing.length > 0 && (
-            <p className="notice notice-info profile-missing"><Icon name="shield" /><span>{t.me.missing} {profileMissing.map((m) => ({ firstName: t.register.firstName, familyName: t.register.familyName, email: t.register.email, educationLevel: t.me.education, birthDate: t.me.birthDate, gender: t.me.gender })[m]).join(lang === 'ar' ? '، ' : ', ')} <a href="#tab-me">{t.apply.complete}</a></span></p>
+          {(profileMissing.length > 0 || guardianMissing) && (
+            <p className="notice notice-info profile-missing"><Icon name="shield" /><span>{t.me.missing} {[...profileMissing.map((m) => ({ firstName: t.register.firstName, familyName: t.register.familyName, email: t.register.email, educationLevel: t.me.education, birthDate: t.me.birthDate, gender: t.me.gender })[m]), ...(guardianMissing ? [t.me.guardianShort] : [])].join(lang === 'ar' ? '، ' : ', ')} <a href="#tab-me">{t.apply.complete}</a></span></p>
           )}
 
           <AccountTabs label={t.tabs.label} tabs={tabs} />

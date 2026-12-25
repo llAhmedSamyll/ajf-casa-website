@@ -209,10 +209,12 @@ export type ActionProps = {
   /** Ask before doing it (anything destructive or hard to undo). */
   confirm?: { title: string; message?: string; confirm: string; danger?: boolean }
   small?: boolean
+  /** Icon alone: the label is read aloud and shown in a bubble. */
+  iconOnly?: boolean
 }
 
 /** One clear button that does one thing on the server, then refreshes the page and says what happened. */
-export function ActionButton({ lang, label, icon, tone = 'plain', request, success, confirm, small }: ActionProps) {
+export function ActionButton({ lang, label, icon, tone = 'plain', request, success, confirm, small, iconOnly }: ActionProps) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const run = useCallback(async () => {
@@ -224,9 +226,14 @@ export function ActionButton({ lang, label, icon, tone = 'plain', request, succe
     toast('ok', success)
     router.refresh()
   }, [confirm, lang, request, router, success])
+  if (iconOnly && icon) return (
+    <button type="button" className={`ajf-icon is-${tone}`} disabled={busy} aria-busy={busy || undefined} aria-label={label} data-tip={busy ? ui[lang].working : label} onClick={run}>
+      {busy ? <span className="spin" aria-hidden="true" /> : <Fa name={icon} size={16} />}
+    </button>
+  )
   return (
     <button type="button" className={`ajf-btn ajf-btn--${tone}${small ? ' ajf-btn--sm' : ''}`} disabled={busy} aria-busy={busy || undefined} onClick={run}>
-      {icon && <Fa name={icon} size={15} />}
+      {busy ? <span className="spin" aria-hidden="true" /> : icon && <Fa name={icon} size={15} />}
       <span>{busy ? ui[lang].working : label}</span>
     </button>
   )
@@ -234,14 +241,15 @@ export function ActionButton({ lang, label, icon, tone = 'plain', request, succe
 
 /** A button that first asks for a short note (e.g. what to correct in a membership form), then sends it. */
 /** Opens a small text box, then sends `body` with the typed text added under `noteKey`. */
-export function NoteAction({ lang, label, icon, placeholder, submit, success, request, noteKey = 'note' }: {
+export function NoteAction({ lang, label, icon, placeholder, submit, success, request, noteKey = 'note', iconOnly }: {
   lang: L; label: string; icon?: FaName; placeholder: string; submit: string; success: string
-  request: { url: string; method?: string; body?: Record<string, unknown> }; noteKey?: string
+  request: { url: string; method?: string; body?: Record<string, unknown> }; noteKey?: string; iconOnly?: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  if (!open && iconOnly && icon) return <button type="button" className="ajf-icon" aria-label={label} data-tip={label} onClick={() => setOpen(true)}><Fa name={icon} size={16} /></button>
   if (!open) return <button type="button" className="ajf-btn ajf-btn--plain" onClick={() => setOpen(true)}>{icon && <Fa name={icon} size={15} />}<span>{label}</span></button>
   return (
     <form

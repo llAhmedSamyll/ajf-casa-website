@@ -4,6 +4,7 @@ import { useDocumentInfo, useFormFields, useTranslation } from '@payloadcms/ui'
 import { hasMembershipFile, isApprovedMember, membershipNumber } from '../../lib/volunteerProfile.ts'
 import { Fa } from '../Fa.tsx'
 import { ViewFileLink } from '../FileViewer.tsx'
+import { HelpTip } from '../HelpTip.tsx'
 import { ActionButton, FeedbackHost } from './DashboardUI.tsx'
 import { Status } from './DashList.tsx'
 
@@ -34,7 +35,7 @@ export function PersonBanner() {
   const member = isApprovedMember(status), file = hasMembershipFile(status), former = status === 'former'
   return (
     <div className={`ajf-person ${member ? 'is-member' : 'is-volunteer'}`}>
-      <p><strong>{member ? t.member : former ? t.former : file ? t.applying : t.volunteer}{member && <> · <bdi dir="ltr">{membershipNumber(id)}</bdi></>} {!verified && <Status tone="wait">{t.emailNo}</Status>}</strong><span>{member ? t.memberText : former ? t.formerText : file ? t.applyingText : t.volunteerText}</span></p>
+      <p><strong>{member ? t.member : former ? t.former : file ? t.applying : t.volunteer}{member && <> · <bdi dir="ltr">{membershipNumber(id)}</bdi></>} {!verified && <Status tone="wait">{t.emailNo}</Status>} <HelpTip label={lang === 'fr' ? 'Explication' : 'شرح'}>{member ? t.memberText : former ? t.formerText : file ? t.applyingText : t.volunteerText}</HelpTip></strong></p>
       <div className="ajf-actions">
         {file && !member && !former && <a className="ajf-btn ajf-btn--primary" href="/admin/membership?tab=pending">{t.review}</a>}
         {file && <ViewFileLink className="ajf-btn" url={`/member/${id}`} name={member ? t.file : t.requestFile} kind="page" printable><Fa name="folder" size={15} /> {member ? t.file : t.requestFile}</ViewFileLink>}

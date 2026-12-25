@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { Fa, type FaName } from '../Fa.tsx'
+import { HelpTip } from '../HelpTip.tsx'
 
 /**
  * Shared dashboard pieces (server-rendered). A list is a table on wide screens and a stack of cards on
@@ -59,24 +60,21 @@ export function Status({ tone, children }: { tone: Tone; children: ReactNode }) 
   return <span className={`ajf-badge is-${tone}`}><Fa name={ICONS[tone]} size={tone === 'new' ? 8 : 12} />{children}</span>
 }
 
-/** A short plain-language explanation, placed next to what it explains. */
-export function Help({ children, more, moreLabel }: { children: ReactNode; more?: ReactNode; moreLabel?: string }) {
-  return (
-    <div className="ajf-help">
-      <Fa name="info" size={18} className="ajf-help__icon" />
-      <div>
-        <p>{children}</p>
-        {more && <details><summary>{moreLabel}</summary><div className="ajf-help__more">{more}</div></details>}
-      </div>
-    </div>
-  )
+/** An explanation folded into a small "?" beside the title it belongs to. */
+export function Help({ children, more, label }: { children: ReactNode; more?: ReactNode; label: string }) {
+  return <HelpTip label={label}><span>{children}</span>{more && <span className="ajf-tipmore">{more}</span>}</HelpTip>
 }
 
-/** Section heading inside a tab, with an optional button on the side. */
-export function SectionHead({ title, count, action }: { title: string; count?: number | null; action?: ReactNode }) {
+/** Icon-only link: its name is read aloud and shown in a bubble. */
+export function IconLink({ href, icon, label }: { href: string; icon: FaName; label: string }) {
+  return <a className="ajf-icon" href={href} aria-label={label} data-tip={label}><Fa name={icon} size={16} /></a>
+}
+
+/** Section heading inside a tab, with an optional "?" and an optional button on the side. */
+export function SectionHead({ title, count, action, help }: { title: string; count?: number | null; action?: ReactNode; help?: ReactNode }) {
   return (
     <header className="ajf-sec">
-      <h2>{title}{typeof count === 'number' && <span className="ajf-sec__count">{count}</span>}</h2>
+      <h2>{title}{typeof count === 'number' && <span className="ajf-sec__count">{count}</span>}{help}</h2>
       {action}
     </header>
   )

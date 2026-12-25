@@ -10,7 +10,7 @@ import { randomCode } from '../lib/crypto.ts'
 import { checkVerificationToken, readVerificationToken, RESEND_WAIT_MS, sendVerificationMail } from '../lib/emailVerification.ts'
 import { bilingualHtml, mailConfigured, sendMail, sendMailSafe, siteUrl } from '../lib/mail.ts'
 import { passwordChangeProblem } from '../lib/password.ts'
-import { volunteerProfileMissing } from '../lib/volunteerProfile.ts'
+import { guardianConsentMissing, volunteerProfileMissing } from '../lib/volunteerProfile.ts'
 import { canDecideMembership } from '../lib/people.ts'
 import { deleteVolunteerData, runRetention } from '../lib/retention.ts'
 
@@ -69,6 +69,8 @@ export const applyEndpoint: Endpoint = {
     if (volunteerProfileMissing(volunteer as never).length)
       throw err('أكمل معلوماتك (الاسم، البريد، المستوى الدراسي، تاريخ الازدياد، الجنس) قبل التقديم.', 'Complétez vos informations (nom, e-mail, niveau d’études, date de naissance, genre) avant de postuler.', 403)
 
+    if (guardianConsentMissing(volunteer as never))
+      throw err('أنت دون 18 سنة: أكّد موافقة ولي أمرك في «بياناتي» قبل التقديم.', 'Vous avez moins de 18 ans : confirmez l’accord de votre parent ou tuteur dans « Mes informations » avant de postuler.', 403)
     if (!volunteer.emailVerifiedAt)
       throw err('أكّد بريدك الإلكتروني أولًا. افتح الرابط الذي أرسلناه إليك، أو اطلب رابطًا جديدًا.', 'Confirmez d’abord votre e-mail : ouvrez le lien reçu ou demandez-en un nouveau.', 403)
 

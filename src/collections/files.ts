@@ -1,4 +1,4 @@
-import { APIError, type CollectionBeforeOperationHook, type CollectionConfig, type Where } from 'payload'
+import { APIError, type CollectionBeforeOperationHook, type CollectionConfig, type Field, type Where } from 'payload'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { compressUpload } from '../hooks/compressUpload.ts'
@@ -9,11 +9,15 @@ import { privateFileHeaders, volunteerFileDeleteAccess, volunteerFileReadAccess 
 import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
 import { groups } from './fields.ts'
 
+/** Payload's own file name field, shown in lists with a thumbnail that never looks stuck. */
+const fileName = { name: 'filename', type: 'text', label: { ar: 'اسم الملف', fr: 'Nom du fichier' }, admin: { components: { Cell: '/components/admin/Cells#FileCell' } } } as unknown as Field
+
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: { ar: 'صورة', fr: 'Image' }, plural: { ar: 'مكتبة الصور', fr: 'Médiathèque' } },
   admin: {
     group: groups.files,
+    defaultColumns: ['filename', 'alt', 'createdAt'],
     description: {
       ar: 'لاختيار الجزء الذي يبقى ظاهرًا عند قصّ الصورة في البطاقات والواجهة: افتح الصورة ← زر «تعديل الصورة» (القلم) ← اسحب نقطة التركيز إلى الوجوه أو موضوع الصورة ← تطبيق ← حفظ.',
       fr: 'Pour choisir la partie visible quand la photo est recadrée (cartes, bandeaux) : ouvrez la photo > « Modifier l’image » (crayon) > placez le point focal sur les visages ou le sujet > Appliquer > Enregistrer.',
@@ -28,7 +32,16 @@ export const Media: CollectionConfig = {
     imageSizes: [{ name: 'card', width: 720, withoutEnlargement: true, formatOptions: { format: 'webp', options: { quality: 78 } } }],
     adminThumbnail: 'card',
   },
-  fields: [{ name: 'alt', type: 'text', localized: true, label: { ar: 'وصف الصورة', fr: 'Texte alternatif' } }],
+  fields: [
+    {
+      name: 'alt', type: 'text', localized: true, label: { ar: 'وصف الصورة', fr: 'Description de l’image' },
+      admin: {
+        components: { Cell: '/components/admin/Cells#AltCell' },
+        description: { ar: 'جملة قصيرة تصف ما يظهر، مثل: «متطوعون يوزعون القفف في الحوز». يقرؤها المكفوفون ومحركات البحث. اكتبها بالعربية والفرنسية.', fr: 'Une phrase courte sur ce que l’on voit, par exemple « Des bénévoles distribuent des paniers à Al Haouz ». Lue par les personnes aveugles et les moteurs de recherche. À écrire en arabe et en français.' },
+      },
+    },
+    fileName,
+  ],
 }
 
 /** Photos become WebP under 1.5 MB without camera/GPS data; PDFs are kept as sent (max 4 MB). */
@@ -91,6 +104,7 @@ export const VolunteerFiles: CollectionConfig = {
         { value: 'idCopy', label: { ar: 'نسخة البطاقة الوطنية', fr: 'Copie CIN' } },
       ],
     },
-    { name: 'owner', type: 'relationship', relationTo: 'volunteers', index: true, label: { ar: 'المتطوع', fr: 'Bénévole' }, admin: { readOnly: true } },
+    { name: 'owner', type: 'relationship', relationTo: 'volunteers', index: true, label: { ar: 'صاحب الملف', fr: 'Titulaire' }, admin: { readOnly: true } },
+    fileName,
   ],
 }

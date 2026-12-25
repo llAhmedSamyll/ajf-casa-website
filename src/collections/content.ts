@@ -2,7 +2,7 @@ import type { CollectionConfig, Field } from 'payload'
 import { requireBothLanguages } from '../hooks/publishing.ts'
 import { revalidateDeleted, revalidateDoc } from '../hooks/revalidate.ts'
 import { adminOnly, contentRead, contentTeam, hiddenUnless, opportunityRead, opportunityTeam } from '../lib/access.ts'
-import { body, cover, groups, labels, location, order, published, slug, summary, title } from './fields.ts'
+import { body, cover, groups, labels, location, order, published, slug, summary, title, trip } from './fields.ts'
 
 const access = { read: contentRead, create: contentTeam, update: contentTeam, delete: adminOnly }
 const refresh = { afterChange: [revalidateDoc], afterDelete: [revalidateDeleted] }
@@ -33,12 +33,13 @@ export const Pages: CollectionConfig = {
 
 const domainField: Field = {
   name: 'domain', type: 'select', label: { ar: 'المجال', fr: 'Domaine' },
+  admin: { components: { Cell: '/components/admin/Cells#ChoiceCell' } },
   options: [
     { value: 'solidarity', label: { ar: 'التضامن', fr: 'Solidarité' } },
     { value: 'health', label: { ar: 'الصحة', fr: 'Santé' } },
     { value: 'education', label: { ar: 'التعليم', fr: 'Éducation' } },
     { value: 'environment', label: { ar: 'البيئة', fr: 'Environnement' } },
-    { value: 'social', label: { ar: 'العمل الاجتماعي', fr: 'Action sociale' } },
+    { value: 'social', label: { ar: 'العمل الإنساني', fr: 'Action humanitaire' } },
   ],
 }
 
@@ -50,7 +51,7 @@ const casablanca = {
 
 export const Projects: CollectionConfig = {
   slug: 'projects', labels: labels('مشروع', 'المشاريع', 'Projet', 'Projets'),
-  admin: { group: groups.content, hidden: hiddenUnless('admin', 'editor'), useAsTitle: 'title', defaultColumns: ['title', 'domain', 'date', 'published'] },
+  admin: { group: groups.content, hidden: hiddenUnless('admin', 'editor'), useAsTitle: 'title', defaultColumns: ['title', 'domain', 'date', 'state', 'published'] },
   access, hooks, defaultSort: '-date',
   fields: [
     title, slug, summary, body,
@@ -60,7 +61,17 @@ export const Projects: CollectionConfig = {
     {
       name: 'state', type: 'select', defaultValue: 'completed', label: { ar: 'الحالة', fr: 'État' },
       options: [{ value: 'ongoing', label: { ar: 'جارٍ', fr: 'En cours' } }, { value: 'completed', label: { ar: 'منجز', fr: 'Réalisé' } }],
+      admin: { description: { ar: 'المشاريع الجارية تظهر أولًا على الموقع، ثم الأحدث تاريخًا.', fr: 'Les projets en cours s’affichent d’abord, puis les plus récents.' }, components: { Cell: '/components/admin/Cells#ChoiceCell' } },
     },
+    {
+      name: 'results', type: 'text', localized: true, label: { ar: 'النتائج الموثقة', fr: 'Résultats documentés' },
+      admin: { description: { ar: 'جملة قصيرة بأرقام مؤكدة، مثل: «حوالي 120 أسرة، نحو 500 شخص». تظهر على بطاقة المشروع.', fr: 'Une phrase courte avec des chiffres vérifiés, par exemple « Environ 120 familles, près de 500 personnes ». Affichée sur la carte du projet.' } },
+    },
+    {
+      name: 'opportunity', type: 'relationship', relationTo: 'opportunities', label: { ar: 'فرصة التطوع المرتبطة', fr: 'Mission bénévole liée' },
+      admin: { condition: (d) => d?.state === 'ongoing', description: { ar: 'اختياري. زر «تطوع معنا» على المشروع الجاري يفتح هذه الفرصة، أو صفحة التطوع إن تُركت فارغة.', fr: 'Facultatif. Le bouton « Participer » du projet en cours ouvre cette mission, sinon la page bénévolat.' } },
+    },
+    trip,
     cover,
     { name: 'photos', type: 'upload', relationTo: 'media', hasMany: true, label: { ar: 'صور المشروع', fr: 'Photos' } },
     published,
@@ -78,9 +89,9 @@ export const Opportunities: CollectionConfig = {
   fields: [
     title, slug, summary, body, location,
     domainField,
-    { name: 'startsAt', type: 'date', required: true, timezone: casablanca, label: { ar: 'البداية', fr: 'Début' }, admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } } },
+    { name: 'startsAt', type: 'date', required: true, timezone: casablanca, label: { ar: 'البداية (بتوقيت المغرب)', fr: 'Début (heure du Maroc)' }, admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } } },
     {
-      name: 'endsAt', type: 'date', required: true, timezone: casablanca, label: { ar: 'النهاية', fr: 'Fin' }, admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } },
+      name: 'endsAt', type: 'date', required: true, timezone: casablanca, label: { ar: 'النهاية (بتوقيت المغرب)', fr: 'Fin (heure du Maroc)' }, admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } },
       validate: (value: unknown, { siblingData }: { siblingData: unknown }) => {
         const start = (siblingData as { startsAt?: string }).startsAt
         if (!value) return 'وقت النهاية مطلوب / La fin est obligatoire'
@@ -105,13 +116,14 @@ export const Opportunities: CollectionConfig = {
       ],
       admin: { description: { ar: 'مفتوح: يقبل طلبات جديدة. مغلق: يوقف التقديم والطلبات السابقة تبقى. منتهٍ: بعد النشاط.', fr: 'Ouvertes : nouvelles candidatures acceptées. Fermées : plus de candidatures, celles reçues restent. Terminée : après l’action.' } },
     },
+    trip,
     cover,
     {
       // Rarely needed: folded away so the everyday form stays short (display only, same stored fields).
       type: 'collapsible', label: { ar: 'خيارات إضافية (نادرًا ما تُستعمل)', fr: 'Options avancées (rarement utiles)' }, admin: { initCollapsed: true },
       fields: [
         {
-          name: 'applyUntil', type: 'date', timezone: casablanca, label: { ar: 'آخر أجل للتقديم (اختياري)', fr: 'Date limite de candidature (facultatif)' },
+          name: 'applyUntil', type: 'date', timezone: casablanca, label: { ar: 'آخر أجل للتقديم، بتوقيت المغرب (اختياري)', fr: 'Date limite, heure du Maroc (facultatif)' },
           admin: { date: { pickerAppearance: 'dayAndTime', timeFormat: 'HH:mm', displayFormat: 'd MMM yyyy HH:mm' } },
         },
         { name: 'skills', type: 'array', labels: { singular: { ar: 'مهارة', fr: 'une compétence' }, plural: { ar: 'مهارات', fr: 'compétences' } }, label: { ar: 'المهارات المطلوبة', fr: 'Compétences' }, fields: [{ name: 'name', type: 'text', localized: true, label: { ar: 'المهارة', fr: 'Compétence' } }] },

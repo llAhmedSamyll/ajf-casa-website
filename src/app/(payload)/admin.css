@@ -309,7 +309,7 @@ html[data-theme='dark'] .ajf-status.is-warn { background: #3A2414; color: #FFB27
 .ajf-listcards__thumb { width: 48px; height: 48px; flex: none; object-fit: cover; border-radius: 8px; border: 1px solid var(--ajf-line); }
 .ajf-listcards .ajf-cardrow .ajf-actions .ajf-btn { flex: 1 1 100%; }
 .ajf-listcards__sort { border: 1px solid var(--ajf-line); border-radius: 12px; background: #FFFFFF; }
-.ajf-listcards__sort summary { display: flex; align-items: center; min-height: 46px; padding: 0 14px; font-weight: 700; cursor: pointer; }
+.ajf-listcards__sort summary { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; font-weight: 700; cursor: pointer; }
 .ajf-listcards__sort ul { list-style: none; margin: 0; padding: 4px 8px 10px; display: grid; gap: 4px; }
 .ajf-listcards__sort li { display: flex; flex-wrap: wrap; gap: 4px; }
 .ajf-listcards__sort a { display: inline-flex; align-items: center; min-height: 42px; padding: 4px 12px; border-radius: 10px; color: var(--ajf-ink); text-decoration: none; flex: 1 1 40%; background: var(--ajf-soft); }
@@ -447,3 +447,87 @@ html[data-theme='light'] :is(.field-type input:not([type='checkbox']):not([type=
 :is(.doc-header__title, .list-header__title) { font-size: 20px; line-height: 1.5; }
 .render-title { line-height: 1.5; }
 .login .btn .btn__label { font-size: 15px; }
+
+/* ---------- "?" help, icon buttons ---------- */
+.ajf-tipmore { display: block; margin-top: 7px; padding-top: 7px; border-top: 1px solid #DBE7DF; }
+.ajf-dash h1, .ajf-page__head h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; }
+:is(.ajf-h2, .ajf-switch h2, .ajf-bank h3) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ajf-areas > li, .ajf-settings > li { position: relative; }
+.ajf-areas > li > .tip, .ajf-settings > li > .tip { position: absolute; top: 9px; inset-inline-end: 9px; }
+.ajf-settings a { align-items: center; padding-inline-end: 38px; }
+.ajf-area strong { padding-inline-end: 24px; }
+.ajf-icon { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid #C5D5CB; border-radius: 10px; background: #FFFFFF; color: var(--ajf-green-ink); cursor: pointer; text-decoration: none; }
+.ajf-icon:hover { background: var(--ajf-green-soft); border-color: var(--ajf-green); }
+.ajf-icon:focus-visible { outline: 3px solid var(--ajf-focus); outline-offset: 2px; }
+.ajf-icon:disabled { opacity: .6; cursor: progress; }
+.ajf-icon.is-primary { background: var(--ajf-green); border-color: var(--ajf-green); color: #FFFFFF; }
+.ajf-icon.is-primary:hover { background: var(--ajf-green-ink); }
+.ajf-icon.is-danger { border-color: #E8B4BB; color: #8E0F22; }
+.ajf-table__actions .ajf-actions { gap: 6px; }
+.ajf-table { overflow: visible; }
+
+/* Payload forms: a field's explanation is a "?" at the end of its label line */
+.field-type { position: relative; }
+.ajf-ftip { position: absolute; z-index: 2; top: 0; inset-inline-end: 0; }
+.ajf-ftip:is(.is-array, .is-group, .is-collapsible, .is-blocks) { position: static; margin: 4px 0 8px; }
+.ajf-tabtip { display: flex; justify-content: flex-end; margin-bottom: -14px; }
+.ajf-vtip { margin: 0; }
+.list-header .ajf-vtip, .doc-header .ajf-vtip { display: inline-flex; }
+/* Beside the list's title, not on a line of its own. */
+:is(.list-header, .doc-header):has(.ajf-vtip) { display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 6px 10px; }
+.list-header:has(.ajf-vtip) > *, .doc-header:has(.ajf-vtip) > * { flex: 0 1 auto; width: auto; margin: 0; padding: 0; }
+/* One language control per screen: the edit bar has its own, and the dashboard's own pages have no content language. */
+body:has(:is(.ajf-docbar, .ajf-dash, .ajf-scan, .collection-list--audit-logs, .collection-list--users, .collection-list--volunteers, .collection-list--applications, .collection-list--volunteer-files, .collection-list--private-files)) :is(.app-header__localizer, .app-header__localizer-spacing) { display: none; }
+
+/* Language being edited + saved / locked state, always in the sticky bar of an edit screen */
+.ajf-docbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ajf-docbar__lang { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px 3px 3px; border: 1px solid #CBE4D4; border-radius: 11px; background: #EAF5EE; }
+[dir='rtl'] > .ajf-docbar__lang { padding: 3px 3px 3px 7px; }
+.ajf-docbar__lang button:not(.tip__btn) { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 12px; border: 0; border-radius: 8px; background: transparent; color: #4B5D53; font: 600 13.5px/1.5 var(--font-text); cursor: pointer; }
+.ajf-docbar__lang button[aria-pressed='true'] { background: #1D7747; color: #FFFFFF; font-weight: 700; cursor: default; }
+.ajf-docbar__lang.is-fr button[aria-pressed='true'] { background: #0B5C8A; }
+.ajf-docbar__lang.is-fr { background: #E6F2FA; border-color: #C6DFEF; }
+.ajf-docbar__lang .tip { margin-inline: 4px 2px; }
+.ajf-docbar__state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #4B5D53; white-space: nowrap; }
+.ajf-docbar__state.is-dirty { color: #8A3507; } .ajf-docbar__state.is-view { color: #8E0F22; }
+
+/* Public address of a page, with copy and open */
+.ajf-plink { margin-bottom: 18px; padding: 10px 12px; border: 1px solid #CBE4D4; border-radius: 12px; background: #F4FAF6; }
+.ajf-plink p { margin: 0; } .ajf-plink__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; font-size: 14px; }
+.ajf-plink__later { font-size: 13px; color: #4B5D53; }
+.ajf-plink ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ajf-plink li { display: grid; grid-template-columns: minmax(0, 1fr) 36px 36px; gap: 0 6px; align-items: center; }
+.ajf-plink__lang { grid-column: 1; font-size: 12.5px; font-weight: 700; color: #17633B; }
+.ajf-plink__url { grid-column: 1; min-width: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; text-align: start; }
+.ajf-plink button.ajf-icon { grid-column: 2; } .ajf-plink a.ajf-icon { grid-column: 3; }
+.ajf-plink .ajf-icon { grid-row: 1 / span 2; width: 36px; height: 36px; }
+
+/* National-ID collection: its real state */
+.ajf-idstate { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; padding: 10px 14px; border: 1px solid #DBE7DF; border-radius: 12px; background: #FFFFFF; color: #1A2B22; font-size: 14px; line-height: 1.65; }
+.ajf-idstate p { margin: 0; } .ajf-idstate .fa { margin-top: 3px; } .ajf-idstate em { font-style: normal; font-weight: 700; color: #8A3507; }
+.ajf-idstate:is(.is-paused, .is-noKey) { border-color: #F4D3B0; background: #FFFBF5; color: #6E2B06; } .ajf-idstate.is-on { border-color: #C6DFEF; background: #EFF7FC; }
+
+/* List cells */
+.ajf-none { color: #6B7A71; } .ajf-when { white-space: nowrap; } .ajf-wrap { overflow-wrap: anywhere; }
+.ajf-file { display: inline-flex; align-items: center; gap: 10px; }
+.ajf-file__pic { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; overflow: hidden; border: 1px solid #DBE7DF; border-radius: 9px; background: #EEF4F0; color: #8FA698; }
+.ajf-file__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #EEF4F0; }
+.collection-list--audit-logs .table td { min-width: 0; max-width: 320px; white-space: normal; overflow-wrap: anywhere; vertical-align: middle; }
+
+/* Loading: always visible, never a blank or frozen screen */
+.ajf-busy { position: fixed; z-index: 2500; top: 12px; left: 50%; translate: -50% -80px; display: flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px; background: #17633B; color: #FFFFFF; font: 700 14px/1.5 var(--font-text); box-shadow: 0 8px 24px rgb(20 35 26 / .25); opacity: 0; transition: translate .2s, opacity .2s; pointer-events: none; }
+.ajf-busy.is-on { translate: -50% 0; opacity: 1; pointer-events: auto; transition-delay: .15s; }
+.ajf-busy button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: #FFFFFF; color: #17633B; font: inherit; cursor: pointer; }
+html.ajf-is-busy :is(.collection-list .table-wrap, .ajf-listcards .ajf-cards, .ajf-page .ajf-list, .ajf-page .ajf-empty, .collection-list .no-results) { opacity: .45; transition: opacity .2s .15s; }
+
+@media (max-width: 600px) {
+  .ajf-cardrow .ajf-actions .ajf-icon { flex: 1 1 44px; height: 44px; max-width: 72px; }
+  /* One row: language, Save, menu. Whether something is unsaved shows on the Save button itself. */
+  .ajf-docbar__state:is(.is-clean, .is-dirty) { display: none; }
+  .ajf-docbar { width: auto; flex-wrap: nowrap; }
+  .ajf-docbar__lang button:not(.tip__btn) { padding-inline: 9px; }
+  .ajf-docbar__lang button .fa { display: none; }
+  .doc-controls:has(.ajf-docbar__lang) .doc-controls__controls .btn { padding-inline: 12px; font-size: 14px; }
+  .doc-header__title { white-space: normal; overflow-wrap: anywhere; }
+  .ajf-areas > li > .tip { top: 13px; }
+}

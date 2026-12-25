@@ -12,6 +12,8 @@ import * as migration_20261224_163924_volunteer_gender from './20261224_163924_v
 import * as migration_20261224_170605_volunteer_file_owner_backfill from './20261224_170605_volunteer_file_owner_backfill';
 import * as migration_20261224_183648_remove_ten_years_counter from './20261224_183648_remove_ten_years_counter';
 import * as migration_20261225_081713_email_verification from './20261225_081713_email_verification';
+import * as migration_20261225_111023_caravan_details_guardian from './20261225_111023_caravan_details_guardian';
+import * as migration_20261225_112000_client_content from './20261225_112000_client_content';
 
 export const migrations = [
   {
@@ -82,6 +84,16 @@ export const migrations = [
   {
     up: migration_20261225_081713_email_verification.up,
     down: migration_20261225_081713_email_verification.down,
-    name: '20261225_081713_email_verification'
+    name: '20261225_081713_email_verification',
+  },
+  {
+    up: migration_20261225_111023_caravan_details_guardian.up,
+    down: migration_20261225_111023_caravan_details_guardian.down,
+    name: '20261225_111023_caravan_details_guardian',
+  },
+  {
+    up: migration_20261225_112000_client_content.up,
+    down: migration_20261225_112000_client_content.down,
+    name: '20261225_112000_client_content'
   },
 ];

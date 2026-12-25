@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { DetailHero, FactsBar, FillBar, WhatsAppButton } from '@/site/components/Blocks'
+import { HelpTip } from '@/components/HelpTip'
+import { DetailHero, FactsBar, FillBar, TripDetails, WhatsAppButton, When } from '@/site/components/Blocks'
 import { ShareButton } from '@/site/components/client'
 import { ApplyBox } from '@/site/components/account'
 import { Rich } from '@/site/components/Rich'
 import { asMedia, getAcceptedCounts, getOpportunity, getSettings } from '@/site/data'
 import { domainLabels, t } from '@/site/dictionary'
-import { formatDateRange, formatNumber, formatTimeRange, href, isLang } from '@/site/i18n'
+import { formatNumber, href, isLang } from '@/site/i18n'
 import { pageMeta, type PageProps } from '@/site/seo'
 
 export const revalidate = 120
@@ -33,11 +34,11 @@ export default async function OpportunityPage({ params }: Props) {
   const open = item.state === 'open'
   const skills = (item.skills ?? []).map((x) => x.name).filter(Boolean)
   const accepted = (await getAcceptedCounts([item.id]))[item.id] ?? 0
-  const hasMain = Boolean((item.body as { root?: { children?: unknown[] } } | null)?.root?.children?.length) || skills.length > 0
+  const hasTrip = Object.values({ ...item.trip }).some((x) => typeof x === 'string' && x.trim())
+  const hasMain = Boolean((item.body as { root?: { children?: unknown[] } } | null)?.root?.children?.length) || skills.length > 0 || hasTrip
 
   const facts = [
-    { icon: 'calendar', label: v.when, value: <time dateTime={item.startsAt}>{formatDateRange(lang, item.startsAt, item.endsAt)}</time> },
-    { icon: 'clock', label: v.time, value: <>{formatTimeRange(lang, item.startsAt, item.endsAt)} <small className="muted">({v.tzNote})</small></> },
+    { icon: 'clock', label: v.when, value: <When lang={lang} start={item.startsAt} end={item.endsAt} /> },
     item.location && { icon: 'pin', label: v.where, value: item.location },
     { icon: 'check', label: v.hours, value: v.hoursUnit(formatNumber(lang, item.hours)) },
   ].filter(Boolean) as { icon: string; label: string; value: React.ReactNode }[]
@@ -61,6 +62,7 @@ export default async function OpportunityPage({ params }: Props) {
       <section className="section-tight">
         <div className={`container detail-layout ${hasMain ? '' : 'detail-solo'}`}>
           {hasMain && <div className="detail-main">
+            <TripDetails lang={lang} trip={item.trip} />
             <Rich data={item.body} />
             {skills.length > 0 && (
               <>
@@ -72,9 +74,8 @@ export default async function OpportunityPage({ params }: Props) {
           <aside className="detail-aside">
             <div className="join-card">
               <div className="join-info">
-                <h2>{v.places}</h2>
+                <h2>{v.places} {open && <HelpTip label={v.what}>{v.applyNote}</HelpTip>}</h2>
                 <FillBar lang={lang} accepted={accepted} capacity={item.capacity} />
-                {open && <p className="muted" style={{ margin: 0, fontSize: '.92rem' }}>{v.applyNote}</p>}
               </div>
               <div className="join-actions">
                 <ApplyBox lang={lang} opportunityId={item.id} open={open && new Date(item.endsAt).getTime() > Date.now() && (!item.applyUntil || new Date(item.applyUntil).getTime() > Date.now())} />

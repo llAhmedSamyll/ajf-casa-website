@@ -6,7 +6,7 @@ import { adminOnly } from '../lib/access.ts'
 const domainOptions = [
   { value: 'solidarity', label: { ar: 'التضامن', fr: 'Solidarité' } },
   { value: 'health', label: { ar: 'الصحة', fr: 'Santé' } },
-  { value: 'social', label: { ar: 'العمل الاجتماعي والإنساني', fr: 'Action sociale et humanitaire' } },
+  { value: 'social', label: { ar: 'العمل الإنساني', fr: 'Action humanitaire' } },
   { value: 'environment', label: { ar: 'البيئة', fr: 'Environnement' } },
   { value: 'education', label: { ar: 'التعليم', fr: 'Éducation' } },
 ]
@@ -39,8 +39,8 @@ export const SiteSettings: GlobalConfig = {
               labels: { singular: { ar: 'صورة', fr: 'Image' }, plural: { ar: 'صور', fr: 'Images' } },
               admin: {
                 description: {
-                  ar: 'من 3 إلى 6 صور أفقية من أنشطة الجمعية. إذا تُركت فارغة، تُعرض تلقائيًا أغلفة أحدث المشاريع. لاختيار ما يبقى ظاهرًا من كل صورة: نقطة التركيز في مكتبة الصور.',
-                  fr: '3 à 6 photos horizontales des actions. Si la liste est vide, les couvertures des derniers projets sont utilisées. Pour la partie visible de chaque photo : point focal dans la médiathèque.',
+                  ar: 'من 3 إلى 6 صور أفقية، بعرض 1600 بكسل على الأقل، والوجوه قريبة من الوسط (على الكمبيوتر يظهر العنوان فوق جانب من الصورة). اسحب الصور لتغيير ترتيبها. إذا تُركت فارغة تظهر أغلفة المشاريع. لتحديد الجزء الظاهر: نقطة التركيز في مكتبة الصور.',
+                  fr: '3 à 6 photos horizontales, 1600 px de large au moins, visages près du centre (sur ordinateur, le titre s’affiche sur un côté de la photo). Glissez pour changer l’ordre. Liste vide : couvertures des projets. Partie visible : point focal dans la médiathèque.',
                 },
               },
               fields: [
@@ -86,8 +86,8 @@ export const SiteSettings: GlobalConfig = {
             {
               name: 'socials', type: 'array', label: { ar: 'مواقع التواصل', fr: 'Réseaux sociaux' },
               fields: [
-                { name: 'platform', type: 'select', required: true, options: ['facebook', 'instagram', 'tiktok', 'youtube'] },
-                { name: 'url', type: 'text', required: true, validate: (v: unknown) => /^https:\/\//.test(String(v)) || 'https://…' },
+                { name: 'platform', type: 'select', required: true, label: { ar: 'المنصة', fr: 'Réseau' }, options: ['facebook', 'instagram', 'tiktok', 'youtube'] },
+                { name: 'url', type: 'text', required: true, label: { ar: 'رابط الحساب', fr: 'Lien du compte' }, validate: (v: unknown) => /^https:\/\//.test(String(v)) || 'https://…' },
               ],
             },
           ],
@@ -101,7 +101,7 @@ export const SiteSettings: GlobalConfig = {
               fields: [
                 { name: 'label', type: 'text', localized: true, label: { ar: 'التسمية', fr: 'Libellé' } },
                 { name: 'value', type: 'number', required: true, min: 0, label: { ar: 'العدد', fr: 'Valeur' } },
-                { name: 'source', type: 'text', required: true, label: { ar: 'مصدر الرقم', fr: 'Source' } },
+                { name: 'source', type: 'text', required: true, label: { ar: 'مصدر الرقم', fr: 'Source' }, admin: { description: { ar: 'تظهر المصادر كلها في سطر واحد تحت الأرقام: اكتب المصدر نفسه بالصيغة نفسها، مثل «تقارير الجمعية».', fr: 'Toutes les sources tiennent sur une ligne sous les chiffres : écrivez la même source de la même façon, par exemple « Rapports de l’association ».' } } },
                 { name: 'updatedOn', type: 'date', required: true, label: { ar: 'تاريخ التحديث', fr: 'Mise à jour' } },
               ],
             },

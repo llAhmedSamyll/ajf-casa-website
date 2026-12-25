@@ -30,6 +30,13 @@ export function volunteerProfileMissing(v: Record<string, unknown> | null | unde
   return VOLUNTEER_PROFILE_FIELDS.filter((f) => empty(v[f]))
 }
 
+/** Under 18 today, from the birth date. */
+export const isUnder18 = (birthDate: unknown) => !empty(birthDate) && !Number.isNaN(new Date(String(birthDate)).getTime()) && ageOn(String(birthDate)) < 18
+
+/** Someone under 18 joins only with a parent's or guardian's consent. Separate from the profile fields above, so it
+ *  never counts as an "unfinished account" for the automatic clean-up of old accounts. */
+export const guardianConsentMissing = (v: Record<string, unknown> | null | undefined) => isUnder18(v?.birthDate) && v?.guardianConsent !== true
+
 /** Membership states in which a membership file exists (form sent at least once). */
 export const MEMBERSHIP_FILE_STATUSES = ['pending', 'member', 'rejected', 'former'] as const
 

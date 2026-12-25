@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { News, Opportunity, Partner, Project, SiteSetting } from '../../payload-types.ts'
 import { asMedia, whatsappLink } from '../data.ts'
 import { domainLabels, t } from '../dictionary.ts'
-import { formatDate, formatDateRange, formatNumber, formatTimeRange, href, type Lang } from '../i18n.ts'
+import { formatDate, formatNumber, href, whenParts, type Lang } from '../i18n.ts'
 import { orderJourney } from '../journey.ts'
 import { mapLink } from '../location.ts'
 import { safeLinkHref } from '../../lib/safeUrl.ts'
@@ -53,9 +53,37 @@ export function PageHero({ title, lead, crumbs, children }: { title: string; lea
   )
 }
 
+/** Day, time and "Moroccan time" in one short line. */
+export function When({ lang, start, end }: { lang: Lang; start: string; end?: string | null }) {
+  const w = whenParts(lang, start, end)
+  return <span className="when"><time dateTime={start}>{w.day}{lang === 'ar' ? '،' : ','} <bdi dir="ltr">{w.hours}</bdi></time> <small>{t(lang).volunteer.tzNote}</small></span>
+}
+
+type Trip = { departure?: string | null; return?: string | null; overnight?: string | null; costs?: string | null } | null | undefined
+
+/** Practical details of a caravan: only what the team has filled in. Nothing filled in, nothing shown. */
+export function TripDetails({ lang, trip }: { lang: Lang; trip: Trip }) {
+  const v = t(lang).volunteer
+  const rows = ([['departure', 'send'], ['return', 'undo'], ['overnight', 'moon'], ['costs', 'money']] as const).filter(([k]) => trip?.[k]?.trim())
+  if (!rows.length) return null
+  return (
+    <section className="trip" aria-labelledby="trip-title">
+      <h2 id="trip-title" className="detail-h2">{v.trip}</h2>
+      <dl>{rows.map(([k, icon]) => <div key={k}><Icon name={icon} size={18} /><dt>{v[k]}</dt><dd>{trip![k]}</dd></div>)}</dl>
+    </section>
+  )
+}
+
+/** Where "volunteer" leads from an ongoing project: its own mission when one is linked and public, else all missions. */
+export function joinHref(lang: Lang, project: Project) {
+  const o = project.opportunity && typeof project.opportunity === 'object' ? project.opportunity : null
+  return href(lang, 'volunteer', o?.published && o.slug ? o.slug : undefined)
+}
+
 export function ProjectCard({ lang, project, priority }: { lang: Lang; project: Project; priority?: boolean }) {
   const d = t(lang)
   const domain = project.domain ?? 'solidarity'
+  const ongoing = project.state === 'ongoing'
   return (
     <article className={`card tone-${domain}`}>
       <div className="card-media">
@@ -64,12 +92,16 @@ export function ProjectCard({ lang, project, priority }: { lang: Lang; project: 
       </div>
       <div className="card-body">
         <ul className="meta">
-          {project.date && <li><Icon name="calendar" />{formatDate(lang, project.date, { month: 'long', year: 'numeric' })}</li>}
+          {project.date && <li><Icon name="calendar" /><time dateTime={project.date}>{formatDate(lang, project.date)}</time></li>}
           {project.location && <li><Icon name="pin" />{project.location}</li>}
         </ul>
         <h3><Link className="card-link" href={href(lang, 'projects', project.slug ?? '')}>{project.title}</Link></h3>
         {project.summary && <p>{project.summary}</p>}
-        {project.state === 'ongoing' && <span className="chip chip-ongoing" style={{ alignSelf: 'start' }}>{d.projects.ongoing}</span>}
+        {project.results && <p className="card-results"><Icon name="chart" size={16} /><span><span className="sr-only">{d.projects.results}: </span>{project.results}</span></p>}
+        <div className="card-foot">
+          <span className={`chip ${ongoing ? 'chip-ongoing' : 'chip-done'}`}>{ongoing ? d.projects.ongoing : d.projects.completed}</span>
+          {ongoing && <Link className="btn btn-primary btn-sm card-join" href={joinHref(lang, project)}><Icon name="hand" size={16} />{d.projects.join}</Link>}
+        </div>
       </div>
     </article>
   )
@@ -121,8 +153,7 @@ export function OpportunityCard({ lang, item, accepted = 0 }: { lang: Lang; item
         </div>
         <h3><Link className="card-link" href={link}>{item.title}</Link></h3>
         <ul className="opp-rows">
-          <li><Icon name="calendar" size={18} /><span><time dateTime={item.startsAt}>{formatDateRange(lang, item.startsAt, item.endsAt)}</time></span></li>
-          <li><Icon name="clock" size={18} /><span>{formatTimeRange(lang, item.startsAt, item.endsAt)}</span></li>
+          <li><Icon name="clock" size={18} /><When lang={lang} start={item.startsAt} end={item.endsAt} /></li>
           <li><Icon name="check" size={18} /><span>{v.hoursUnit(formatNumber(lang, item.hours))}</span></li>
         </ul>
         <FillBar lang={lang} accepted={accepted} capacity={item.capacity} />
@@ -148,6 +179,9 @@ export function Counters({ lang, settings }: { lang: Lang; settings: SiteSetting
   const counters = (settings.counters ?? []).filter((c) => c.label)
   if (!counters.length) return null
   const locale = lang === 'ar' ? 'ar-MA' : 'fr-MA'
+  // One line for all the numbers: each source named once, with the latest update.
+  const sources = [...new Set(counters.map((c) => c.source.trim()).filter(Boolean))].join(lang === 'ar' ? '، ' : ', ')
+  const updated = counters.map((c) => c.updatedOn).sort().at(-1)
   return (
     <>
       <ul className="stats" role="list" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -158,14 +192,7 @@ export function Counters({ lang, settings }: { lang: Lang; settings: SiteSetting
           </li>
         ))}
       </ul>
-      <details className="sources">
-        <summary>{t(lang).home.impactNote}</summary>
-        <ul>
-          {counters.map((c) => (
-            <li key={c.id}>{c.label}: {c.source} · {formatDate(lang, c.updatedOn)}</li>
-          ))}
-        </ul>
-      </details>
+      <p className="sources">{t(lang).home.impactNote(sources, formatDate(lang, updated, { month: 'long', year: 'numeric' }))}</p>
     </>
   )
 }
@@ -220,7 +247,7 @@ export function SocialHub({ lang, settings }: { lang: Lang; settings: SiteSettin
           <a className="social-card" href={s.url} target="_blank" rel="noopener noreferrer" style={{ ['--brand' as string]: platforms[s.platform].hex }}>
             <span className="social-logo"><PlatformIcon platform={s.platform} size={26} /></span>
             <span>
-              <strong>{platforms[s.platform].name}</strong>
+              <strong>{s.platform === 'whatsapp' ? t(lang).home.write : t(lang).home.follow(platforms[s.platform].name)}</strong>
               <span dir="ltr">{s.platform === 'whatsapp' ? (settings.contactPhone ?? '') : handleOf(s.url)}</span>
             </span>
           </a>
@@ -294,7 +321,7 @@ export function PartnerGrid({ lang, partners }: { lang: Lang; partners: Partner[
         const logo = p.logoAllowed ? asMedia(p.logo) : null
         const inner = (
           <>
-            {logo && <Img media={logo} alt={p.name} sizes="240px" whole />}
+            {logo ? <Img media={logo} alt={p.name} sizes="240px" whole /> : <Icon name="building" size={26} />}
             <strong>{p.name}</strong>
           </>
         )

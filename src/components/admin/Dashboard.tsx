@@ -1,6 +1,8 @@
 import { Gutter } from '@payloadcms/ui'
 import type { ServerProps, Where } from 'payload'
 
+import { moroccoZone } from '../../lib/moroccoTime.ts'
+import { auditAction } from '../../lib/auditLabels.ts'
 import { emptyBankFields } from '../../lib/donation.ts'
 import { verifiedIds } from '../../lib/emailVerification.ts'
 import { mailConfigured } from '../../lib/mail.ts'
@@ -9,7 +11,7 @@ import { applicationCounts, membersWhere, membersWhoVolunteer, volunteersWhere }
 import { Fa, type FaName } from '../Fa.tsx'
 import { BankStatus } from './BankStatus.tsx'
 import { ActionButton, DashTabs, FeedbackHost, TabLink, type DashTab } from './DashboardUI.tsx'
-import { DataList, Help, SectionHead, Status } from './DashList.tsx'
+import { DataList, Help, IconLink, SectionHead, Status } from './DashList.tsx'
 import { EditRequests, MemberList, MembershipRequests, PeopleFigures, VolunteerList, type Person } from './PeopleLists.tsx'
 import { QuickScan } from './QuickScan.tsx'
 
@@ -18,7 +20,7 @@ type Role = 'admin' | 'editor' | 'volunteerManager' | undefined
 
 const copy = {
   ar: {
-    hello: 'مرحبًا', tabsLabel: 'أقسام لوحة التحكم',
+    what: 'شرح', hello: 'مرحبًا', tabsLabel: 'أقسام لوحة التحكم',
     partial: 'تعذّر تحميل بعض البيانات الآن، وقد تكون بعض الأرقام والقوائم ناقصة. أعد فتح الصفحة بعد قليل.',
     roles: { admin: 'مدير', editor: 'محرر المحتوى', volunteerManager: 'مسؤول التطوع' } as Record<string, string>,
     roleCan: {
@@ -44,8 +46,7 @@ const copy = {
     open: 'فتح', edit: 'تعديل', view: 'عرض', seeAll: 'عرض الكل مع البحث والتصفية', newOpp: 'فرصة تطوع جديدة', newProject: 'مشروع جديد', newNews: 'خبر جديد', site: 'عرض الموقع',
     app: {
       help: 'طلب التطوع يعني أن متطوعًا يريد المشاركة في نشاط محدد. قبوله لا يجعله عضوًا منخرطًا: الانخراط مسار منفصل (استمارة + 100 درهم).',
-      more: 'يجب أن يؤكد المتطوع بريده قبل التقديم والقبول. عند القبول أو الانتظار أو الرفض يصله بريد تلقائي (إن كان إرسال البريد مفعّلًا). يوم النشاط يظهر للمقبولين رمز الحضور، وتمسحه أنت من «مسح QR».',
-      moreLabel: 'ماذا يحدث بعد قراري؟', pending: 'تنتظر قرارك', decided: 'آخر القرارات',
+      more: 'يجب أن يؤكد المتطوع بريده قبل التقديم والقبول. عند القبول أو الانتظار أو الرفض يصله بريد تلقائي (إن كان إرسال البريد مفعّلًا). يوم النشاط يظهر للمقبولين رمز الحضور، وتمسحه أنت من «مسح QR».', pending: 'تنتظر قرارك', decided: 'آخر القرارات',
       cols: { volunteer: 'المتطوع', activity: 'النشاط', sent: 'أُرسل', status: 'الحالة' },
       accept: 'قبول', wait: 'انتظار', reject: 'رفض', back: 'إعادة للمراجعة',
       acceptQ: 'قبول هذا المتطوع في النشاط؟', acceptMsg: 'سيصله بريد يخبره بالقبول، وسيظهر له رمز الحضور يوم النشاط.',
@@ -58,13 +59,11 @@ const copy = {
     vol: { list: 'أحدث المتطوعين', all: 'كل المتطوعين مع البحث' },
     mem: {
       help: 'المنخرطون غير المتطوعين: أرسلوا استمارة الانخراط الرسمية وأدوا 100 درهم ووافقت عليهم الجمعية، ولهم بطاقة عضوية (QR).',
-      more: 'قبول الانخراط لا يقبل أي طلب تطوع، والعكس صحيح. من يريد التطوع فقط لا يحتاج إلى الانخراط ولن تجده هنا. بعد إرسال الاستمارة تُقفل، ولا تُعدّل إلا إذا سمحت بتعديل واحد.',
-      moreLabel: 'ما الفرق بين المنخرط والمتطوع؟', pending: 'طلبات انخراط تنتظر موافقتك', edits: 'طلبات تعديل الاستمارة المقفلة', list: 'الأعضاء المنخرطون', all: 'كل المنخرطين مع البحث',
+      more: 'قبول الانخراط لا يقبل أي طلب تطوع، والعكس صحيح. من يريد التطوع فقط لا يحتاج إلى الانخراط ولن تجده هنا. بعد إرسال الاستمارة تُقفل، ولا تُعدّل إلا إذا سمحت بتعديل واحد.', pending: 'طلبات انخراط تنتظر موافقتك', edits: 'طلبات تعديل الاستمارة المقفلة', list: 'الأعضاء المنخرطون', all: 'كل المنخرطين مع البحث',
     },
     opp: {
       help: 'لكل فرصة حالة تسجيل: «مفتوح» يقبل طلبات جديدة، «مغلق» يوقفها (والطلبات السابقة تبقى)، «منتهٍ» بعد النشاط تلقائيًا.',
-      more: 'إغلاق التسجيل يمنع التقديم فعليًا على الخادم، وليس فقط إخفاء الزر. «ظاهر على الموقع» يعني أن الفرصة منشورة للزوار؛ النشر يحتاج العربية والفرنسية معًا.',
-      moreLabel: 'ما الفرق بين المفتوح والمغلق والمنشور؟', list: 'الفرص القادمة والجارية',
+      more: 'إغلاق التسجيل يمنع التقديم فعليًا على الخادم، وليس فقط إخفاء الزر. «ظاهر على الموقع» يعني أن الفرصة منشورة للزوار؛ النشر يحتاج العربية والفرنسية معًا.', list: 'الفرص القادمة والجارية',
       cols: { title: 'الفرصة', when: 'الموعد', reg: 'التسجيل', site: 'على الموقع', places: 'المقبولون' },
       openNow: 'مفتوح', closedNow: 'مغلق', shown: 'ظاهر', hidden: 'غير منشور',
       close: 'إغلاق التسجيل', closeQ: 'إغلاق التسجيل في هذه الفرصة؟', closeMsg: 'لن يستطيع أحد التقديم عليها حتى تفتحها من جديد. الطلبات السابقة تبقى.', closed: 'أُغلق التسجيل.',
@@ -76,7 +75,7 @@ const copy = {
     },
     con: {
       help: 'المحتوى غير المنشور لا يراه زوار الموقع. «نشر» يجعله ظاهرًا للجميع، ويتطلب أن يكون العنوان مكتوبًا بالعربية والفرنسية.',
-      more: 'لإيقاف ظهور محتوى منشور: افتحه بزر «تعديل» وأزل علامة «منشور على الموقع» ثم احفظ.', moreLabel: 'كيف أُخفي محتوى منشورًا؟',
+      more: 'لإيقاف ظهور محتوى منشور: افتحه بزر «تعديل» وأزل علامة «منشور على الموقع» ثم احفظ.',
       drafts: 'غير منشور بعد', cols: { title: 'العنوان', type: 'النوع', changed: 'آخر تعديل' },
       publish: 'نشر', publishQ: 'نشر هذا المحتوى على الموقع؟', publishMsg: 'سيصبح ظاهرًا لكل الزوار.', published: 'تم النشر على الموقع.',
       empty: 'كل المحتوى منشور. أضف مشروعًا أو خبرًا جديدًا عندما يكون لديك جديد.', lists: 'كل المحتوى',
@@ -104,17 +103,10 @@ const copy = {
       opportunities: 'فرص التطوع', projects: 'المشاريع', news: 'الأخبار', pages: 'الصفحات', partners: 'الشركاء', media: 'مكتبة الصور',
       siteSettings: 'إعدادات الموقع', volunteerSettings: 'إعدادات التطوع', donation: 'إعدادات التبرع', users: 'المستخدمون', audit: 'سجل العمليات', privateFiles: 'الملفات الخاصة',
     } as Record<string, string>,
-    acts: {
-      'volunteer.registered': 'إنشاء حساب متطوع', 'volunteer.updated': 'تعديل بيانات حساب', 'volunteer.deleted': 'حذف حساب', 'membership.submitted': 'إرسال استمارة انخراط', 'membership.approved': 'قبول انخراط',
-      'membership.returned': 'إرجاع استمارة', 'membership.fileViewed': 'فتح ملف عضو', 'application.submitted': 'طلب تطوع جديد', 'application.statusChanged': 'تغيير حالة طلب', 'attendance.scanned': 'تسجيل حضور',
-      'volunteer.passwordChanged': 'تغيير كلمة مرور', 'volunteer.emailVerified': 'تأكيد بريد', 'volunteer.emailVerifiedByTeam': 'تأكيد بريد يدويًا', 'settings.changed': 'تغيير الإعدادات', 'volunteer.nationalIdViewed': 'اطلاع على رقم البطاقة',
-      'volunteer.editRequested': 'طلب تعديل استمارة', 'volunteer.editApproved': 'السماح بتعديل', 'volunteer.editRefused': 'رفض طلب تعديل', 'volunteer.editUsed': 'تعديل استمارة', 'volunteer.editLocked': 'قفل الاستمارة',
-      'membership.changed': 'تغيير حالة الانخراط', 'application.withdrawn': 'سحب طلب', 'attendance.credited': 'احتساب ساعات', 'event.closed': 'إغلاق نشاط', 'retention.cleanup': 'حذف بيانات قديمة',
-    } as Record<string, string>,
   },
   fr: {
     partial: 'Certaines données n’ont pas pu être chargées ; des chiffres ou des listes peuvent manquer. Rouvrez la page dans un instant.',
-    hello: 'Bonjour', tabsLabel: 'Sections du tableau de bord',
+    what: 'Explication', hello: 'Bonjour', tabsLabel: 'Sections du tableau de bord',
     roles: { admin: 'Administrateur', editor: 'Éditeur', volunteerManager: 'Responsable bénévoles' } as Record<string, string>,
     roleCan: {
       admin: 'Vous pouvez tout faire : candidatures, adhésions, missions, contenu, réglages du site et utilisateurs.',
@@ -139,8 +131,7 @@ const copy = {
     open: 'Ouvrir', edit: 'Modifier', view: 'Voir', seeAll: 'Tout voir, avec recherche et filtres', newOpp: 'Nouvelle mission', newProject: 'Nouveau projet', newNews: 'Nouvelle actualité', site: 'Voir le site',
     app: {
       help: 'Une candidature, c’est un bénévole qui veut participer à une action précise. L’accepter n’en fait pas un membre adhérent : l’adhésion est un parcours distinct (formulaire + 100 MAD).',
-      more: 'Le bénévole doit confirmer son e-mail avant de postuler et d’être accepté. Acceptation, attente ou refus : il reçoit un e-mail automatique (si l’envoi est activé). Le jour J, les acceptés voient leur code de présence, que vous scannez depuis « Scanner un QR ».',
-      moreLabel: 'Que se passe-t-il après ma décision ?', pending: 'À décider', decided: 'Dernières décisions',
+      more: 'Le bénévole doit confirmer son e-mail avant de postuler et d’être accepté. Acceptation, attente ou refus : il reçoit un e-mail automatique (si l’envoi est activé). Le jour J, les acceptés voient leur code de présence, que vous scannez depuis « Scanner un QR ».', pending: 'À décider', decided: 'Dernières décisions',
       cols: { volunteer: 'Bénévole', activity: 'Action', sent: 'Envoyée', status: 'Statut' },
       accept: 'Accepter', wait: 'Attente', reject: 'Refuser', back: 'Remettre en examen',
       acceptQ: 'Accepter ce bénévole pour cette action ?', acceptMsg: 'Il recevra un e-mail d’acceptation et verra son code de présence le jour J.',
@@ -153,13 +144,11 @@ const copy = {
     vol: { list: 'Derniers bénévoles', all: 'Tous les bénévoles, avec recherche' },
     mem: {
       help: 'Les membres ne sont pas les bénévoles : ils ont envoyé le formulaire officiel, réglé 100 MAD et ont été validés. Ils ont une carte de membre (QR).',
-      more: 'Valider une adhésion n’accepte aucune candidature, et inversement. Qui veut seulement être bénévole n’a pas besoin d’adhérer et n’apparaît pas ici. Une fois envoyé, le formulaire est verrouillé, sauf si vous autorisez une modification.',
-      moreLabel: 'Membre ou bénévole : quelle différence ?', pending: 'Adhésions à valider', edits: 'Modifications du formulaire demandées', list: 'Membres adhérents', all: 'Tous les membres, avec recherche',
+      more: 'Valider une adhésion n’accepte aucune candidature, et inversement. Qui veut seulement être bénévole n’a pas besoin d’adhérer et n’apparaît pas ici. Une fois envoyé, le formulaire est verrouillé, sauf si vous autorisez une modification.', pending: 'Adhésions à valider', edits: 'Modifications du formulaire demandées', list: 'Membres adhérents', all: 'Tous les membres, avec recherche',
     },
     opp: {
       help: 'Chaque mission a un état d’inscription : « Ouvertes » accepte de nouvelles candidatures, « Fermées » les arrête (les candidatures reçues restent), « Terminée » automatiquement après l’action.',
-      more: 'Fermer les inscriptions bloque vraiment les candidatures sur le serveur, pas seulement le bouton. « Visible sur le site » : la mission est publiée ; publier demande l’arabe et le français.',
-      moreLabel: 'Ouvert, fermé, publié : quelle différence ?', list: 'Missions à venir et en cours',
+      more: 'Fermer les inscriptions bloque vraiment les candidatures sur le serveur, pas seulement le bouton. « Visible sur le site » : la mission est publiée ; publier demande l’arabe et le français.', list: 'Missions à venir et en cours',
       cols: { title: 'Mission', when: 'Date', reg: 'Inscriptions', site: 'Sur le site', places: 'Acceptés' },
       openNow: 'Ouvertes', closedNow: 'Fermées', shown: 'Visible', hidden: 'Non publiée',
       close: 'Fermer les inscriptions', closeQ: 'Fermer les inscriptions à cette mission ?', closeMsg: 'Plus personne ne pourra postuler jusqu’à la réouverture. Les candidatures reçues restent.', closed: 'Inscriptions fermées.',
@@ -171,7 +160,7 @@ const copy = {
     },
     con: {
       help: 'Un contenu non publié est invisible pour les visiteurs. « Publier » le rend visible à tous, et demande un titre en arabe et en français.',
-      more: 'Pour retirer un contenu publié : ouvrez-le avec « Modifier », décochez « Publié sur le site » puis enregistrez.', moreLabel: 'Comment retirer un contenu publié ?',
+      more: 'Pour retirer un contenu publié : ouvrez-le avec « Modifier », décochez « Publié sur le site » puis enregistrez.',
       drafts: 'Pas encore publié', cols: { title: 'Titre', type: 'Type', changed: 'Modifié le' },
       publish: 'Publier', publishQ: 'Publier ce contenu sur le site ?', publishMsg: 'Il sera visible par tous les visiteurs.', published: 'Publié sur le site.',
       empty: 'Tout est publié. Ajoutez un projet ou une actualité quand vous avez du nouveau.', lists: 'Tout le contenu',
@@ -199,13 +188,6 @@ const copy = {
       opportunities: 'Missions', projects: 'Projets', news: 'Actualités', pages: 'Pages', partners: 'Partenaires', media: 'Médiathèque',
       siteSettings: 'Réglages du site', volunteerSettings: 'Réglages bénévolat', donation: 'Réglages des dons', users: 'Utilisateurs', audit: 'Journal des opérations', privateFiles: 'Fichiers privés',
     } as Record<string, string>,
-    acts: {
-      'volunteer.registered': 'Compte bénévole créé', 'volunteer.updated': 'Compte modifié', 'volunteer.deleted': 'Compte supprimé', 'membership.submitted': 'Adhésion envoyée', 'membership.approved': 'Adhésion validée',
-      'membership.returned': 'Formulaire renvoyé', 'membership.fileViewed': 'Dossier ouvert', 'application.submitted': 'Nouvelle candidature', 'application.statusChanged': 'Statut modifié', 'attendance.scanned': 'Présence enregistrée',
-      'volunteer.passwordChanged': 'Mot de passe changé', 'volunteer.emailVerified': 'E-mail confirmé', 'volunteer.emailVerifiedByTeam': 'E-mail confirmé à la main', 'settings.changed': 'Réglages modifiés', 'volunteer.nationalIdViewed': 'Consultation du n° CIN',
-      'volunteer.editRequested': 'Modification demandée', 'volunteer.editApproved': 'Modification autorisée', 'volunteer.editRefused': 'Modification refusée', 'volunteer.editUsed': 'Formulaire modifié', 'volunteer.editLocked': 'Formulaire verrouillé',
-      'membership.changed': 'Adhésion modifiée', 'application.withdrawn': 'Candidature retirée', 'attendance.credited': 'Heures créditées', 'event.closed': 'Mission clôturée', 'retention.cleanup': 'Nettoyage des données',
-    } as Record<string, string>,
   },
 }
 
@@ -232,10 +214,10 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const startOfDay = new Date(); startOfDay.setUTCHours(0, 0, 0, 0)
   const endOfDay = new Date(startOfDay.getTime() + 86_400_000)
   const fmt = new Intl.NumberFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA')
-  const dateFmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Casablanca' })
-  const dateTime = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Casablanca' })
+  const dateFmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: moroccoZone(Date.now()) })
+  const dateTime = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: moroccoZone(Date.now()) })
   const day = (v?: string | null) => (v ? dateFmt.format(new Date(v)) : '—')
-  const today = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { dateStyle: 'full', timeZone: 'Africa/Casablanca' }).format(new Date())
+  const today = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { dateStyle: 'full', timeZone: moroccoZone(Date.now()) }).format(new Date())
   const oppTitle = (a: AppDoc) => (lang === 'fr' ? a.opportunityTitle?.fr : a.opportunityTitle?.ar) || a.opportunityTitle?.ar || '—'
 
   /* ---------- data, by role ---------- */
@@ -371,9 +353,9 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
                 <TabLink tab={x.key} className={`ajf-area is-${x.key}`}>
                   <span className="ajf-area__icon"><Fa name={x.icon} size={18} /></span>
                   <strong>{t.tabs[x.key as keyof typeof t.tabs]}</strong>
-                  <span className="ajf-area__what">{what}</span>
                   <span className={`ajf-area__state ${x.todo && x.n ? 'is-todo' : ''}`}>{x.n && some ? <>{x.todo && <Fa name="dot" size={7} />} {some(x.n)}</> : none}</span>
                 </TabLink>
+                <Help label={t.what}>{what}</Help>
               </li>
             )
           })}
@@ -406,7 +388,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
           <summary>{t.activity}</summary>
           <ul className="ajf-activity">
             {activity.map((a) => (
-              <li key={a.id}><span>{t.acts[a.action] ?? a.action}</span><small>{a.actorEmail ?? (a.actorType === 'volunteer' ? (lang === 'ar' ? 'صاحب الحساب' : 'titulaire du compte') : a.actorType === 'system' ? (lang === 'ar' ? 'تلقائي' : 'automatique') : '')}</small><time dateTime={a.createdAt}>{dateTime.format(new Date(a.createdAt))}</time></li>
+              <li key={a.id}><span>{auditAction(a.action, lang)}</span><small>{a.actorEmail ?? (a.actorType === 'volunteer' ? (lang === 'ar' ? 'صاحب الحساب' : 'titulaire du compte') : a.actorType === 'system' ? (lang === 'ar' ? 'تلقائي' : 'automatique') : '')}</small><time dateTime={a.createdAt}>{dateTime.format(new Date(a.createdAt))}</time></li>
             ))}
           </ul>
         </details>
@@ -419,10 +401,9 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const appUrl = (id: number) => `/api/applications/${id}`
   const volunteersTab = (
     <div className="ajf-stack">
-      <Help more={t.app.more} moreLabel={t.app.moreLabel}>{t.app.help}</Help>
       <PeopleFigures items={[{ n: fmt.format(volunteers ?? 0), label: t.s.volunteers }, { n: fmt.format(pendingApps.length), label: t.s.waiting }, { n: fmt.format(hours ?? 0), label: t.s.hours }]} />
       <section>
-        <SectionHead title={t.app.pending} count={pendingApps.length} action={<a className="ajf-link" href="/admin/collections/applications">{t.seeAll}</a>} />
+        <SectionHead title={t.app.pending} count={pendingApps.length} help={<Help label={t.what} more={t.app.more}>{t.app.help}</Help>} action={<a className="ajf-link" href="/admin/collections/applications">{t.seeAll}</a>} />
         <DataList
           caption={t.app.pending}
           columns={[{ key: 'v', label: t.app.cols.volunteer }, { key: 'sent', label: t.app.cols.sent }, { key: 'status', label: t.app.cols.status }]}
@@ -437,7 +418,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
                   : <ActionButton lang={lang} tone="primary" icon="check" label={t.app.accept} request={{ url: appUrl(a.id), body: { status: 'accepted' } }} success={t.app.accepted} confirm={{ title: t.app.acceptQ, message: t.app.acceptMsg, confirm: t.app.accept }} />}
                 <ActionButton lang={lang} icon="hourglass" label={t.app.wait} request={{ url: appUrl(a.id), body: { status: 'waitlisted' } }} success={t.app.waited} confirm={{ title: t.app.waitQ, message: t.app.waitMsg, confirm: t.app.wait }} />
                 <ActionButton lang={lang} tone="danger" icon="close" label={t.app.reject} request={{ url: appUrl(a.id), body: { status: 'rejected' } }} success={t.app.rejected} confirm={{ title: t.app.rejectQ, message: t.app.rejectMsg, confirm: t.app.reject, danger: true }} />
-                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications/${a.id}`}><Fa name="pen" size={14} /> {t.edit}</a>
+                <IconLink href={`/admin/collections/applications/${a.id}`} icon="pen" label={t.edit} />
               </>
             ),
           }))}
@@ -455,7 +436,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
             actions: (
               <>
                 <ActionButton lang={lang} icon="undo" label={t.app.back} request={{ url: appUrl(a.id), body: { status: 'reviewing' } }} success={t.app.backDone} />
-                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications/${a.id}`}><Fa name="pen" size={14} /> {t.edit}</a>
+                <IconLink href={`/admin/collections/applications/${a.id}`} icon="pen" label={t.edit} />
               </>
             ),
           }))}
@@ -471,10 +452,9 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   /* ---------- members (membership form + fee + approval) ---------- */
   const membersTab = (
     <div className="ajf-stack">
-      <Help more={t.mem.more} moreLabel={t.mem.moreLabel}>{t.mem.help}</Help>
       <PeopleFigures items={[{ n: fmt.format(members ?? 0), label: t.s.members }, { n: fmt.format(paidMembers), label: t.s.paid(year) }, { n: fmt.format(pendingMembers.length), label: t.s.requests }]} />
       <section>
-        <SectionHead title={t.mem.pending} count={pendingMembers.length} />
+        <SectionHead title={t.mem.pending} count={pendingMembers.length} help={<Help label={t.what} more={t.mem.more}>{t.mem.help}</Help>} />
         <MembershipRequests lang={lang} people={pendingMembers} caption={t.mem.pending} />
       </section>
       {editRequests.length > 0 && (
@@ -493,12 +473,10 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   /* ---------- opportunities ---------- */
   const opportunitiesTab = (
     <div className="ajf-stack">
-      <Help more={t.opp.more} moreLabel={t.opp.moreLabel}>{t.opp.help}</Help>
       {rules && (
         <section className={`ajf-switch ${rules.applicationsOpen ? 'is-on' : 'is-off'}`} aria-labelledby="ajf-global">
           <div>
-            <h2 id="ajf-global">{t.opp.global}</h2>
-            <p><Status tone={rules.applicationsOpen ? 'ok' : 'no'}>{rules.applicationsOpen ? t.opp.openNow : t.opp.closedNow}</Status> {rules.applicationsOpen ? t.opp.globalOn : t.opp.globalOff}</p>
+            <h2 id="ajf-global">{t.opp.global} <Status tone={rules.applicationsOpen ? 'ok' : 'no'}>{rules.applicationsOpen ? t.opp.openNow : t.opp.closedNow}</Status> <Help label={t.what}>{rules.applicationsOpen ? t.opp.globalOn : t.opp.globalOff}</Help></h2>
           </div>
           {rules.applicationsOpen
             ? <ActionButton lang={lang} tone="danger" icon="lock" label={t.opp.globalClose} request={{ url: '/api/globals/volunteer-settings', method: 'POST', body: { applicationsOpen: false } }} success={t.opp.globalClosed} confirm={{ title: t.opp.globalCloseQ, message: t.opp.globalCloseMsg, confirm: t.opp.globalClose, danger: true }} />
@@ -506,7 +484,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
         </section>
       )}
       <section>
-        <SectionHead title={t.opp.list} count={opps.length} action={<a className="ajf-btn ajf-btn--primary" href="/admin/collections/opportunities/create"><Fa name="plus" size={13} /> {t.newOpp}</a>} />
+        <SectionHead title={t.opp.list} count={opps.length} help={<Help label={t.what} more={t.opp.more}>{t.opp.help}</Help>} action={<a className="ajf-btn ajf-btn--primary" href="/admin/collections/opportunities/create"><Fa name="plus" size={13} /> {t.newOpp}</a>} />
         <DataList
           caption={t.opp.list}
           columns={[{ key: 't', label: t.opp.cols.title }, { key: 'reg', label: t.opp.cols.reg }, { key: 'site', label: t.opp.cols.site }, { key: 'places', label: t.opp.cols.places }]}
@@ -523,7 +501,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
                 {o.state === 'open'
                   ? <ActionButton lang={lang} icon="lock" label={t.opp.close} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'closed' } }} success={t.opp.closed} confirm={{ title: t.opp.closeQ, message: t.opp.closeMsg, confirm: t.opp.close }} />
                   : <ActionButton lang={lang} tone="primary" icon="unlock" label={t.opp.reopen} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'open' } }} success={t.opp.reopened} />}
-                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/opportunities/${o.id}`}><Fa name="pen" size={14} /> {t.edit}</a>
+                <IconLink href={`/admin/collections/opportunities/${o.id}`} icon="pen" label={t.edit} />
               </>
             ),
           }))}
@@ -535,13 +513,12 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   /* ---------- content ---------- */
   const contentTab = (
     <div className="ajf-stack">
-      <Help more={t.con.more} moreLabel={t.con.moreLabel}>{t.con.help}</Help>
       <div className="ajf-actions ajf-actions--start">
         <a className="ajf-btn ajf-btn--primary" href="/admin/collections/projects/create"><Fa name="plus" size={13} /> {t.newProject}</a>
         <a className="ajf-btn" href="/admin/collections/news/create"><Fa name="plus" size={13} /> {t.newNews}</a>
       </div>
       <section>
-        <SectionHead title={t.con.drafts} count={drafts.length} />
+        <SectionHead title={t.con.drafts} count={drafts.length} help={<Help label={t.what} more={t.con.more}>{t.con.help}</Help>} />
         <DataList
           caption={t.con.drafts}
           columns={[{ key: 't', label: t.con.cols.title }, { key: 'type', label: t.con.cols.type }, { key: 'changed', label: t.con.cols.changed }]}
@@ -552,7 +529,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
             actions: (
               <>
                 <ActionButton lang={lang} tone="primary" icon="up" label={t.con.publish} request={{ url: `/api/${d.collection}/${d.id}`, body: { published: true } }} success={t.con.published} confirm={{ title: t.con.publishQ, message: t.con.publishMsg, confirm: t.con.publish }} />
-                <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/${d.collection}/${d.id}`}><Fa name="pen" size={14} /> {t.edit}</a>
+                <IconLink href={`/admin/collections/${d.collection}/${d.id}`} icon="pen" label={t.edit} />
               </>
             ),
           }))}
@@ -570,25 +547,21 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   /* ---------- settings (administrators only) ---------- */
   const settingsTab = (
     <div className="ajf-stack">
-      <Help>{t.set.help}</Help>
       <div className="ajf-pair">
         <section className={`ajf-bank ${mailOn ? 'is-ok' : 'is-off'}`} aria-labelledby="ajf-mail">
-          <div className="ajf-bank__head"><h3 id="ajf-mail">{t.set.mail}</h3><Status tone={mailOn ? 'ok' : 'wait'}>{mailOn ? t.set.mailOn : t.set.mailOff}</Status></div>
-          <p>{mailOn ? t.set.mailOnText : t.set.mailOffText}</p>
+          <div className="ajf-bank__head"><h3 id="ajf-mail">{t.set.mail} <Help label={t.what}>{mailOn ? t.set.mailOnText : t.set.mailOffText}</Help></h3><Status tone={mailOn ? 'ok' : 'wait'}>{mailOn ? t.set.mailOn : t.set.mailOff}</Status></div>
           {mailOn && <ActionButton lang={lang} icon="send" label={t.set.mailTest} request={{ url: '/api/mail-test', method: 'POST', body: {} }} success={t.set.mailSent} />}
         </section>
         {bank && <BankStatus empty={bank} lang={lang} link />}
       </div>
       <section className="ajf-block" aria-labelledby="ajf-team">
-        <header className="ajf-sec"><h2 id="ajf-team">{t.set.team}<span className="ajf-sec__count">{team.length}</span></h2><a className="ajf-btn ajf-btn--primary" href="/admin/collections/users/create"><Fa name="userPlus" size={14} /> {t.set.addUser}</a></header>
-        <p className="ajf-note-line">{t.set.teamText}</p>
+        <header className="ajf-sec"><h2 id="ajf-team">{t.set.team}<span className="ajf-sec__count">{team.length}</span><Help label={t.what}>{t.set.teamText}</Help></h2><a className="ajf-btn ajf-btn--primary" href="/admin/collections/users/create"><Fa name="userPlus" size={14} /> {t.set.addUser}</a></header>
         <ul className="ajf-team">
           {(['admin', 'volunteerManager', 'editor'] as const).map((r) => {
             const list = team.filter((x) => x.role === r)
             return (
               <li key={r}>
-                <h3><Fa name={r === 'admin' ? 'shield' : r === 'editor' ? 'news' : 'hand'} size={15} /> {t.roles[r]} <span className="ajf-sec__count">{list.length}</span></h3>
-                <p>{t.roleCan[r]}</p>
+                <h3><Fa name={r === 'admin' ? 'shield' : r === 'editor' ? 'news' : 'hand'} size={15} /> {t.roles[r]} <span className="ajf-sec__count">{list.length}</span> <Help label={t.what}>{t.roleCan[r]}</Help></h3>
                 {list.length ? <ul>{list.map((x) => <li key={x.id}><a href={`/admin/collections/users/${x.id}`}>{x.name?.trim() || <bdi dir="ltr">{x.email}</bdi>}</a></li>)}</ul> : <p className="ajf-team__none">{t.set.nobody}</p>}
               </li>
             )
@@ -596,11 +569,12 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
         </ul>
       </section>
       <section className="ajf-block" aria-labelledby="ajf-setlist">
-        <h2 id="ajf-setlist" className="ajf-h2">{t.set.list}</h2>
+        <h2 id="ajf-setlist" className="ajf-h2">{t.set.list} <Help label={t.what}>{t.set.help}</Help></h2>
         <ul className="ajf-settings">
           {([['site', '/admin/globals/site-settings', 'globe'], ['volunteer', '/admin/globals/volunteer-settings', 'hand'], ['donation', '/admin/globals/donation-settings', 'bank'], ['users', '/admin/collections/users', 'users'], ['audit', '/admin/collections/audit-logs', 'history'], ['files', '/admin/collections/private-files', 'lock']] as const).map(([k, href, icon]) => (
             <li key={k}>
-              <a href={href}><span className="ajf-area__icon"><Fa name={icon} size={16} /></span><span><strong>{t.set.items[k]![0]}</strong><small>{t.set.items[k]![1]}</small></span></a>
+              <a href={href}><span className="ajf-area__icon"><Fa name={icon} size={16} /></span><span><strong>{t.set.items[k]![0]}</strong></span></a>
+              <Help label={t.what}>{t.set.items[k]![1]}</Help>
             </li>
           ))}
         </ul>
@@ -622,8 +596,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
       <div className="ajf-dash" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <header className="ajf-dash__head">
           <div>
-            <h1>{t.hello}{userName ? `${lang === 'ar' ? '، ' : ', '}${userName}` : ''} {role && <span className="ajf-badge is-info">{t.roles[role]}</span>}</h1>
-            <p className="ajf-dash__role">{role && t.roleCan[role]}</p>
+            <h1>{t.hello}{userName ? `${lang === 'ar' ? '، ' : ', '}${userName}` : ''} {role && <><span className="ajf-badge is-info">{t.roles[role]}</span><Help label={t.what}>{t.roleCan[role]}</Help></>}</h1>
           </div>
           <p className="ajf-dash__date">{today}</p>
           <a className="ajf-btn ajf-btn--quiet" href={`/${lang}`} target="_blank" rel="noopener noreferrer"><Fa name="external" size={13} /> {t.site}</a>

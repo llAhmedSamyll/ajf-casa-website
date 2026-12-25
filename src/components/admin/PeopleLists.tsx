@@ -6,7 +6,7 @@ import { personKind } from '../../lib/people.ts'
 import { membershipNumber } from '../../lib/volunteerProfile.ts'
 import { ViewFileLink } from '../FileViewer.tsx'
 import { ActionButton, NoteAction } from './DashboardUI.tsx'
-import { DataList, Status } from './DashList.tsx'
+import { DataList, IconLink, Status } from './DashList.tsx'
 
 type L = 'ar' | 'fr'
 export type Person = {
@@ -18,7 +18,7 @@ export type Counts = Record<number, { all: number; waiting: number }>
 
 export const peopleCopy = {
   ar: {
-    edit: 'تعديل', open: 'فتح السجل', none: '—',
+    edit: 'تعديل', open: 'فتح السجل', none: '—', noMatch: (q: string) => `لا أحد يطابق «${q}» في هذه القائمة.`,
     kind: { volunteer: 'متطوع', member: 'عضو منخرط', both: 'عضو منخرط ومتطوع', volunteerApplyingForMembership: 'متطوع · طلب انخراط' } as Record<string, string>,
     v: {
       cols: { person: 'المتطوع', kind: 'الصفة', apps: 'طلبات التطوع', hours: 'ساعات التطوع', since: 'سجّل في', account: 'الحساب' },
@@ -38,11 +38,11 @@ export const peopleCopy = {
       pay: (y: number) => `تسجيل أداء ${y}`, payQ: (y: number) => `أدى هذا العضو واجب ${y} (100 درهم)؟`, payMsg: 'يُسجَّل الأداء في ملفه ويراه في حسابه.', payDone: 'سُجّل الأداء.',
       allow: 'السماح بتعديل واحد', allowQ: 'السماح له بتعديل استمارته مرة واحدة؟', allowMsg: 'تُفتح الاستمارة له، ثم تُقفل تلقائيًا بعد أن يحفظ.', allowed: 'سُمح بتعديل واحد.',
       keep: 'إبقاؤها مقفلة', keepQ: 'رفض طلب التعديل؟', keepMsg: 'تبقى الاستمارة مقفلة كما هي.', kept: 'بقيت الاستمارة مقفلة.',
-      empty: 'لا يوجد أعضاء منخرطون هنا بعد.', emptyReq: 'لا توجد طلبات انخراط تنتظر الموافقة.', emptyEdits: 'لا توجد طلبات تعديل.', emptyReturned: 'لا توجد استمارات أُعيدت للتصحيح.', emptyFormer: 'لا يوجد أعضاء سابقون.',
+      empty: 'لا أعضاء منخرطون بعد.', emptyReq: 'لا طلبات انخراط الآن.', emptyEdits: 'لا توجد طلبات تعديل.', emptyReturned: 'لا توجد استمارات أُعيدت للتصحيح.', emptyFormer: 'لا يوجد أعضاء سابقون.',
     },
   },
   fr: {
-    edit: 'Modifier', open: 'Ouvrir la fiche', none: '—',
+    edit: 'Modifier', open: 'Ouvrir la fiche', none: '—', noMatch: (q: string) => `Personne ne correspond à « ${q} » dans cette liste.`,
     kind: { volunteer: 'Bénévole', member: 'Membre adhérent', both: 'Membre et bénévole', volunteerApplyingForMembership: 'Bénévole · adhésion demandée' } as Record<string, string>,
     v: {
       cols: { person: 'Bénévole', kind: 'Statut', apps: 'Candidatures', hours: 'Heures de bénévolat', since: 'Inscrit le', account: 'Compte' },
@@ -62,7 +62,7 @@ export const peopleCopy = {
       pay: (y: number) => `Cotisation ${y} réglée`, payQ: (y: number) => `Ce membre a réglé la cotisation ${y} (100 MAD) ?`, payMsg: 'Le règlement est noté dans son dossier et visible dans son espace.', payDone: 'Règlement enregistré.',
       allow: 'Autoriser une modification', allowQ: 'Autoriser une modification du formulaire ?', allowMsg: 'Le formulaire s’ouvre pour la personne, puis se verrouille dès l’enregistrement.', allowed: 'Une modification est autorisée.',
       keep: 'Garder verrouillé', keepQ: 'Refuser la demande de modification ?', keepMsg: 'Le formulaire reste verrouillé tel quel.', kept: 'Le formulaire reste verrouillé.',
-      empty: 'Aucun membre adhérent ici pour l’instant.', emptyReq: 'Aucune demande d’adhésion à valider.', emptyEdits: 'Aucune demande de modification.', emptyReturned: 'Aucun formulaire renvoyé pour correction.', emptyFormer: 'Aucun ancien membre.',
+      empty: 'Aucun membre adhérent ici pour l’instant.', emptyReq: 'Aucune demande d’adhésion pour l’instant.', emptyEdits: 'Aucune demande de modification.', emptyReturned: 'Aucun formulaire renvoyé pour correction.', emptyFormer: 'Aucun ancien membre.',
     },
   },
 }
@@ -80,13 +80,13 @@ function Kind({ lang, person, volunteers }: { lang: L; person: Person; volunteer
 }
 
 /** Volunteers only: volunteering facts and actions. No fee, no card, no membership buttons. */
-export function VolunteerList({ lang, people, counts, caption }: { lang: L; people: Person[]; counts: Counts; caption: string }) {
+export function VolunteerList({ lang, people, counts, caption, q }: { lang: L; people: Person[]; counts: Counts; caption: string; q?: string }) {
   const c = peopleCopy[lang], t = c.v
   return (
     <DataList
       caption={caption}
       columns={[{ key: 'p', label: t.cols.person }, { key: 'kind', label: t.cols.kind }, { key: 'apps', label: t.cols.apps }, { key: 'hours', label: t.cols.hours }, { key: 'since', label: t.cols.since }]}
-      empty={<p>{t.empty}</p>}
+      empty={<p>{q ? c.noMatch(q) : t.empty}</p>}
       rows={people.map((v) => {
         const n = counts[v.id] ?? { all: 0, waiting: 0 }
         return {
@@ -98,12 +98,12 @@ export function VolunteerList({ lang, people, counts, caption }: { lang: L; peop
           },
           actions: (
             <>
-              <a className="ajf-btn" href={record(v.id)}><Fa name="pen" size={14} /> {c.edit}</a>
-              {!v.emailVerifiedAt && <ActionButton lang={lang} icon="mailCheck" label={t.confirmEmail} request={{ url: `/api/volunteers/${v.id}/confirm-email`, method: 'POST', body: {} }} success={t.emailDone} confirm={{ title: t.confirmEmailQ, message: t.confirmEmailMsg, confirm: t.confirmEmail }} />}
-              {n.all > 0 && <a className="ajf-btn ajf-btn--quiet" href={`/admin/collections/applications?where[or][0][and][0][volunteer][equals]=${v.id}`}>{t.seeApps}</a>}
+              <IconLink href={record(v.id)} icon="pen" label={c.edit} />
+              {!v.emailVerifiedAt && <ActionButton iconOnly lang={lang} icon="mailCheck" label={t.confirmEmail} request={{ url: `/api/volunteers/${v.id}/confirm-email`, method: 'POST', body: {} }} success={t.emailDone} confirm={{ title: t.confirmEmailQ, message: t.confirmEmailMsg, confirm: t.confirmEmail }} />}
+              {n.all > 0 && <IconLink href={`/admin/collections/applications?where[or][0][and][0][volunteer][equals]=${v.id}`} icon="clipboard" label={t.seeApps} />}
               {v.accountStatus === 'suspended'
-                ? <ActionButton lang={lang} tone="primary" icon="unlock" label={t.activate} request={{ url: `/api/volunteers/${v.id}`, body: { accountStatus: 'active' } }} success={t.activated} />
-                : <ActionButton lang={lang} tone="quiet" icon="lock" label={t.suspend} request={{ url: `/api/volunteers/${v.id}`, body: { accountStatus: 'suspended' } }} success={t.suspendedDone} confirm={{ title: t.suspendQ, message: t.suspendMsg, confirm: t.suspend, danger: true }} />}
+                ? <ActionButton iconOnly lang={lang} tone="primary" icon="unlock" label={t.activate} request={{ url: `/api/volunteers/${v.id}`, body: { accountStatus: 'active' } }} success={t.activated} />
+                : <ActionButton iconOnly lang={lang} tone="quiet" icon="lock" label={t.suspend} request={{ url: `/api/volunteers/${v.id}`, body: { accountStatus: 'suspended' } }} success={t.suspendedDone} confirm={{ title: t.suspendQ, message: t.suspendMsg, confirm: t.suspend, danger: true }} />}
             </>
           ),
         }
@@ -113,13 +113,13 @@ export function VolunteerList({ lang, people, counts, caption }: { lang: L; peop
 }
 
 /** Approved members only: member file, form, yearly fee. */
-export function MemberList({ lang, people, both, caption, former = false }: { lang: L; people: Person[]; both: Set<number>; caption: string; former?: boolean }) {
+export function MemberList({ lang, people, both, caption, former = false, q }: { lang: L; people: Person[]; both: Set<number>; caption: string; former?: boolean; q?: string }) {
   const c = peopleCopy[lang], t = c.m, y = thisYear()
   return (
     <DataList
       caption={caption}
       columns={[{ key: 'p', label: t.cols.person }, { key: 'since', label: t.cols.since }, { key: 'fee', label: t.cols.fee }, { key: 'id', label: t.cols.id }, { key: 'also', label: t.cols.also }]}
-      empty={<p>{former ? t.emptyFormer : t.empty}</p>}
+      empty={<p>{q ? c.noMatch(q) : former ? t.emptyFormer : t.empty}</p>}
       rows={people.map((v) => ({
         id: v.id, title: who(v), sub: <><bdi dir="ltr">{membershipNumber(v.id)}</bdi> · <bdi dir="ltr">{localPhone(v)}</bdi></>,
         cells: {
@@ -130,9 +130,9 @@ export function MemberList({ lang, people, both, caption, former = false }: { la
         },
         actions: (
           <>
-            <ViewFileLink className="ajf-btn" url={memberPath(v.id)} name={`${t.file} — ${who(v)}`} kind="page" printable><Fa name="folder" size={15} /> {t.file}</ViewFileLink>
-            {!former && (v.feePaidYear ?? 0) < y && <ActionButton lang={lang} tone="primary" icon="check" label={t.pay(y)} request={{ url: `/api/volunteers/${v.id}`, body: { feePaidYear: y } }} success={t.payDone} confirm={{ title: t.payQ(y), message: t.payMsg, confirm: t.pay(y) }} />}
-            <a className="ajf-btn ajf-btn--quiet" href={record(v.id)}><Fa name="pen" size={14} /> {c.edit}</a>
+            <ViewFileLink className="ajf-icon" tip={t.file} url={memberPath(v.id)} name={`${t.file} — ${who(v)}`} kind="page" printable><Fa name="folder" size={16} /></ViewFileLink>
+            {!former && (v.feePaidYear ?? 0) < y && <ActionButton iconOnly lang={lang} tone="primary" icon="check" label={t.pay(y)} request={{ url: `/api/volunteers/${v.id}`, body: { feePaidYear: y } }} success={t.payDone} confirm={{ title: t.payQ(y), message: t.payMsg, confirm: t.pay(y) }} />}
+            <IconLink href={record(v.id)} icon="pen" label={c.edit} />
           </>
         ),
       }))}
@@ -141,13 +141,13 @@ export function MemberList({ lang, people, both, caption, former = false }: { la
 }
 
 /** Membership requests waiting for a decision, or returned for correction. */
-export function MembershipRequests({ lang, people, caption, returned = false }: { lang: L; people: Person[]; caption: string; returned?: boolean }) {
+export function MembershipRequests({ lang, people, caption, returned = false, q }: { lang: L; people: Person[]; caption: string; returned?: boolean; q?: string }) {
   const c = peopleCopy[lang], t = c.m
   return (
     <DataList
       caption={caption}
       columns={[{ key: 'p', label: t.req.person }, { key: 'sent', label: t.req.sent }, ...(returned ? [{ key: 'note', label: t.req.note }] : [{ key: 'fee', label: t.req.fee }, { key: 'id', label: t.req.id }])]}
-      empty={<p>{returned ? t.emptyReturned : t.emptyReq}</p>}
+      empty={<p>{q ? c.noMatch(q) : returned ? t.emptyReturned : t.emptyReq}</p>}
       rows={people.map((v) => ({
         id: v.id, title: who(v), sub: <bdi dir="ltr">{localPhone(v)}</bdi>,
         cells: {
@@ -157,11 +157,11 @@ export function MembershipRequests({ lang, people, caption, returned = false }: 
         },
         actions: (
           <>
-            <ActionButton lang={lang} tone="primary" icon="check" label={t.approve} request={{ url: `/api/volunteers/${v.id}/membership`, method: 'POST', body: { decision: 'approve' } }} success={t.approved} confirm={{ title: t.approveQ, message: t.approveMsg, confirm: t.approve }} />
-            {!returned && <NoteAction lang={lang} icon="undo" label={t.ret} placeholder={t.retNote} submit={t.retSend} success={t.returned} request={{ url: `/api/volunteers/${v.id}/membership`, method: 'POST', body: { decision: 'return' } }} />}
-            <ViewFileLink className="ajf-btn ajf-btn--quiet" url={memberPath(v.id)} name={`${t.formFile} — ${who(v)}`} kind="page" printable><Fa name="folder" size={15} /> {t.formFile}</ViewFileLink>
-            <ViewFileLink className="ajf-btn ajf-btn--quiet" url={`${memberPath(v.id)}/form`} name={`${t.form} — ${who(v)}`} kind="page" printable><Fa name="print" size={15} /> {t.form}</ViewFileLink>
-            <a className="ajf-btn ajf-btn--quiet" href={record(v.id)}><Fa name="pen" size={14} /> {c.edit}</a>
+            <ActionButton iconOnly lang={lang} tone="primary" icon="check" label={t.approve} request={{ url: `/api/volunteers/${v.id}/membership`, method: 'POST', body: { decision: 'approve' } }} success={t.approved} confirm={{ title: t.approveQ, message: t.approveMsg, confirm: t.approve }} />
+            {!returned && <NoteAction iconOnly lang={lang} icon="undo" label={t.ret} placeholder={t.retNote} submit={t.retSend} success={t.returned} request={{ url: `/api/volunteers/${v.id}/membership`, method: 'POST', body: { decision: 'return' } }} />}
+            <ViewFileLink className="ajf-icon" tip={t.formFile} url={memberPath(v.id)} name={`${t.formFile} — ${who(v)}`} kind="page" printable><Fa name="folder" size={16} /></ViewFileLink>
+            <ViewFileLink className="ajf-icon" tip={t.form} url={`${memberPath(v.id)}/form`} name={`${t.form} — ${who(v)}`} kind="page" printable><Fa name="print" size={16} /></ViewFileLink>
+            <IconLink href={record(v.id)} icon="pen" label={c.edit} />
           </>
         ),
       }))}
@@ -170,21 +170,21 @@ export function MembershipRequests({ lang, people, caption, returned = false }: 
 }
 
 /** People asking to change their locked membership form. */
-export function EditRequests({ lang, people, caption }: { lang: L; people: Person[]; caption: string }) {
+export function EditRequests({ lang, people, caption, q }: { lang: L; people: Person[]; caption: string; q?: string }) {
   const c = peopleCopy[lang], t = c.m
   return (
     <DataList
       caption={caption}
       columns={[{ key: 'p', label: t.req.person }, { key: 'asked', label: t.req.asked }, { key: 'reason', label: t.req.reason }]}
-      empty={<p>{t.emptyEdits}</p>}
+      empty={<p>{q ? c.noMatch(q) : t.emptyEdits}</p>}
       rows={people.map((v) => ({
         id: v.id, title: who(v), sub: <Kind lang={lang} person={v} volunteers={false} />,
         cells: { asked: day(lang, v.editRequestedAt), reason: v.editRequestNote || '—' },
         actions: (
           <>
-            <ActionButton lang={lang} tone="primary" icon="unlock" label={t.allow} request={{ url: `/api/volunteers/${v.id}`, body: { editStatus: 'approved' } }} success={t.allowed} confirm={{ title: t.allowQ, message: t.allowMsg, confirm: t.allow }} />
-            <ActionButton lang={lang} icon="lock" label={t.keep} request={{ url: `/api/volunteers/${v.id}`, body: { editStatus: 'locked' } }} success={t.kept} confirm={{ title: t.keepQ, message: t.keepMsg, confirm: t.keep }} />
-            <a className="ajf-btn ajf-btn--quiet" href={record(v.id)}><Fa name="pen" size={14} /> {c.edit}</a>
+            <ActionButton iconOnly lang={lang} tone="primary" icon="unlock" label={t.allow} request={{ url: `/api/volunteers/${v.id}`, body: { editStatus: 'approved' } }} success={t.allowed} confirm={{ title: t.allowQ, message: t.allowMsg, confirm: t.allow }} />
+            <ActionButton iconOnly lang={lang} icon="lock" label={t.keep} request={{ url: `/api/volunteers/${v.id}`, body: { editStatus: 'locked' } }} success={t.kept} confirm={{ title: t.keepQ, message: t.keepMsg, confirm: t.keep }} />
+            <IconLink href={record(v.id)} icon="pen" label={c.edit} />
           </>
         ),
       }))}

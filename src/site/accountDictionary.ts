@@ -9,8 +9,8 @@ const ar = {
     dashboard: 'لوحة التحكم', signingOut: 'جارٍ تسجيل الخروج…',
   },
   chooser: {
-    title: 'تسجيل الدخول', lead: 'اختر نوع حسابك للمتابعة.', back: 'تغيير نوع الحساب',
-    volunteer: { title: 'متطوع أو عضو منخرط', text: 'حسابك الشخصي: طلبات التطوع والساعات والشهادات، وبطاقة العضوية إن كنت منخرطًا.' },
+    title: 'تسجيل الدخول', back: 'رجوع', what: 'شرح',
+    volunteer: { title: 'متطوع أو عضو', text: 'حسابك الشخصي: طلبات التطوع والساعات والشهادات، وبطاقة العضوية إن كنت منخرطًا.' },
     admin: { title: 'فريق الجمعية', text: 'لوحة التحكم، للمسؤولين فقط.' },
   },
   login: {
@@ -33,8 +33,8 @@ const ar = {
   },
   reset: { title: 'كلمة مرور جديدة', submit: 'حفظ ودخول', invalid: 'الرابط غير صالح أو منتهي.' },
   verify: {
-    title: 'أكّد بريدك الإلكتروني', text: 'التأكيد إلزامي قبل المشاركة في أي نشاط. افتح الرسالة التي أرسلناها إلى:', textNew: 'التأكيد إلزامي قبل المشاركة في أي نشاط. اطلب الرابط وسيصلك على:',
-    send: 'أرسل رابط التأكيد', again: 'إعادة إرسال الرابط', check: 'أكّدت بريدي', spam: 'لم تجد الرسالة؟ راجع البريد غير المرغوب فيه.', change: 'تغيير البريد',
+    title: 'أكّد بريدك', text: 'التأكيد إلزامي قبل المشاركة في أي نشاط. افتح الرسالة التي أرسلناها إلى:', textNew: 'التأكيد إلزامي قبل المشاركة في أي نشاط. اطلب الرابط وسيصلك على:',
+    send: 'أرسل الرابط', again: 'إعادة الإرسال', check: 'أكّدته', what: 'لماذا وكيف؟', spam: 'لم تجد الرسالة؟ راجع البريد غير المرغوب فيه.', change: 'تغيير البريد',
     codes: { sent: 'أُرسل الرابط. افتح بريدك واضغط «تأكيد بريدي».', already: 'بريدك مؤكد.', wait: 'أرسلنا الرابط قبل لحظات. انتظر دقيقة ثم أعد المحاولة.', failed: 'تعذّر إرسال الرسالة. حاول بعد قليل.', signin: 'انتهت الجلسة. سجّل الدخول من جديد.', notYet: 'لم يُؤكَّد البريد بعد. افتح الرابط في الرسالة أولًا.', unavailable: 'إرسال البريد غير مفعّل بعد. تواصل مع الجمعية لتأكيد بريدك.' } as Record<string, string>,
     contact: 'تواصل مع الجمعية', confirmed: 'البريد مؤكد',
     page: { title: 'تأكيد البريد الإلكتروني', working: 'جارٍ التأكيد…', ok: 'تم تأكيد بريدك', okText: 'اكتمل تسجيلك. يمكنك الآن التقديم على فرص التطوع.', browse: 'فرص التطوع', account: 'حسابي', expired: 'انتهت صلاحية الرابط', invalid: 'الرابط غير صالح', badText: 'ادخل إلى حسابك واطلب رابطًا جديدًا.', error: 'تعذّر الاتصال. أعد المحاولة.', retry: 'إعادة المحاولة' },
@@ -51,7 +51,7 @@ const ar = {
     doProfile: 'أكمل ملفي الآن', browse: 'تصفح فرص التطوع', back: 'العودة إلى الفرصة للتقديم', done: 'تم',
   },
   file: {
-    title: 'ملف الانخراط في الجمعية', lead: 'يُسلَّم لدى مقر الجمعية لتصبح عضوًا منخرطًا. تتحدث هذه القائمة تلقائيًا عند تسلّم كل وثيقة.',
+    title: 'ملف الانخراط في الجمعية', lead: 'يُسلَّم لدى مقر الجمعية. تتحدث هذه القائمة تلقائيًا عند تسلّم كل وثيقة.', bring: 'تُسلَّم لدى مقر الجمعية.',
     received: 'تم التسليم', pending: 'لم يُسلَّم بعد', paid: (y: string) => `مؤدى عن سنة ${y}`,
   },
   upload: {
@@ -79,7 +79,7 @@ const ar = {
   me: {
     title: 'معلومات المتطوع', lead: 'هذا كل ما تحتاجه لتتطوع وتقدّم على الفرص. لا يُشترط الانخراط ولا أداء أي واجب.',
     education: 'المستوى الدراسي', birthDate: 'تاريخ الازدياد', gender: 'الجنس', choose: 'اختر',
-    save: 'حفظ معلوماتي', saved: 'تم حفظ معلوماتك.', missing: 'أكمل هذه المعلومات لتتمكن من التقديم:',
+    save: 'حفظ معلوماتي', saved: 'تم حفظ معلوماتك.', missing: 'أكمل هذه المعلومات لتتمكن من التقديم:', required: 'خانة إلزامية', guardian: 'أنا دون 18 سنة، وولي أمري موافق على مشاركتي في أنشطة الجمعية.', guardianShort: 'موافقة ولي الأمر',
     locked: 'الاسم والبريد والمستوى الدراسي وتاريخ الازدياد جزء من استمارة انخراطك المرسلة، فهي مقفلة. لتغييرها اطلب التعديل من صفحة الاستمارة.',
     back: 'العودة إلى الفرصة للتقديم',
   },
@@ -134,7 +134,7 @@ const ar = {
     notFound: 'لا توجد شهادة بهذا الرمز.',
     pdfHint: 'في نافذة الطباعة اختر «حفظ بصيغة PDF». على آيفون: مشاركة ← حفظ في الملفات.', inApp: 'هذا المتصفح داخل التطبيق لا يحفظ PDF. افتح الصفحة في Chrome أو Safari (القائمة ⋮ ← فتح في المتصفح) ثم أعد المحاولة.',
   },
-  error: 'حدث خطأ، حاول مجددًا.',
+  error: 'حدث خطأ، حاول مجددًا.', loading: 'جارٍ التحميل…',
 }
 
 const fr: typeof ar = {
@@ -146,9 +146,9 @@ const fr: typeof ar = {
     dashboard: 'Tableau de bord', signingOut: 'Déconnexion…',
   },
   chooser: {
-    title: 'Se connecter', lead: 'Choisissez votre type de compte.', back: 'Changer de type de compte',
-    volunteer: { title: 'Bénévole ou membre adhérent', text: 'Votre espace : candidatures, heures et attestations, et votre carte si vous êtes membre.' },
-    admin: { title: 'Équipe de l’association', text: 'Tableau de bord, réservé aux responsables.' },
+    title: 'Se connecter', back: 'Retour', what: 'Explication',
+    volunteer: { title: 'Bénévole ou membre', text: 'Votre espace : candidatures, heures et attestations, et votre carte si vous êtes membre.' },
+    admin: { title: 'Équipe', text: 'Tableau de bord, réservé aux responsables.' },
   },
   login: {
     title: 'Connexion à mon espace', lead: 'Bénévoles et membres adhérents : même connexion, par e-mail ou téléphone.',
@@ -171,7 +171,7 @@ const fr: typeof ar = {
   reset: { title: 'Nouveau mot de passe', submit: 'Enregistrer et se connecter', invalid: 'Lien invalide ou expiré.' },
   verify: {
     title: 'Confirmez votre e-mail', text: 'La confirmation est obligatoire avant toute participation. Ouvrez le message envoyé à :', textNew: 'La confirmation est obligatoire avant toute participation. Demandez le lien, il arrivera à :',
-    send: 'Envoyer le lien', again: 'Renvoyer le lien', check: 'J’ai confirmé', spam: 'Rien reçu ? Regardez dans les courriers indésirables.', change: 'Changer d’e-mail',
+    send: 'Envoyer le lien', again: 'Renvoyer', check: 'C’est fait', what: 'Pourquoi et comment ?', spam: 'Rien reçu ? Regardez dans les courriers indésirables.', change: 'Changer d’e-mail',
     codes: { sent: 'Lien envoyé. Ouvrez votre messagerie et touchez « Confirmer mon e-mail ».', already: 'Votre e-mail est confirmé.', wait: 'Un lien vient d’être envoyé. Attendez une minute avant de recommencer.', failed: 'Le message n’est pas parti. Réessayez dans un moment.', signin: 'Session expirée. Reconnectez-vous.', notYet: 'Pas encore confirmé. Ouvrez d’abord le lien reçu par e-mail.', unavailable: 'L’envoi d’e-mails n’est pas encore activé. Contactez l’association pour faire confirmer votre adresse.' } as Record<string, string>,
     contact: 'Contacter l’association', confirmed: 'E-mail confirmé',
     page: { title: 'Confirmation de l’e-mail', working: 'Confirmation…', ok: 'Votre e-mail est confirmé', okText: 'Votre inscription est terminée. Vous pouvez postuler aux missions.', browse: 'Voir les missions', account: 'Mon espace', expired: 'Ce lien a expiré', invalid: 'Lien invalide', badText: 'Connectez-vous et demandez un nouveau lien.', error: 'Connexion impossible. Réessayez.', retry: 'Réessayer' },
@@ -188,7 +188,7 @@ const fr: typeof ar = {
     doProfile: 'Compléter mon profil', browse: 'Voir les missions', back: 'Revenir à la mission pour postuler', done: 'Fait',
   },
   file: {
-    title: 'Dossier d’adhésion', lead: 'À déposer au siège de l’association pour devenir membre adhérent. Cette liste se met à jour à la réception de chaque pièce.',
+    title: 'Dossier d’adhésion', lead: 'À déposer au siège. Cette liste se met à jour à la réception de chaque pièce.', bring: 'À déposer au siège de l’association.',
     received: 'Reçu', pending: 'À fournir', paid: (y: string) => `Réglée pour ${y}`,
   },
   upload: {
@@ -216,7 +216,7 @@ const fr: typeof ar = {
   me: {
     title: 'Informations de bénévole', lead: 'C’est tout ce qu’il faut pour être bénévole et postuler. Ni adhésion ni cotisation ne sont requises.',
     education: 'Niveau d’études', birthDate: 'Date de naissance', gender: 'Genre', choose: 'Choisir',
-    save: 'Enregistrer mes informations', saved: 'Vos informations sont enregistrées.', missing: 'Complétez ces informations pour pouvoir postuler :',
+    save: 'Enregistrer mes informations', saved: 'Vos informations sont enregistrées.', missing: 'Complétez ces informations pour pouvoir postuler :', required: 'champ obligatoire', guardian: 'J’ai moins de 18 ans et mon parent ou tuteur accepte que je participe aux activités de l’association.', guardianShort: 'accord du parent ou tuteur',
     locked: 'Le nom, l’e-mail, le niveau d’études et la date de naissance font partie de votre formulaire d’adhésion envoyé : ils sont verrouillés. Demandez une modification depuis le formulaire.',
     back: 'Revenir à la mission pour postuler',
   },
@@ -271,7 +271,7 @@ const fr: typeof ar = {
     notFound: 'Aucune attestation ne correspond à ce code.',
     pdfHint: 'Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF ». Sur iPhone : Partager → Enregistrer dans Fichiers.', inApp: 'Ce navigateur intégré à l’application n’enregistre pas les PDF. Ouvrez la page dans Chrome ou Safari (menu ⋮ → Ouvrir dans le navigateur), puis réessayez.',
   },
-  error: 'Une erreur est survenue, réessayez.',
+  error: 'Une erreur est survenue, réessayez.', loading: 'Chargement…',
 }
 
 export const accountDict = { ar, fr }

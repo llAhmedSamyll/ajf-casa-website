@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Where } from 'payload'
 
-import { DetailHero, FactsBar, ProjectCard } from '@/site/components/Blocks'
+import { HelpTip } from '@/components/HelpTip'
+import { DetailHero, FactsBar, joinHref, ProjectCard, TripDetails } from '@/site/components/Blocks'
 import { ShareButton } from '@/site/components/client'
 import { Gallery } from '@/site/components/Gallery'
 import { Icon } from '@/site/components/Icons'
@@ -46,14 +47,18 @@ export default async function ProjectPage({ params }: Props) {
   ])
   // Same domain first, then the most recent others, so the section is never a lone card.
   const relatedDocs = [...related.docs, ...others.docs.filter((o) => !related.docs.some((r) => r.id === o.id))].slice(0, 3)
-  const upcoming = next.docs[0]
+  // An ongoing project shows its own linked mission; otherwise the next open one.
+  const linked = project.state === 'ongoing' && project.opportunity && typeof project.opportunity === 'object' && project.opportunity.published && project.opportunity.title ? project.opportunity : null
+  const upcoming = linked ?? next.docs[0]
   const ongoing = project.state === 'ongoing'
-  const hasMain = hasText(project.body) || photos.length > 0
+  const hasTrip = Object.values({ ...project.trip }).some((x) => typeof x === 'string' && x.trim())
+  const hasMain = hasText(project.body) || photos.length > 0 || hasTrip
 
   const facts = [
     project.domain && { icon: domain, label: d.projects.domain, value: domainLabels[project.domain]?.[lang] },
     project.date && { icon: 'calendar', label: d.projects.date, value: <time dateTime={project.date}>{formatDate(lang, project.date)}</time> },
     project.location && { icon: 'pin', label: d.projects.place, value: project.location },
+    project.results && { icon: 'chart', label: d.projects.results, value: project.results },
     { icon: ongoing ? 'clock' : 'check', label: d.projects.status, value: ongoing ? d.projects.ongoing : d.projects.completed },
   ].filter(Boolean) as { icon: string; label: string; value: React.ReactNode }[]
 
@@ -77,6 +82,7 @@ export default async function ProjectPage({ params }: Props) {
       <section className="section-tight">
         <div className={`container detail-layout ${hasMain ? '' : 'detail-solo'}`}>
           {hasMain && <div className="detail-main">
+            <TripDetails lang={lang} trip={project.trip} />
             {hasText(project.body) && (
               <section aria-labelledby="about-project">
                 <h2 id="about-project" className="detail-h2">{d.projects.about}</h2>
@@ -102,8 +108,7 @@ export default async function ProjectPage({ params }: Props) {
             <div className="join-card">
               <div className="join-info">
               <span className="join-icon" aria-hidden="true"><Icon name="hand" size={26} /></span>
-              <h2>{d.projects.joinTitle}</h2>
-              <p>{d.projects.joinText}</p>
+              <h2>{d.projects.joinTitle} <HelpTip label={d.volunteer.what}>{d.projects.joinText}</HelpTip></h2>
               {upcoming && (
                 <Link className="join-next" href={href(lang, 'volunteer', upcoming.slug ?? '')}>
                   <span className="join-date" aria-hidden="true">
@@ -118,7 +123,7 @@ export default async function ProjectPage({ params }: Props) {
               )}
               </div>
               <div className="join-actions">
-                <Link className="btn btn-primary" href={href(lang, 'volunteer')}>{d.cta.volunteer}</Link>
+                <Link className="btn btn-primary" href={ongoing ? joinHref(lang, project) : href(lang, 'volunteer')}>{ongoing ? d.projects.join : d.cta.volunteer}</Link>
                 <Link className="btn btn-ghost" href={href(lang, 'donate')}><Icon name="heart" size={18} />{d.cta.donate}</Link>
               </div>
             </div>

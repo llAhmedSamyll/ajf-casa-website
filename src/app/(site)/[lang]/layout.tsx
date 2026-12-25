@@ -1,4 +1,5 @@
 import '../../fonts.css'
+import '../../ui.css'
 import '../site.css'
 
 import type { Metadata, Viewport } from 'next'
@@ -7,9 +8,10 @@ import type { ReactNode } from 'react'
 
 import { FileViewerHost } from '@/components/FileViewer'
 import { ArrivalRefresh } from '@/site/components/ArrivalRefresh'
-import { FloatingGuard, RevealOnScroll, ScrollState, ServiceWorker } from '@/site/components/client'
+import { FloatingGuard, PageProgress, RevealOnScroll, ScrollState, ServiceWorker } from '@/site/components/client'
 import { Footer, Header, WhatsAppFloat } from '@/site/components/Shell'
 import { getKeyedPages, getSettings } from '@/site/data'
+import { ta } from '@/site/accountDictionary'
 import { t } from '@/site/dictionary'
 import { dirOf, href, htmlLang, isLang, locales } from '@/site/i18n'
 
@@ -80,6 +82,7 @@ export default async function SiteLayout({ children, params }: Props) {
         <div className="launch" aria-hidden="true"><img src="/brand/logo-full.webp" alt="" width={960} height={698} fetchPriority="low" /></div>
         <a href="#main" className="skip-link">{d.skip}</a>
         <ScrollState />
+        <PageProgress label={ta(lang).loading} />
         <ArrivalRefresh />
         <RevealOnScroll />
         <ServiceWorker />

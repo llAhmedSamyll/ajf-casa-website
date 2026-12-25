@@ -1,5 +1,7 @@
 import type { BeforeListTableServerProps, Field } from 'payload'
 
+import { auditAction, auditCollection, auditSummary } from '../../lib/auditLabels.ts'
+import { moroccoDate } from '../../lib/moroccoTime.ts'
 import { Fa } from '../Fa.tsx'
 import { Status } from './DashList.tsx'
 
@@ -8,8 +10,8 @@ type Doc = Record<string, unknown> & { id: number | string }
 type Named = Field & { name: string; label?: unknown; options?: unknown; type: string; relationTo?: unknown }
 
 const t = {
-  ar: { edit: 'تعديل', sort: 'الترتيب', newest: 'الأحدث أولًا', empty: 'لا توجد عناصر تطابق البحث أو التصفية.', yes: 'نعم', no: 'لا', cards: 'القائمة' },
-  fr: { edit: 'Modifier', sort: 'Trier', newest: 'Plus récents d’abord', empty: 'Aucun élément ne correspond à la recherche ou aux filtres.', yes: 'Oui', no: 'Non', cards: 'Liste' },
+  ar: { edit: 'تعديل', view: 'عرض', sort: 'الترتيب', newest: 'الأحدث أولًا', empty: 'لا شيء هنا بعد.', noMatch: 'لا توجد نتيجة مطابقة.', clear: 'مسح البحث والتصفية', yes: 'نعم', no: 'لا', cards: 'القائمة', unset: 'غير محدد', noAlt: 'الوصف ناقص', holder: 'صاحب الحساب', auto: 'تلقائي' },
+  fr: { edit: 'Modifier', view: 'Voir', sort: 'Trier', newest: 'Plus récents d’abord', empty: 'Rien ici pour l’instant.', noMatch: 'Aucun résultat.', clear: 'Effacer la recherche et les filtres', yes: 'Oui', no: 'Non', cards: 'Liste', unset: 'Non précisé', noAlt: 'Description manquante', holder: 'Titulaire du compte', auto: 'Automatique' },
 }
 
 const text = (v: unknown, lang: L): string => {
@@ -42,7 +44,7 @@ function flatten(fields: Field[], out: Map<string, Named> = new Map()): Map<stri
  * — already searched, filtered, sorted and paginated by Payload's own controls above — are shown as cards
  * with the same visible columns and an Edit button. A small sort menu keeps sorting usable without the table.
  */
-export function ListCards({ data, collectionConfig, listPreferences, i18n, searchParams }: BeforeListTableServerProps) {
+export async function ListCards({ data, collectionConfig, listPreferences, i18n, searchParams, payload, user }: BeforeListTableServerProps) {
   const lang: L = i18n?.language === 'fr' ? 'fr' : 'ar'
   const c = t[lang]
   const fields = flatten(collectionConfig.fields as Field[])
@@ -57,12 +59,30 @@ export function ListCards({ data, collectionConfig, listPreferences, i18n, searc
     const f = fields.get(k)
     return text(f?.label, lang) || k
   }
-  const dateFmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-MA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Casablanca' })
+  const docs = (data?.docs ?? []) as Doc[]
+  // Related people and records come as numbers here: read their names once, so a card never shows a bare "#64".
+  const names = new Map<string, string>()
+  await Promise.all(shown.map(async (k) => {
+    const f = fields.get(k), to = f?.relationTo
+    if (!f || (f.type !== 'relationship' && f.type !== 'upload') || typeof to !== 'string') return
+    const ids = [...new Set(docs.map((d) => d[k]).filter((v): v is number => typeof v === 'number'))]
+    if (!ids.length) return
+    const key = payload.collections[to as 'users']?.config.admin.useAsTitle ?? 'id'
+    const found = await payload.find({ collection: to as 'users', where: { id: { in: ids } }, depth: 0, limit: ids.length, overrideAccess: false, user, locale: lang, fallbackLocale: 'ar', select: { [key]: true, ...(to === 'users' ? { name: true } : {}) } as never }).catch(() => null)
+    for (const r of (found?.docs ?? []) as unknown as Doc[]) names.set(`${k}:${r.id}`, String((to === 'users' && r.name) || r[key] || `#${r.id}`))
+  }))
   const value = (doc: Doc, k: string): string => {
     const v = doc[k]
-    if (v === null || v === undefined || v === '') return '—'
+    if (collectionConfig.slug === 'audit-logs') {
+      if (k === 'action') return auditAction(v, lang)
+      if (k === 'targetCollection') return `${auditCollection(v, lang)}${doc.targetId ? ` #${doc.targetId}` : ''}`
+      if (k === 'summary') return auditSummary(v, lang)
+      if (k === 'actorEmail' && !v) return doc.actorType === 'volunteer' ? c.holder : c.auto
+    }
+    if (v === null || v === undefined || v === '') return k === 'domain' || k === 'date' ? c.unset : k === 'alt' ? c.noAlt : '—'
     const f = fields.get(k)
-    if (k === 'createdAt' || k === 'updatedAt' || f?.type === 'date') { const d = new Date(String(v)); return Number.isNaN(d.getTime()) ? String(v) : dateFmt.format(d) }
+    if (names.has(`${k}:${v}`)) return names.get(`${k}:${v}`)!
+    if (k === 'createdAt' || k === 'updatedAt' || f?.type === 'date') return moroccoDate(lang, v, (collectionConfig.slug === 'audit-logs' && k === 'createdAt') || (f as unknown as { admin?: { date?: { pickerAppearance?: string } } })?.admin?.date?.pickerAppearance === 'dayAndTime')
     if (f?.type === 'checkbox' || typeof v === 'boolean') return v ? c.yes : c.no
     if (f?.type === 'select' || f?.type === 'radio') {
       const opts = (f.options ?? []) as ({ label?: unknown; value: string } | string)[]
@@ -81,6 +101,7 @@ export function ListCards({ data, collectionConfig, listPreferences, i18n, searc
   const cell = (doc: Doc, k: string) => {
     const type = fields.get(k)?.type, v = doc[k]
     if ((type === 'select' || type === 'radio') && typeof v === 'string' && TONES[v] && k !== 'domain') return <Status tone={TONES[v]!}>{value(doc, k)}</Status>
+    if (k === 'alt' && !v) return <Status tone="wait">{c.noAlt}</Status>
     if (k === 'published') return <Status tone={v ? 'ok' : 'off'}>{v ? c.yes : c.no}</Status>
     return value(doc, k)
   }
@@ -91,7 +112,6 @@ export function ListCards({ data, collectionConfig, listPreferences, i18n, searc
   const currentSort = typeof searchParams?.sort === 'string' ? searchParams.sort : ''
   const sortable = [titleKey, ...shown].filter((k): k is string => Boolean(k) && (k === 'createdAt' || k === 'updatedAt' || ['text', 'email', 'date', 'number', 'select', 'checkbox', 'radio'].includes(fields.get(k!)?.type ?? '')))
   const sortHref = (s: string) => { const p = new URLSearchParams(params); p.set('sort', s); return `?${p.toString()}` }
-  const docs = (data?.docs ?? []) as Doc[]
   const base = `/admin/collections/${collectionConfig.slug}`
 
   return (
@@ -111,7 +131,7 @@ export function ListCards({ data, collectionConfig, listPreferences, i18n, searc
         </details>
       )}
       {docs.length === 0 ? (
-        <p className="ajf-empty">{c.empty}</p>
+        <p className="ajf-empty">{searchParams?.search || searchParams?.where ? <>{c.noMatch} <a className="ajf-link" href={base}>{c.clear}</a></> : c.empty}</p>
       ) : (
         <ul className="ajf-cards" aria-label={c.cards}>
           {docs.map((doc) => {
@@ -128,7 +148,7 @@ export function ListCards({ data, collectionConfig, listPreferences, i18n, searc
                   </dl>
                 )}
                 <div className="ajf-actions">
-                  <a className="ajf-btn" href={`${base}/${doc.id}`}><Fa name="pen" size={14} /> {c.edit}</a>
+                  <a className="ajf-btn" href={`${base}/${doc.id}`}><Fa name={collectionConfig.slug === 'audit-logs' ? 'eye' : 'pen'} size={14} /> {collectionConfig.slug === 'audit-logs' ? c.view : c.edit}</a>
                 </div>
               </li>
             )
