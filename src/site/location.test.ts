@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { ASSOCIATION_MAP_PIN, mapLink } from './location.ts'
+import { ASSOCIATION_MAP_EMBED, ASSOCIATION_MAP_PIN, mapLink } from './location.ts'
 
 describe('mapLink', () => {
   it('uses the association pin first', () => {
@@ -26,5 +26,11 @@ describe('mapLink', () => {
     const url = new URL(mapLink('a&b=c#x?y', '')!)
     assert.equal(url.hostname, 'www.google.com')
     assert.equal(url.searchParams.get('query'), 'a&b=c#x?y')
+  })
+})
+
+describe('map on the contact page', () => {
+  it('is exactly the embed address supplied by the association', () => {
+    assert.equal(ASSOCIATION_MAP_EMBED, 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3194.749315668277!2d-7.576200300000001!3d33.56331900000001!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xda632d3200430db%3A0x282063eb649e4b70!2sAssociation%20Jeunesse%20De%20Future!5e1!3m2!1sar!2sae')
   })
 })

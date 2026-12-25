@@ -18,8 +18,8 @@ import { VIEWER_CSS, viewerScript } from './inlineViewer.ts'
  */
 type FileDoc = { url?: string | null } | number | null | undefined
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
-const label = (opts: Option[], v: unknown) => opts.find((o) => o.value === v)?.label.ar ?? (v ? String(v) : '')
-const numericDate = (v: unknown) =>
+export const label = (opts: Option[], v: unknown) => opts.find((o) => o.value === v)?.label.ar ?? (v ? String(v) : '')
+export const numericDate = (v: unknown) =>
   v ? new Intl.DateTimeFormat('fr-MA', { timeZone: 'Africa/Casablanca', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(String(v))) : ''
 
 const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.6l3 3L12.8 4.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -42,6 +42,7 @@ export function renderOfficialForm(v: MemberDoc, { memberUrl, lang = 'ar' }: { m
   const photo = v.photo && typeof v.photo === 'object' ? (v.photo as Exclude<FileDoc, number | null | undefined>).url : null
   const name = [v.firstName, v.familyName].filter(Boolean).join(' ') || String(v.fullName ?? '')
   // No account: the blank form offered to visitors (public/forms/ajf-casa-adhesion.pdf is this page printed).
+  // A member's own download is that same PDF with the answers added on top: lib/membershipPdf.ts.
   const ref = v.id ? `AJF-${String(v.id).padStart(5, '0')}` : ''
   const prior = v.priorMembership === 'yes' ? [v.priorMembershipWhen, v.priorMembershipName].filter(Boolean).join(' — ') : ''
   const signedOn = numericDate(v.membershipSubmittedAt ?? v.formConsentAt)

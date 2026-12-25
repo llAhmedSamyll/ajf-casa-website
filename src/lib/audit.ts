@@ -2,11 +2,11 @@ import type { PayloadRequest } from 'payload'
 
 export type AuditAction =
   | 'volunteer.registered' | 'volunteer.updated' | 'volunteer.deleted' | 'volunteer.nationalIdViewed'
-  | 'membership.submitted' | 'membership.approved' | 'membership.returned' | 'membership.changed' | 'membership.fileViewed'
+  | 'membership.submitted' | 'membership.approved' | 'membership.returned' | 'membership.changed' | 'membership.fileViewed' | 'membership.formDownloaded'
   | 'volunteer.emailVerified' | 'volunteer.emailVerifiedByTeam' | 'volunteer.passwordChanged' | 'volunteer.editRequested' | 'volunteer.editApproved' | 'volunteer.editRefused' | 'volunteer.editUsed' | 'volunteer.editLocked'
   | 'application.submitted' | 'application.statusChanged' | 'application.withdrawn'
   | 'attendance.scanned' | 'attendance.credited' | 'event.closed'
-  | 'retention.cleanup' | 'settings.changed'
+  | 'retention.cleanup' | 'settings.changed' | 'contact.sent'
 
 /**
  * Append-only record of who did what to personal data. Stores field NAMES that changed, never their

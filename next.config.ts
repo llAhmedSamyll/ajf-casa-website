@@ -13,6 +13,8 @@ const frenchSegments: Record<string, string> = {
 }
 
 const nextConfig: NextConfig = {
+  // Files the membership-form download reads from disk: they must travel with that function on the hosting.
+  outputFileTracingIncludes: { '/forms/membership': ['./public/forms/ajf-casa-adhesion.pdf', './src/assets/IBMPlexSansArabic-Bold.ttf'] },
   async headers() {
     const common = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },

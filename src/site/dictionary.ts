@@ -37,7 +37,7 @@ const ar = {
     time: 'التوقيت', tzNote: 'بتوقيت المغرب', domain: 'المجال', accepted: 'المقبولون', of: 'من', remaining: (n: string) => `الأماكن المتبقية: ${n}`, full: 'اكتمل العدد', fillLabel: 'نسبة امتلاء الأماكن',
     apply: 'سجّل اهتمامك', applyNote: 'سيراجع فريق الجمعية طلبك ويخبرك بالقرار في حسابك وعبر البريد.',
     applyMsg: (t: string) => `السلام عليكم، أرغب في التطوع في: ${t}`,
-    membership: { title: 'كن عضوًا منخرطًا', text: 'الانخراط اختياري ومنفصل عن التطوع: استمارة رسمية وواجب سنوي قدره 100 درهم يُؤدى بمقر الجمعية، ثم موافقة الجمعية. للتطوع فقط يكفي حساب بسيط.', online: 'ملء إلكتروني', pdf: 'الاستمارة PDF', docs: 'الوثائق المطلوبة' },
+    membership: { title: 'كن عضوًا منخرطًا', text: 'الانخراط اختياري ومنفصل عن التطوع: استمارة رسمية وواجب سنوي قدره 100 درهم يُؤدى بمقر الجمعية، ثم موافقة الجمعية. للتطوع فقط يكفي حساب بسيط.', online: 'ملء إلكتروني', pdf: 'الاستمارة PDF', myPdf: 'استمارتي PDF', docs: 'الوثائق المطلوبة' },
     archive: 'أنشطة منتهية', trip: 'تفاصيل القافلة', departure: 'الانطلاق', return: 'العودة', overnight: 'المبيت', costs: 'التكاليف', what: 'شرح',
     hoursUnit: (n: string) => arHours(Number(n.replace(/[^\d]/g, '')) || 0, n), placesUnit: (n: string) => `${n} متطوع`,
   },
@@ -47,7 +47,13 @@ const ar = {
   partners: { title: 'الشركاء', lead: 'نعتز بشراكاتنا التي تدعم عمل الشباب التطوعي.', empty: 'ستُنشر قائمة الشركاء قريبًا.', callTitle: 'مؤسستكم تريد دعم مبادراتنا؟', callText: 'تواصلوا معنا لبناء شراكة باتفاق مكتوب يخدم الصالح العام.', visit: 'زيارة الموقع' },
   contact: {
     title: 'تواصل معنا', lead: 'سؤال، اقتراح، أو رغبة في التطوع والشراكة؟ راسلونا وسنرد عليكم في أقرب وقت.',
-    whatsapp: 'واتساب', phone: 'الهاتف', email: 'البريد الإلكتروني', address: 'المقر', map: 'فتح في الخريطة', social: 'مواقع التواصل',
+    whatsapp: 'واتساب', phone: 'الهاتف', email: 'البريد الإلكتروني', address: 'المقر', mapTitle: 'موقع مقر الجمعية على خريطة Google', social: 'مواقع التواصل',
+    form: {
+      title: 'أرسل لنا رسالة', name: 'الاسم', subject: 'الموضوع', message: 'الرسالة', reply: 'لنرد عليك، اكتب رقم هاتفك أو بريدك داخل الرسالة.',
+      file: 'مرفق', fileHint: 'اختياري: ملف واحد PDF أو صورة، 3 ميغابايت كحد أقصى.', choose: 'اختيار ملف', remove: 'إزالة المرفق', send: 'إرسال', sending: 'جارٍ الإرسال…',
+      sent: 'أُرسلت رسالتك إلى الجمعية. شكرًا لتواصلك معنا.', again: 'إرسال رسالة أخرى',
+      errors: { name: 'اكتب اسمك (من 2 إلى 80 حرفًا).', subject: 'اكتب الموضوع (من 3 إلى 120 حرفًا).', message: 'اكتب رسالتك (من 10 إلى 3000 حرف).', fileSize: 'حجم المرفق يتجاوز 3 ميغابايت.', fileType: 'المرفق يجب أن يكون PDF أو صورة JPG أو PNG أو WebP.', network: 'تعذّر الاتصال. نصك ما زال هنا، أعد المحاولة.', other: 'لم تُرسل الرسالة. أعد المحاولة أو راسلنا على واتساب.' },
+    },
   },
   donate: {
     title: 'تبرعك يصل إلى من يحتاجه',
@@ -107,7 +113,7 @@ const fr: typeof ar = {
     time: 'Horaire', tzNote: 'heure du Maroc', domain: 'Domaine', accepted: 'Acceptés', of: 'sur', remaining: (n: string) => `Places restantes : ${n}`, full: 'Complet', fillLabel: 'Taux de remplissage',
     apply: 'Je suis intéressé·e', applyNote: 'L’équipe examinera votre candidature et vous informera dans votre espace et par e-mail.',
     applyMsg: (t: string) => `Bonjour, je souhaite participer comme bénévole à : ${t}`,
-    membership: { title: 'Devenir membre adhérent', text: 'L’adhésion est facultative et distincte du bénévolat : formulaire officiel et cotisation annuelle de 100 MAD réglée au siège, puis validation par l’association. Pour être bénévole, un simple compte suffit.', online: 'Remplir en ligne', pdf: 'Formulaire PDF', docs: 'Pièces à fournir' },
+    membership: { title: 'Devenir membre adhérent', text: 'L’adhésion est facultative et distincte du bénévolat : formulaire officiel et cotisation annuelle de 100 MAD réglée au siège, puis validation par l’association. Pour être bénévole, un simple compte suffit.', online: 'Remplir en ligne', pdf: 'Formulaire PDF', myPdf: 'Mon formulaire PDF', docs: 'Pièces à fournir' },
     archive: 'Missions terminées', trip: 'Détails de la caravane', departure: 'Départ', return: 'Retour', overnight: 'Hébergement', costs: 'Frais', what: 'Explication',
     hoursUnit: (n: string) => `${n} h`, placesUnit: (n: string) => `${n} bénévoles`,
   },
@@ -117,7 +123,13 @@ const fr: typeof ar = {
   partners: { title: 'Partenaires', lead: 'Nous sommes fiers des partenariats qui soutiennent l’action bénévole des jeunes.', empty: 'La liste des partenaires sera publiée prochainement.', callTitle: 'Votre institution souhaite soutenir nos initiatives ?', callText: 'Contactez-nous pour construire un partenariat par convention écrite au service de l’intérêt général.', visit: 'Visiter le site' },
   contact: {
     title: 'Contact', lead: 'Une question, une proposition, l’envie de bénévolat ou de partenariat ? Écrivez-nous, nous vous répondrons au plus vite.',
-    whatsapp: 'WhatsApp', phone: 'Téléphone', email: 'E-mail', address: 'Siège', map: 'Ouvrir dans la carte', social: 'Réseaux sociaux',
+    whatsapp: 'WhatsApp', phone: 'Téléphone', email: 'E-mail', address: 'Siège', mapTitle: 'Le siège de l’association sur Google Maps', social: 'Réseaux sociaux',
+    form: {
+      title: 'Envoyez-nous un message', name: 'Nom', subject: 'Objet', message: 'Message', reply: 'Pour recevoir une réponse, indiquez votre téléphone ou votre e-mail dans le message.',
+      file: 'Pièce jointe', fileHint: 'Facultatif : un seul fichier, PDF ou image, 3 Mo maximum.', choose: 'Choisir un fichier', remove: 'Retirer la pièce jointe', send: 'Envoyer', sending: 'Envoi…',
+      sent: 'Votre message est bien parti. Merci de nous avoir écrit.', again: 'Envoyer un autre message',
+      errors: { name: 'Indiquez votre nom (2 à 80 caractères).', subject: 'Indiquez l’objet (3 à 120 caractères).', message: 'Écrivez votre message (10 à 3000 caractères).', fileSize: 'La pièce jointe dépasse 3 Mo.', fileType: 'Pièce jointe : PDF ou image JPG, PNG, WebP.', network: 'Connexion impossible. Votre texte est toujours là, réessayez.', other: 'Le message n’est pas parti. Réessayez ou écrivez-nous sur WhatsApp.' },
+    },
   },
   donate: {
     title: 'Votre don parvient à ceux qui en ont besoin',

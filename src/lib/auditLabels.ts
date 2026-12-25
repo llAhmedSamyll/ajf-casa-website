@@ -19,6 +19,7 @@ export const auditActions: Record<string, [string, string]> = {
   'membership.returned': ['إرجاع استمارة', 'Formulaire renvoyé'],
   'membership.changed': ['تغيير حالة الانخراط', 'Adhésion modifiée'],
   'membership.fileViewed': ['فتح ملف عضو', 'Dossier ouvert'],
+  'membership.formDownloaded': ['تحميل استمارة معبأة', 'Formulaire rempli téléchargé'],
   'application.submitted': ['طلب تطوع جديد', 'Nouvelle candidature'],
   'application.statusChanged': ['تغيير حالة طلب', 'Statut modifié'],
   'application.withdrawn': ['سحب طلب', 'Candidature retirée'],
@@ -27,6 +28,7 @@ export const auditActions: Record<string, [string, string]> = {
   'event.closed': ['إغلاق نشاط', 'Mission clôturée'],
   'retention.cleanup': ['حذف بيانات قديمة', 'Nettoyage des données'],
   'settings.changed': ['تغيير الإعدادات', 'Réglages modifiés'],
+  'contact.sent': ['رسالة من نموذج التواصل', 'Message du formulaire de contact'],
 }
 const collections: Record<string, [string, string]> = {
   volunteers: ['الحسابات', 'Comptes'], applications: ['طلبات التطوع', 'Candidatures'], opportunities: ['فرص التطوع', 'Missions'], 'volunteer-settings': ['إعدادات التطوع', 'Réglages bénévolat'],
@@ -57,6 +59,7 @@ export function auditSummary(raw: unknown, lang: L): string {
   if (s.startsWith('fields: ')) return [...new Set(s.slice(8).split(', ').map((f) => fields[f]?.[i] ?? f))].join(ar ? '، ' : ', ')
   if (s.startsWith('member file')) return ar ? 'ملف العضو' : 'dossier du membre'
   if (s.startsWith('official form')) return ar ? 'الاستمارة الرسمية' : 'formulaire officiel'
+  if (s === 'with attachment') return ar ? 'مع مرفق' : 'avec pièce jointe'
   if (s === 'by the volunteer') return ar ? 'بطلب من صاحبه' : 'par son titulaire'
   const id = s.match(/^collectNationalId: (true|false|null|undefined)$/)
   if (id) return ar ? `جمع البطاقة الوطنية: ${id[1] === 'true' ? 'مفعّل' : 'متوقف'}` : `Collecte CIN : ${id[1] === 'true' ? 'activée' : 'arrêtée'}`

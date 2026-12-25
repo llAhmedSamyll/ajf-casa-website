@@ -5,6 +5,7 @@ import QRCode from 'qrcode'
 import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
 import { hasRole, isVolunteer } from '../lib/access.ts'
 import { attendanceToken, closeEndedOpportunities, closeOpportunity, QR_SHOWN_BEFORE_MS, qrVisible, scanAttendance, scanWindowOpen } from '../lib/attendance.ts'
+import { adminRecipients } from '../lib/adminRecipients.ts'
 import { audit } from '../lib/audit.ts'
 import { randomCode } from '../lib/crypto.ts'
 import { checkVerificationToken, readVerificationToken, RESEND_WAIT_MS, sendVerificationMail } from '../lib/emailVerification.ts'
@@ -107,18 +108,15 @@ export const applyEndpoint: Endpoint = {
           { url: `${siteUrl()}/ar/account`, urlFr: `${siteUrl()}/fr/account`, ar: 'متابعة طلباتي', fr: 'Suivre mes candidatures' },
         ),
       })
-    const site = await req.payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
-    const notify = rules.notifyEmail || process.env.ADMIN_NOTIFY_EMAIL || site.contactEmail
-    if (notify)
-      await sendMailSafe(req.payload.logger, {
-        to: notify,
-        subject: `طلب تطوع جديد ${reference} / Nouvelle candidature`,
-        html: bilingualHtml(
-          { title: 'طلب تطوع جديد', lines: [`${volunteer.fullName ?? ''} — ${opp.title?.ar ?? ''}`, `المرجع: ${reference}`] },
-          { title: 'Nouvelle candidature', lines: [`${volunteer.fullName ?? ''} — ${opp.title?.fr ?? ''}`, `Référence : ${reference}`] },
-          { url: `${siteUrl()}/admin/collections/applications/${application.id}`, ar: 'فتح الطلب', fr: 'Ouvrir la candidature' },
-        ),
-      })
+    await sendMailSafe(req.payload.logger, {
+      to: adminRecipients(rules.notifyEmail),
+      subject: `طلب تطوع جديد ${reference} / Nouvelle candidature`,
+      html: bilingualHtml(
+        { title: 'طلب تطوع جديد', lines: [`${volunteer.fullName ?? ''} — ${opp.title?.ar ?? ''}`, `المرجع: ${reference}`] },
+        { title: 'Nouvelle candidature', lines: [`${volunteer.fullName ?? ''} — ${opp.title?.fr ?? ''}`, `Référence : ${reference}`] },
+        { url: `${siteUrl()}/admin/collections/applications/${application.id}`, ar: 'فتح الطلب', fr: 'Ouvrir la candidature' },
+      ),
+    })
     return Response.json({ application: { id: application.id, reference, status: 'submitted' } }, { status: 201 })
   },
 }
@@ -260,18 +258,15 @@ export const requestEditEndpoint: Endpoint = {
       req,
     })
     const rules = await getVolunteerRules(req.payload)
-    const to = rules.notifyEmail || process.env.ADMIN_NOTIFY_EMAIL
-    if (to) {
-      await sendMailSafe(req.payload.logger, {
-        to,
-        subject: `طلب تعديل استمارة / Demande de modification — ${me.fullName ?? vid}`,
-        html: bilingualHtml(
-          { title: 'طلب تعديل استمارة الانخراط', lines: [`${me.fullName ?? ''} يطلب تعديل استمارته.`, note ? `السبب: ${note}` : ''].filter(Boolean) },
-          { title: 'Demande de modification du formulaire', lines: [`${me.fullName ?? ''} demande à modifier son formulaire.`, note ? `Motif : ${note}` : ''].filter(Boolean) },
-          { url: `${siteUrl()}/admin/collections/volunteers/${vid}`, ar: 'فتح الملف', fr: 'Ouvrir la fiche' },
-        ),
-      })
-    }
+    await sendMailSafe(req.payload.logger, {
+      to: adminRecipients(rules.notifyEmail),
+      subject: `طلب تعديل استمارة / Demande de modification — ${me.fullName ?? vid}`,
+      html: bilingualHtml(
+        { title: 'طلب تعديل استمارة الانخراط', lines: [`${me.fullName ?? ''} يطلب تعديل استمارته.`, note ? `السبب: ${note}` : ''].filter(Boolean) },
+        { title: 'Demande de modification du formulaire', lines: [`${me.fullName ?? ''} demande à modifier son formulaire.`, note ? `Motif : ${note}` : ''].filter(Boolean) },
+        { url: `${siteUrl()}/admin/collections/volunteers/${vid}`, ar: 'فتح الملف', fr: 'Ouvrir la fiche' },
+      ),
+    })
     return Response.json({ editStatus: 'requested' })
   },
 }

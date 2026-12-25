@@ -581,9 +581,8 @@ a.card:hover .card-media img { transform: scale(1.04); }
 .faq-location { display: flex; gap: 14px; align-items: flex-start; max-width: 860px; margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .faq-location strong { display: block; }
 .faq-location p { margin: 2px 0 8px; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
-.faq-location .link-arrow, .contact-map .link-arrow { flex-wrap: wrap; min-height: 44px; }
-.contact-map { display: block; margin-top: 6px; }
-[dir='rtl'] .faq-location .link-arrow svg:first-child, [dir='rtl'] .contact-map .link-arrow svg:first-child { transform: none; }
+.faq-location .link-arrow { flex-wrap: wrap; min-height: 44px; }
+[dir='rtl'] .faq-location .link-arrow svg:first-child { transform: none; }
 
 /* ---------- Inner pages ---------- */
 .page-hero { position: relative; isolation: isolate; overflow: hidden; color: var(--band-text); padding-block: clamp(18px, 2.6vw, 34px); background: var(--band-bg); border-bottom: 1px solid var(--band-line); }
@@ -1482,3 +1481,21 @@ html.is-embedded main { padding-top: 0; }
 
 /* The side card fills its column, and its buttons fill the card. */
 .detail-aside .join-card { max-width: none; justify-items: stretch; }
+
+/* Contact page: ways to reach us and the map on one side, the message form on the other (one column on phones). */
+.contact-layout { display: grid; gap: 22px; align-items: start; }
+.contact-ways { display: grid; gap: 10px; min-width: 0; }
+.contact-map { aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.contact-map iframe { display: block; width: 100%; height: 100%; border: 0; }
+.contact-form { min-width: 0; padding: clamp(14px, 2.2vw, 22px); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.contact-form h2 { margin: 0 0 10px; font-size: 1.2rem; }
+.contact-form textarea { min-height: 150px; }
+.contact-form .btn { justify-self: start; }
+.contact-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.contact-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.contact-file input:focus-visible + .btn { outline: 3px solid var(--focus); outline-offset: 2px; }
+.contact-file-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.contact-sent { display: grid; justify-items: start; gap: 12px; }
+.mf-pdf { margin: 12px 0 0; }
+@media (min-width: 900px) { .contact-layout { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .contact-form > .form > .btn { width: 100%; } }

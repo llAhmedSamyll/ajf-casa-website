@@ -107,7 +107,7 @@ export default async function Account({ params, searchParams }: Props) {
           ))}
         </ol>
       </section>
-      <MembershipFile lang={lang} status={{ filePhotos: me.filePhotos, fileIdCopy: me.fileIdCopy, fileForm: me.fileForm, feePaidYear: me.feePaidYear }} compact />
+      <MembershipFile lang={lang} status={{ filePhotos: me.filePhotos, fileIdCopy: me.fileIdCopy, fileForm: me.fileForm, feePaidYear: me.feePaidYear }} compact pdf={isMember} />
     </>
   )
   const year = new Date().getFullYear()

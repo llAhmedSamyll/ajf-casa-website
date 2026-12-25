@@ -20,6 +20,7 @@ import {
   applyEndpoint, attendanceCloseEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, dailyJobEndpoint,
   changePasswordEndpoint, confirmEmailEndpoint, deleteAccountEndpoint, mailTestEndpoint, membershipDecisionEndpoint, sendVerificationEndpoint, verifyEmailEndpoint, myPassEndpoint, requestEditEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
 } from './endpoints/volunteer.ts'
+import { contactEndpoint } from './endpoints/contact.ts'
 import { decorateCollection, decorateGlobal } from './lib/adminUi.ts'
 import { resendAdapter } from './lib/mail.ts'
 import { readEnv } from './lib/env.ts'
@@ -74,7 +75,7 @@ export default buildConfig({
     { ...Volunteers, endpoints: [changePasswordEndpoint, deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint, verifyEmailEndpoint, sendVerificationEndpoint, confirmEmailEndpoint] },
     VolunteerFiles, Users, AuditLogs,
   ].map(decorateCollection),
-  endpoints: [volunteerConfigEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceCloseEndpoint, dailyJobEndpoint, mailTestEndpoint],
+  endpoints: [volunteerConfigEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceCloseEndpoint, dailyJobEndpoint, mailTestEndpoint, contactEndpoint],
   email: resendAdapter(),
   globals: [SiteSettings, DonationSettings, VolunteerSettings].map(decorateGlobal),
   editor: lexicalEditor(),

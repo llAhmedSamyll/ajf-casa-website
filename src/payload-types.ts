@@ -1305,7 +1305,7 @@ export interface VolunteerSetting {
   collectNationalId?: boolean | null;
   nationalIdDeclared?: boolean | null;
   /**
-   * اختياري. وإلا يُستعمل البريد العمومي للجمعية.
+   * اختياري. تصل الإشعارات دائمًا إلى بريدَي الإدارة، ويُضاف إليهما هذا البريد.
    */
   notifyEmail?: string | null;
   keepClosedApplicationsMonths?: number | null;

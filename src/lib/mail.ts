@@ -7,18 +7,18 @@ import type { EmailAdapter } from 'payload'
  *   RESEND_API_KEY=re_…            (Resend > API keys; the sending domain must be verified there)
  *   MAIL_FROM="AJF CASA <no-reply@your-domain>"
  *   RESEND_BASE_URL=…             (optional, same name as in Resend's own tools; only for tests)
- *   ADMIN_NOTIFY_EMAIL=…          (optional: who receives "new application"; else the public e-mail in Site settings)
+ *   ADMIN_NOTIFY_EMAIL=…          (optional: one more address for the team's notices, added to the two in lib/adminRecipients.ts)
  */
 export const mailConfigured = () => Boolean(process.env.RESEND_API_KEY?.trim() && process.env.MAIL_FROM?.trim())
 
-export async function sendMail(msg: { to: string | string[]; subject: string; html: string; text?: string; replyTo?: string }) {
+export async function sendMail(msg: { to: string | string[]; subject: string; html: string; text?: string; replyTo?: string; attachments?: { filename: string; content: string }[]; timeoutMs?: number }) {
   if (!mailConfigured()) return { skipped: true as const }
   const base = (process.env.RESEND_BASE_URL?.trim() || 'https://api.resend.com').replace(/\/+$/, '')
   const res = await fetch(`${base}/emails`, {
     method: 'POST',
-    signal: AbortSignal.timeout(8000), // a slow provider must not hold up the page
+    signal: AbortSignal.timeout(msg.timeoutMs ?? 8000), // a slow provider must not hold up the page
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.MAIL_FROM!.trim(), to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, reply_to: msg.replyTo }),
+    body: JSON.stringify({ from: process.env.MAIL_FROM!.trim(), to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, reply_to: msg.replyTo, attachments: msg.attachments }),
   })
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`)
   return { skipped: false as const }
@@ -61,6 +61,16 @@ export function bilingualHtml(ar: { title: string; lines: string[] }, fr: { titl
     </div>`
   return `<div style="max-width:560px;margin:auto;padding:16px">${block('rtl', ar, link?.ar, link?.url)}<hr style="border:none;border-top:1px solid #ddd;margin:16px 0">${block('ltr', fr, link?.fr, link?.urlFr ?? link?.url)}
     <p style="font-family:Arial,sans-serif;color:#777;font-size:12px">جمعية شباب المستقبل · Association Jeunesse de Futur</p></div>`
+}
+
+/** The contact form as an e-mail for the team. Everything typed by the visitor is escaped. */
+export function contactHtml(f: { name: string; subject: string; message: string }, attachment?: string) {
+  const row = (label: string, value: string) => `<p style="margin:0 0 8px"><b>${label}:</b> <bdi>${esc(value)}</bdi></p>`
+  return `<div dir="rtl" style="max-width:600px;margin:auto;padding:16px;font-family:Arial,sans-serif;color:#14231A;text-align:right">
+    <h2 style="color:#1B6B3D;margin:0 0 12px">رسالة من الموقع / Message du site</h2>
+    ${row('الاسم / Nom', f.name)}${row('الموضوع / Objet', f.subject)}${attachment ? row('المرفق / Pièce jointe', attachment) : ''}
+    <div dir="auto" style="white-space:pre-wrap;margin:12px 0;padding:12px 14px;background:#F4EFE5;border-radius:10px;overflow-wrap:anywhere">${esc(f.message)}</div>
+    <p style="color:#777;font-size:12px">كُتبت هذه الرسالة في نموذج عمومي ولم يُتحقق من هوية صاحبها. لا تفتح مرفقًا لا تتوقعه. / Formulaire public, expéditeur non vérifié : n’ouvrez pas une pièce jointe inattendue.</p></div>`
 }
 
 /** Sender name and address as configured, for the dashboard (never the key). */

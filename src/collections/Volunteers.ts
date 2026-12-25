@@ -1,5 +1,6 @@
 import { APIError, type Access, type CollectionConfig, type Field, type FieldAccess, type PayloadRequest } from 'payload'
 
+import { adminRecipients } from '../lib/adminRecipients.ts'
 import { audit } from '../lib/audit.ts'
 import { decrypt, encrypt, encryptionAvailable, isEncrypted, mask } from '../lib/crypto.ts'
 import { bilingualHtml, mailConfigured, sendMailSafe, siteUrl } from '../lib/mail.ts'
@@ -117,9 +118,8 @@ async function membershipChanged(req: PayloadRequest, doc: Record<string, unknow
   const email = doc.email as string | undefined
   if (to === 'pending') {
     const rules = await getVolunteerRules(req.payload)
-    const team = rules.notifyEmail || process.env.ADMIN_NOTIFY_EMAIL
-    if (team) await sendMailSafe(req.payload.logger, {
-      to: team,
+    await sendMailSafe(req.payload.logger, {
+      to: adminRecipients(rules.notifyEmail),
       subject: `طلب انخراط جديد / Nouvelle demande d’adhésion — ${doc.fullName ?? ''}`,
       html: bilingualHtml(
         { title: 'طلب انخراط جديد', lines: [`${doc.fullName ?? ''} أرسل استمارة الانخراط. يُقبل بعد أداء 100 درهم بالمقر.`] },
