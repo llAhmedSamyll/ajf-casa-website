@@ -5,7 +5,7 @@ import { ForgotForm } from '@/site/components/account'
 import { ta } from '@/site/accountDictionary'
 import { isLang } from '@/site/i18n'
 import type { PageProps } from '@/site/seo'
-import { mailConfigured } from '@/lib/mail'
+import { mailReady } from '@/lib/mail'
 
 export const metadata: Metadata = { robots: { index: false } }
 export const dynamic = 'force-dynamic'
@@ -19,7 +19,7 @@ export default async function Forgot({ params }: PageProps) {
       <div className="container auth-card">
         <h1>{t.title}</h1>
         <p className="muted">{t.lead}</p>
-        <ForgotForm lang={lang} available={mailConfigured()} />
+        <ForgotForm lang={lang} available={mailReady()} />
       </div>
     </section>
   )

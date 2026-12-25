@@ -5,7 +5,8 @@ import { moroccoZone } from '../../lib/moroccoTime.ts'
 import { auditAction } from '../../lib/auditLabels.ts'
 import { emptyBankFields } from '../../lib/donation.ts'
 import { verifiedIds } from '../../lib/emailVerification.ts'
-import { mailConfigured } from '../../lib/mail.ts'
+import { contactRecipients } from '../../lib/adminRecipients.ts'
+import { mailConfigured, mailTestSender } from '../../lib/mail.ts'
 import { getVolunteerRules } from '../../globals/VolunteerSettings.ts'
 import { applicationCounts, membersWhere, membersWhoVolunteer, volunteersWhere } from '../../lib/people.ts'
 import { Fa, type FaName } from '../Fa.tsx'
@@ -92,7 +93,7 @@ const copy = {
         files: ['الملفات الخاصة', 'نماذج ووثائق داخلية لا تظهر على الموقع.'],
       } as Record<string, [string, string]>,
       list: 'كل الإعدادات', team: 'الفريق والأدوار', teamText: 'الدور نفسه يمكن إعطاؤه لأكثر من شخص. لكل شخص حساب خاص به.', addUser: 'إضافة شخص', nobody: 'لا أحد بعد',
-      mail: 'إرسال البريد الإلكتروني', mailOn: 'مفعّل', mailOff: 'غير مفعّل', mailOnText: 'تُرسل رسائل التأكيد والتسجيل والقبول واستعادة كلمة المرور تلقائيًا.',
+      mail: 'إرسال البريد الإلكتروني', mailTestOnly: 'تجريبي فقط: لا يصل للمتطوعين', mailTestOnlyText: (to: string) => `وضع مؤقت: الإشعارات ورسائل التواصل تُرسل إلى ${to} فقط، ولا تصل إلا إن كان هو بريد حساب Resend. للعودة إلى الوضع الطبيعي: وثّق نطاقك في Resend، ثم غيّر MAIL_FROM في Vercel وأعد النشر.`, mailTestTemp: 'تجربة الإرسال إلى العنوان المؤقت', mailSentTo: (to: string) => `قبل Resend الرسالة التجريبية إلى ${to}.`, mailOn: 'مفعّل', mailOff: 'غير مفعّل', mailOnText: 'تُرسل رسائل التأكيد والتسجيل والقبول واستعادة كلمة المرور تلقائيًا.',
       mailOffText: 'لا تُرسل أي رسالة الآن: لن يستطيع المتطوعون الجدد تأكيد بريدهم بأنفسهم، ويمكنك تأكيده يدويًا من قائمة المتطوعين. للتفعيل أضف RESEND_API_KEY وMAIL_FROM في Vercel ثم أعد النشر.', mailTest: 'إرسال رسالة تجريبية إليّ', mailSent: 'أُرسلت الرسالة التجريبية إلى بريدك.',
     },
     groups: {
@@ -177,7 +178,7 @@ const copy = {
         files: ['Fichiers privés', 'Modèles et documents internes, jamais publiés sur le site.'],
       } as Record<string, [string, string]>,
       list: 'Tous les réglages', team: 'Équipe et rôles', teamText: 'Un même rôle peut être donné à plusieurs personnes. Chacun a son propre compte.', addUser: 'Ajouter une personne', nobody: 'Personne pour l’instant',
-      mail: 'Envoi des e-mails', mailOn: 'Activé', mailOff: 'Non activé', mailOnText: 'Confirmation, inscription, acceptation et mot de passe oublié partent automatiquement.',
+      mail: 'Envoi des e-mails', mailTestOnly: 'Essai seulement : les bénévoles ne reçoivent rien', mailTestOnlyText: (to: string) => `Mode temporaire : avis et messages de contact partent vers ${to} seulement, et n’arrivent que si c’est l’adresse du compte Resend. Pour revenir à la normale : vérifiez votre domaine dans Resend, changez MAIL_FROM dans Vercel et redéployez.`, mailTestTemp: 'Tester l’adresse temporaire', mailSentTo: (to: string) => `Resend a accepté le message de test vers ${to}.`, mailOn: 'Activé', mailOff: 'Non activé', mailOnText: 'Confirmation, inscription, acceptation et mot de passe oublié partent automatiquement.',
       mailOffText: 'Aucun message ne part pour l’instant : les nouveaux bénévoles ne peuvent pas confirmer leur e-mail seuls, mais vous pouvez le faire à la main depuis la liste des bénévoles. Pour activer : ajoutez RESEND_API_KEY et MAIL_FROM dans Vercel puis redéployez.', mailTest: 'M’envoyer un message de test', mailSent: 'Message de test envoyé à votre adresse.',
     },
     groups: {
@@ -279,6 +280,7 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const unconfirmed = (a: AppDoc) => Boolean(confirmed && !confirmed.has(applicant(a)))
   const team = isAdmin ? await safe(async () => (await payload.find({ collection: 'users', limit: 200, sort: 'name', ...sys })).docs as { id: number; name?: string | null; email: string; role?: string | null }[], []) : []
   const mailOn = mailConfigured()
+  const mailTestOnly = mailOn && mailTestSender()
   const activity = isAdmin
     ? await safe(async () => (await payload.find({ collection: 'audit-logs', sort: '-createdAt', limit: 10, ...sys })).docs as { id: number; action: string; createdAt: string; actorEmail?: string; actorType?: string }[], [])
     : []
@@ -548,9 +550,9 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const settingsTab = (
     <div className="ajf-stack">
       <div className="ajf-pair">
-        <section className={`ajf-bank ${mailOn ? 'is-ok' : 'is-off'}`} aria-labelledby="ajf-mail">
-          <div className="ajf-bank__head"><h3 id="ajf-mail">{t.set.mail} <Help label={t.what}>{mailOn ? t.set.mailOnText : t.set.mailOffText}</Help></h3><Status tone={mailOn ? 'ok' : 'wait'}>{mailOn ? t.set.mailOn : t.set.mailOff}</Status></div>
-          {mailOn && <ActionButton lang={lang} icon="send" label={t.set.mailTest} request={{ url: '/api/mail-test', method: 'POST', body: {} }} success={t.set.mailSent} />}
+        <section className={`ajf-bank ${mailOn && !mailTestOnly ? 'is-ok' : 'is-off'}`} aria-labelledby="ajf-mail">
+          <div className="ajf-bank__head"><h3 id="ajf-mail">{t.set.mail} <Help label={t.what}>{mailTestOnly ? t.set.mailTestOnlyText(contactRecipients().join(', ')) : mailOn ? t.set.mailOnText : t.set.mailOffText}</Help></h3><Status tone={mailOn && !mailTestOnly ? 'ok' : 'wait'}>{mailTestOnly ? t.set.mailTestOnly : mailOn ? t.set.mailOn : t.set.mailOff}</Status></div>
+          {mailOn && <ActionButton lang={lang} icon="send" label={mailTestOnly ? t.set.mailTestTemp : t.set.mailTest} request={{ url: '/api/mail-test', method: 'POST', body: {} }} success={mailTestOnly ? t.set.mailSentTo(contactRecipients().join(', ')) : t.set.mailSent} />}
         </section>
         {bank && <BankStatus empty={bank} lang={lang} link />}
       </div>

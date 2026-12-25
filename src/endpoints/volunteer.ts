@@ -5,11 +5,11 @@ import QRCode from 'qrcode'
 import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
 import { hasRole, isVolunteer } from '../lib/access.ts'
 import { attendanceToken, closeEndedOpportunities, closeOpportunity, QR_SHOWN_BEFORE_MS, qrVisible, scanAttendance, scanWindowOpen } from '../lib/attendance.ts'
-import { adminRecipients } from '../lib/adminRecipients.ts'
+import { adminRecipients, contactRecipients } from '../lib/adminRecipients.ts'
 import { audit } from '../lib/audit.ts'
 import { randomCode } from '../lib/crypto.ts'
 import { checkVerificationToken, readVerificationToken, RESEND_WAIT_MS, sendVerificationMail } from '../lib/emailVerification.ts'
-import { bilingualHtml, mailConfigured, sendMail, sendMailSafe, siteUrl } from '../lib/mail.ts'
+import { bilingualHtml, isMailSetupError, mailConfigured, mailReady, mailTestSender, sendMail, sendMailSafe, siteUrl } from '../lib/mail.ts'
 import { passwordChangeProblem } from '../lib/password.ts'
 import { guardianConsentMissing, volunteerProfileMissing } from '../lib/volunteerProfile.ts'
 import { canDecideMembership } from '../lib/people.ts'
@@ -43,7 +43,7 @@ export const volunteerConfigEndpoint: Endpoint = {
   handler: async (req) => {
     const rules = await getVolunteerRules(req.payload)
     return Response.json(
-      { applicationsOpen: rules.applicationsOpen, collectNationalId: rules.collectNationalId, passwordResetByEmail: mailConfigured() },
+      { applicationsOpen: rules.applicationsOpen, collectNationalId: rules.collectNationalId, passwordResetByEmail: mailReady() },
       { headers: { 'Cache-Control': 'no-store' } },
     )
   },
@@ -356,7 +356,7 @@ export const sendVerificationEndpoint: Endpoint = {
     } catch (e) {
       req.payload.logger.error({ err: e, msg: 'verification mail not sent' })
       await mark(null)
-      return answer('failed', 502)
+      return isMailSetupError(e) ? answer('unavailable', 503) : answer('failed', 502)
     }
     return answer('sent')
   },
@@ -386,12 +386,16 @@ export const mailTestEndpoint: Endpoint = {
   handler: async (req) => {
     if (!hasRole(req.user, 'admin')) throw err('غير مسموح.', 'Non autorisé.', 403)
     if (!mailConfigured()) throw err('إرسال البريد غير مفعّل: أضف RESEND_API_KEY وMAIL_FROM في الاستضافة.', 'E-mails non configurés : ajoutez RESEND_API_KEY et MAIL_FROM chez l’hébergeur.', 409)
-    const to = String((req.user as { email?: string }).email ?? '')
+    // Temporary mode: test the one address that must receive the team's messages, not the administrator's own.
+    const testOnly = mailTestSender()
+    const to = testOnly ? contactRecipients()[0]! : String((req.user as { email?: string }).email ?? '')
     try {
       await sendMail({ to, subject: 'رسالة تجريبية / Message de test — AJF CASA', html: bilingualHtml({ title: 'البريد يعمل', lines: ['وصلتك هذه الرسالة لأن إعداد إرسال البريد صحيح.'] }, { title: 'Les e-mails fonctionnent', lines: ['Vous recevez ce message : l’envoi d’e-mails est bien configuré.'] }) })
     } catch (e) {
       req.payload.logger.error({ err: e, msg: 'test mail not sent' })
       const detail = String((e as Error).message ?? '').slice(0, 180)
+      if (testOnly && detail.startsWith('Resend 403:'))
+        throw err(`لم تصل إلى ${to}: عنوان onboarding@resend.dev لا يصل إلا إلى بريد حساب Resend نفسه. ${detail}`, `Non reçu par ${to} : onboarding@resend.dev n’écrit qu’à l’adresse du compte Resend. ${detail}`, 502)
       throw err(`لم تُرسل الرسالة: ${detail}`, `Message non envoyé : ${detail}`, 502)
     }
     return Response.json({ ok: true })

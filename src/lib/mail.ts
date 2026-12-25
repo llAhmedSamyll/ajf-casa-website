@@ -6,10 +6,25 @@ import type { EmailAdapter } from 'payload'
  * Without them nothing is sent, and new volunteers cannot confirm their address by themselves.
  *   RESEND_API_KEY=re_…            (Resend > API keys; the sending domain must be verified there)
  *   MAIL_FROM="AJF CASA <no-reply@your-domain>"
+ *                                  Not onboarding@resend.dev: Resend delivers from it to the account owner's own
+ *                                  address only and answers 403 for everyone else, so no volunteer gets anything.
+ *                                  While it is set, the team's messages go to one address: lib/adminRecipients.ts.
  *   RESEND_BASE_URL=…             (optional, same name as in Resend's own tools; only for tests)
  *   ADMIN_NOTIFY_EMAIL=…          (optional: one more address for the team's notices, added to the two in lib/adminRecipients.ts)
  */
 export const mailConfigured = () => Boolean(process.env.RESEND_API_KEY?.trim() && process.env.MAIL_FROM?.trim())
+
+/** The sender is Resend's shared test address: only the owner of the Resend account can receive anything. */
+export const mailTestSender = () => {
+  const from = process.env.MAIL_FROM ?? ''
+  return /@([a-z0-9-]+\.)*resend\.dev["'\s]*$/i.test(from.match(/<([^<>]*)>/)?.[1] ?? from)
+}
+
+/** Messages can reach everyone: configured, with a real sender. */
+export const mailReady = () => mailConfigured() && !mailTestSender()
+
+/** Refused because of the settings (key, sender, domain): trying again later cannot help, the settings must change. */
+export const isMailSetupError = (e: unknown) => /^Resend (401|403):/.test(String((e as Error | null)?.message ?? ''))
 
 export async function sendMail(msg: { to: string | string[]; subject: string; html: string; text?: string; replyTo?: string; attachments?: { filename: string; content: string }[]; timeoutMs?: number }) {
   if (!mailConfigured()) return { skipped: true as const }

@@ -1305,7 +1305,7 @@ export interface VolunteerSetting {
   collectNationalId?: boolean | null;
   nationalIdDeclared?: boolean | null;
   /**
-   * اختياري. تصل الإشعارات دائمًا إلى بريدَي الإدارة، ويُضاف إليهما هذا البريد.
+   * اختياري. تصل الإشعارات إلى بريدَي الإدارة، ويُضاف إليهما هذا البريد. لا يُستعمل في الوضع المؤقت (قبل توثيق النطاق في Resend).
    */
   notifyEmail?: string | null;
   keepClosedApplicationsMonths?: number | null;

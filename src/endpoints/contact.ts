@@ -1,9 +1,9 @@
 import { APIError, type Endpoint } from 'payload'
 
-import { ADMIN_EMAILS } from '../lib/adminRecipients.ts'
+import { contactRecipients } from '../lib/adminRecipients.ts'
 import { audit } from '../lib/audit.ts'
 import { attachmentName, attachmentType, cleanContact, contactProblem, createLimiter, MAX_ATTACHMENT_BYTES, MAX_REQUEST_BYTES, type ContactProblem } from '../lib/contactForm.ts'
-import { contactHtml, mailConfigured, sendMail } from '../lib/mail.ts'
+import { contactHtml, isMailSetupError, mailConfigured, sendMail } from '../lib/mail.ts'
 
 /** Same visitor: 5 messages in 10 minutes. Whole site: 40 in 24 hours, so spam cannot use up the e-mail quota that address confirmations need. */
 const allowVisitor = createLimiter(5, 10 * 60_000)
@@ -62,7 +62,8 @@ export const contactEndpoint: Endpoint = {
     const busy = 'وصلنا عدد كبير من الرسائل. حاول لاحقًا أو راسلنا على واتساب. / Trop de messages reçus. Réessayez plus tard ou écrivez-nous sur WhatsApp.'
     const ip = (req.headers.get('x-forwarded-for')?.split(',')[0] ?? req.headers.get('x-real-ip') ?? '').trim() || 'unknown'
     if (!allowVisitor(ip)) throw fail(busy, 429)
-    if (!mailConfigured()) throw fail('الإرسال غير متاح حاليًا. راسلنا على واتساب أو بالبريد. / L’envoi n’est pas disponible pour le moment. Écrivez-nous sur WhatsApp ou par e-mail.', 503)
+    const off = 'الإرسال غير متاح حاليًا. راسلنا على واتساب أو بالبريد. / L’envoi n’est pas disponible pour le moment. Écrivez-nous sur WhatsApp ou par e-mail.'
+    if (!mailConfigured()) throw fail(off, 503)
     const { totalDocs } = await req.payload.count({
       collection: 'audit-logs', overrideAccess: true,
       where: { and: [{ action: { equals: 'contact.sent' } }, { createdAt: { greater_than: new Date(Date.now() - 86_400_000).toISOString() } }] },
@@ -71,7 +72,7 @@ export const contactEndpoint: Endpoint = {
 
     try {
       await sendMail({
-        to: [...ADMIN_EMAILS],
+        to: contactRecipients(),
         subject: `رسالة من الموقع / Message du site — ${fields.subject}`,
         html: contactHtml(fields, attachment?.filename),
         text: `${fields.name}\n${fields.subject}\n\n${fields.message}`,
@@ -80,6 +81,7 @@ export const contactEndpoint: Endpoint = {
       })
     } catch (err) {
       req.payload.logger.error({ err, msg: 'contact form: message not sent' })
+      if (isMailSetupError(err)) throw fail(off, 503) // "try again" would be untrue
       throw fail('لم تُرسل الرسالة. نصك ما زال هنا: أعد المحاولة أو راسلنا على واتساب. / Le message n’est pas parti. Votre texte est toujours là : réessayez ou écrivez-nous sur WhatsApp.', 502)
     }
     await audit(req, { action: 'contact.sent', summary: attachment ? 'with attachment' : undefined })

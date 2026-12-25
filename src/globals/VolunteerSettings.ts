@@ -44,7 +44,7 @@ export const VolunteerSettings: GlobalConfig = {
     {
       name: 'notifyEmail', type: 'email',
       label: { ar: 'بريد إضافي لإشعارات الفريق', fr: 'E-mail supplémentaire pour les avis à l’équipe' },
-      admin: { description: { ar: 'اختياري. تصل الإشعارات دائمًا إلى بريدَي الإدارة، ويُضاف إليهما هذا البريد.', fr: 'Facultatif. Les avis arrivent toujours aux deux adresses de l’administration ; celle-ci s’y ajoute.' } },
+      admin: { description: { ar: 'اختياري. تصل الإشعارات إلى بريدَي الإدارة، ويُضاف إليهما هذا البريد. لا يُستعمل في الوضع المؤقت (قبل توثيق النطاق في Resend).', fr: 'Facultatif. Les avis arrivent aux deux adresses de l’administration ; celle-ci s’y ajoute. Ignorée en mode temporaire (avant la vérification du domaine dans Resend).' } },
     },
     {
       type: 'collapsible',
