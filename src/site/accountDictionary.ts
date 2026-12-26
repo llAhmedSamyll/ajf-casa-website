@@ -129,8 +129,8 @@ const ar = {
     waiting: 'طلبك قيد المعالجة. ستصلك النتيجة قريبًا.', waitlisted: 'أنت في لائحة الانتظار. سنخبرك إذا تحرر مكان.', rejected: 'لم يُقبل طلبك هذه المرة. شكرًا لاهتمامك، وننتظرك في أنشطة قادمة.', withdrawn: 'ألغيت طلبك لهذا النشاط.', finished: 'انتهى هذا النشاط.',
   },
   cert: {
-    title: 'شهادة مشاركة تطوعية', body: 'تشهد جمعية شباب المستقبل بأن', took: 'شارك(ت) متطوعًا في', hours: (h: number) => `بمجموع ${arHours(h)} من التطوع`, on: 'بتاريخ',
-    verify: 'للتحقق من صحة الشهادة، امسح الرمز', code: 'رمز الشهادة', print: 'تحميل / طباعة PDF', valid: 'شهادة صحيحة صادرة عن الجمعية',
+    title: 'شهادة متطوع', to: 'تُمنح هذه الشهادة إلى', took: 'تقديرًا لمشاركته التطوعية الفعالة في', duration: 'مدة التطوع', on: 'التاريخ',
+    verify: 'للتحقق من صحة الشهادة، امسح الرمز', code: 'الرقم المرجعي', pdf: 'تحميل الشهادة PDF', print: 'طباعة', valid: 'شهادة صحيحة صادرة عن الجمعية',
     notFound: 'لا توجد شهادة بهذا الرمز.',
     pdfHint: 'في نافذة الطباعة اختر «حفظ بصيغة PDF». على آيفون: مشاركة ← حفظ في الملفات.', inApp: 'هذا المتصفح داخل التطبيق لا يحفظ PDF. افتح الصفحة في Chrome أو Safari (القائمة ⋮ ← فتح في المتصفح) ثم أعد المحاولة.',
   },
@@ -266,8 +266,8 @@ const fr: typeof ar = {
     waiting: 'Votre candidature est en cours d’examen. Vous aurez bientôt une réponse.', waitlisted: 'Vous êtes sur liste d’attente. Nous vous préviendrons si une place se libère.', rejected: 'Votre candidature n’a pas été retenue cette fois. Merci, et à bientôt pour d’autres missions.', withdrawn: 'Vous avez retiré votre candidature.', finished: 'Cette mission est terminée.',
   },
   cert: {
-    title: 'Attestation de participation bénévole', body: 'L’Association Jeunesse de Futur atteste que', took: 'a participé comme bénévole à', hours: (h: number) => `pour un total de ${h} heures de bénévolat`, on: 'le',
-    verify: 'Pour vérifier cette attestation, scannez le code', code: 'Code de l’attestation', print: 'Télécharger / imprimer (PDF)', valid: 'Attestation authentique délivrée par l’association',
+    title: 'Certificat de bénévolat', to: 'Ce certificat est décerné à', took: 'En reconnaissance de sa participation bénévole active à', duration: 'Durée', on: 'Date',
+    verify: 'Pour vérifier cette attestation, scannez le code', code: 'Numéro de référence', pdf: 'Télécharger le certificat (PDF)', print: 'Imprimer', valid: 'Attestation authentique délivrée par l’association',
     notFound: 'Aucune attestation ne correspond à ce code.',
     pdfHint: 'Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF ». Sur iPhone : Partager → Enregistrer dans Fichiers.', inApp: 'Ce navigateur intégré à l’application n’enregistre pas les PDF. Ouvrez la page dans Chrome ou Safari (menu ⋮ → Ouvrir dans le navigateur), puis réessayez.',
   },

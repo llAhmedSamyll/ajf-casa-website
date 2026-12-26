@@ -324,6 +324,18 @@ html[dir='rtl'] [style*='translate(-10000px'] { translate: 20000px 0; }
 .ajf-home:hover { background: #E0F0E6; }
 .ajf-home:focus-visible { outline: 3px solid #B4470A; outline-offset: 2px; }
 .ajf-home svg { flex: none; }
+/* Back to the public site: beside the dashboard button (icon alone on phones), and above the sign-in form. */
+.ajf-site { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 6px 12px; border-radius: 12px; border: 1.5px solid #DBE7DF; background: #FFFFFF; color: #17633B; font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.ajf-site:hover { background: #EEF7F1; }
+.ajf-site:focus-visible { outline: 3px solid #B4470A; outline-offset: 2px; }
+.ajf-site svg { flex: none; }
+.ajf-site.is-login { width: 100%; min-height: 44px; margin-bottom: 14px; }
+@media (max-width: 900px) { .ajf-site:not(.is-login) { width: 44px; min-height: 44px; padding: 0; } .ajf-site:not(.is-login) span { display: none; } }
+.ajf-finish .ajf-btn { width: 100%; margin-top: 8px; }
+.ajf-finish__n { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px !important; font-size: 14px; }
+.ajf-finish__n strong { font-size: 18px; }
+.ajf-finish__ok { display: flex; align-items: center; gap: 6px; margin-top: 6px !important; color: #17633B; font-weight: 700; font-size: 14px; }
+.ajf-confirm__box p { white-space: pre-line; }
 .app-header__localizer .localizer-button, .app-header__account { min-height: 40px; }
 @media (max-width: 768px) {
   :root { --app-header-height: 60px; }

@@ -17,7 +17,7 @@ import { DonationSettings } from './globals/DonationSettings.ts'
 import { SiteSettings } from './globals/SiteSettings.ts'
 import { VolunteerSettings } from './globals/VolunteerSettings.ts'
 import {
-  applyEndpoint, attendanceCloseEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, dailyJobEndpoint,
+  applyEndpoint, attendanceCloseEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceSummaryEndpoint, dailyJobEndpoint,
   changePasswordEndpoint, confirmEmailEndpoint, deleteAccountEndpoint, mailTestEndpoint, membershipDecisionEndpoint, sendVerificationEndpoint, verifyEmailEndpoint, myPassEndpoint, requestEditEndpoint, volunteerConfigEndpoint, withdrawEndpoint,
 } from './endpoints/volunteer.ts'
 import { contactEndpoint } from './endpoints/contact.ts'
@@ -58,7 +58,8 @@ export default buildConfig({
       beforeNavLinks: ['/components/admin/ScanNavLink#PeopleNavLinks'],
       providers: ['/components/admin/AdminFileViewer#AdminFileViewer', '/components/admin/BusyBar#BusyBar'],
       // "Dashboard home" button, same place on every admin page.
-      actions: ['/components/admin/DashHomeButton#DashHomeButton'],
+      actions: ['/components/admin/DashHomeButton#DashHomeButton', '/components/admin/BackToSite#BackToSite'],
+      beforeLogin: ['/components/admin/BackToSite#BackToSiteLogin'],
     },
   },
   // The header's language menu changes the content being shown, not the dashboard itself: say so.
@@ -75,7 +76,7 @@ export default buildConfig({
     { ...Volunteers, endpoints: [changePasswordEndpoint, deleteAccountEndpoint, requestEditEndpoint, membershipDecisionEndpoint, verifyEmailEndpoint, sendVerificationEndpoint, confirmEmailEndpoint] },
     VolunteerFiles, Users, AuditLogs,
   ].map(decorateCollection),
-  endpoints: [volunteerConfigEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceCloseEndpoint, dailyJobEndpoint, mailTestEndpoint, contactEndpoint],
+  endpoints: [volunteerConfigEndpoint, attendanceEventsEndpoint, attendanceScanEndpoint, attendanceSummaryEndpoint, attendanceCloseEndpoint, dailyJobEndpoint, mailTestEndpoint, contactEndpoint],
   email: resendAdapter(),
   globals: [SiteSettings, DonationSettings, VolunteerSettings].map(decorateGlobal),
   editor: lexicalEditor(),

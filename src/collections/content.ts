@@ -116,6 +116,7 @@ export const Opportunities: CollectionConfig = {
       ],
       admin: { description: { ar: 'مفتوح: يقبل طلبات جديدة. مغلق: يوقف التقديم والطلبات السابقة تبقى. منتهٍ: بعد النشاط.', fr: 'Ouvertes : nouvelles candidatures acceptées. Fermées : plus de candidatures, celles reçues restent. Terminée : après l’action.' } },
     },
+    { name: 'finishActivity', type: 'ui', admin: { position: 'sidebar', disableListColumn: true, components: { Field: '/components/admin/FinishActivity#FinishActivity' } } },
     trip,
     cover,
     {

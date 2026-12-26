@@ -13,8 +13,11 @@ const frenchSegments: Record<string, string> = {
 }
 
 const nextConfig: NextConfig = {
-  // Files the membership-form download reads from disk: they must travel with that function on the hosting.
-  outputFileTracingIncludes: { '/forms/membership': ['./public/forms/ajf-casa-adhesion.pdf', './src/assets/IBMPlexSansArabic-Bold.ttf'] },
+  // Files the PDF downloads (membership form, certificate) read from disk: they must travel with those functions on the hosting.
+  outputFileTracingIncludes: {
+    '/forms/membership': ['./public/forms/ajf-casa-adhesion.pdf', './src/assets/IBMPlexSansArabic-Bold.ttf'],
+    '/*/certificate/*/pdf': ['./public/certificates/ajf-casa-certificate.jpg', './src/assets/Cairo-Bold.ttf', './node_modules/dubai-font/dubai-font/fonts/Dubai-Bold.ttf'],
+  },
   async headers() {
     const common = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },

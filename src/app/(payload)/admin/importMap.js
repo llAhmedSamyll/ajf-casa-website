@@ -29,6 +29,7 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ChoiceCell as ChoiceCell_0b36cec6bfaee6492036b2264e0839a1 } from '../../../components/admin/Cells'
+import { FinishActivity as FinishActivity_7581a1d8d3e1f72fc6f2ed9281cf4386 } from '../../../components/admin/FinishActivity'
 import { PublishedCell as PublishedCell_fec8b5073c40a544a4cae7e479d678ef } from '../../../components/admin/PublishedCell'
 import { AltCell as AltCell_0b36cec6bfaee6492036b2264e0839a1 } from '../../../components/admin/Cells'
 import { FileCell as FileCell_0b36cec6bfaee6492036b2264e0839a1 } from '../../../components/admin/Cells'
@@ -39,6 +40,8 @@ import { AuditCell as AuditCell_0b36cec6bfaee6492036b2264e0839a1 } from '../../.
 import { BankStatusField as BankStatusField_cacb9781fdce1dc26bda9a15a75183dd } from '../../../components/admin/BankStatus'
 import { NationalIdState as NationalIdState_1958c6bde5097a13a087fd7ca28fde15 } from '../../../components/admin/NationalIdState'
 import { DashHomeButton as DashHomeButton_a63a0085f375d73bfdd33569b750ef83 } from '../../../components/admin/DashHomeButton'
+import { BackToSite as BackToSite_3849dd43f003c13998debe4d496fcdba } from '../../../components/admin/BackToSite'
+import { BackToSiteLogin as BackToSiteLogin_3849dd43f003c13998debe4d496fcdba } from '../../../components/admin/BackToSite'
 import { PeopleNavLinks as PeopleNavLinks_dda8c686e2c91da993fc4b18f45d8f7a } from '../../../components/admin/ScanNavLink'
 import { AdminFileViewer as AdminFileViewer_f0cbd329efa19ad650b0d6335787c69c } from '../../../components/admin/AdminFileViewer'
 import { BusyBar as BusyBar_03e5001d3f4102d29e685d3ad9c7b907 } from '../../../components/admin/BusyBar'
@@ -83,6 +86,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/Cells#ChoiceCell": ChoiceCell_0b36cec6bfaee6492036b2264e0839a1,
+  "/components/admin/FinishActivity#FinishActivity": FinishActivity_7581a1d8d3e1f72fc6f2ed9281cf4386,
   "/components/admin/PublishedCell#PublishedCell": PublishedCell_fec8b5073c40a544a4cae7e479d678ef,
   "/components/admin/Cells#AltCell": AltCell_0b36cec6bfaee6492036b2264e0839a1,
   "/components/admin/Cells#FileCell": FileCell_0b36cec6bfaee6492036b2264e0839a1,
@@ -93,6 +97,8 @@ export const importMap = {
   "/components/admin/BankStatus#BankStatusField": BankStatusField_cacb9781fdce1dc26bda9a15a75183dd,
   "/components/admin/NationalIdState#NationalIdState": NationalIdState_1958c6bde5097a13a087fd7ca28fde15,
   "/components/admin/DashHomeButton#DashHomeButton": DashHomeButton_a63a0085f375d73bfdd33569b750ef83,
+  "/components/admin/BackToSite#BackToSite": BackToSite_3849dd43f003c13998debe4d496fcdba,
+  "/components/admin/BackToSite#BackToSiteLogin": BackToSiteLogin_3849dd43f003c13998debe4d496fcdba,
   "/components/admin/ScanNavLink#PeopleNavLinks": PeopleNavLinks_dda8c686e2c91da993fc4b18f45d8f7a,
   "/components/admin/AdminFileViewer#AdminFileViewer": AdminFileViewer_f0cbd329efa19ad650b0d6335787c69c,
   "/components/admin/BusyBar#BusyBar": BusyBar_03e5001d3f4102d29e685d3ad9c7b907,

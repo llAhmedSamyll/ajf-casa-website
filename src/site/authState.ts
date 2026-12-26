@@ -20,6 +20,7 @@ type State = { ready: boolean; session: Session }
 
 const SERVER: State = { ready: false, session: null }
 const BROADCAST = 'ajf-auth'
+const MEMBER_HINT = 'ajf-member'
 let state: State = SERVER
 let started = false
 let inflight: Promise<Session> | null = null
@@ -27,7 +28,15 @@ const listeners = new Set<() => void>()
 
 const emit = () => listeners.forEach((fn) => fn())
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
-const set = (session: Session) => { state = { ready: true, session }; emit() }
+const set = (session: Session) => {
+  state = { ready: true, session }
+  // Remembered on this device only to avoid a flash of "become a member" before the server answers. No personal data.
+  try {
+    if (session?.kind === 'volunteer' && session.member) localStorage.setItem(MEMBER_HINT, '1')
+    else localStorage.removeItem(MEMBER_HINT)
+  } catch { /* private mode */ }
+  emit()
+}
 const announce = () => { try { localStorage.setItem(BROADCAST, String(Date.now())) } catch { /* private mode */ } }
 
 const nameOf = (u: Record<string, unknown>) =>
@@ -86,6 +95,10 @@ function start() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void refreshAuth() })
   window.addEventListener('storage', (e) => { if (e.key === BROADCAST) void refreshAuth() })
 }
+
+const readHint = () => { try { return localStorage.getItem(MEMBER_HINT) === '1' } catch { return false } }
+/** Was the last session on this device a member's? Only for what to show while the real answer is loading. */
+export const useMemberHint = () => useSyncExternalStore(subscribe, readHint, () => false)
 
 export function useAuth(): State {
   const snap = useSyncExternalStore(subscribe, () => state, () => SERVER)

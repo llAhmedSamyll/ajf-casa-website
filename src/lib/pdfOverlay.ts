@@ -14,6 +14,19 @@ export type Mark =
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000)
 
+/** An empty one-page PDF of the given size, in the structure overlayPdf() expects. */
+export function newPdf(width: number, height: number, title: string): Buffer {
+  const utf16 = Buffer.from(`\ufeff${title}`, 'utf16le').swap16().toString('hex').toUpperCase()
+  const objects = ['<</Type /Catalog\n/Pages 2 0 R>>', '<</Type /Pages\n/Count 1\n/Kids [3 0 R]>>',
+    `<</Type /Page\n/Parent 2 0 R\n/MediaBox [0 0 ${n(width)} ${n(height)}]\n/Resources <</ProcSet [/PDF /ImageB /ImageC]\n/XObject <<>>>>\n/Contents 4 0 R>>`,
+    '<</Length 2>>\nstream\nq \nendstream', `<</Title <${utf16}>\n/Creator (AJF CASA)>>`]
+  let out = '%PDF-1.4\n'
+  const at = objects.map((o, i) => { const pos = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return pos })
+  const xref = out.length
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${at.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<</Size ${objects.length + 1}\n/Root 1 0 R\n/Info 5 0 R>>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(out, 'latin1')
+}
+
 export function overlayPdf(base: Buffer, marks: Mark[]): Buffer {
   const text = base.toString('latin1')
   const prev = text.match(/startxref\s+(\d+)\s+%%EOF\s*$/)?.[1]

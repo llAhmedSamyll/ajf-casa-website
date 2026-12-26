@@ -4,9 +4,9 @@ import { notFound } from 'next/navigation'
 
 import { PageHero } from '@/site/components/Blocks'
 import { Icon } from '@/site/components/Icons'
-import { getProjects, getSettings } from '@/site/data'
+import { getSettings } from '@/site/data'
 import { t } from '@/site/dictionary'
-import { formatNumber, href, isLang } from '@/site/i18n'
+import { href, isLang } from '@/site/i18n'
 import { pageMeta, type PageProps } from '@/site/seo'
 
 export const revalidate = 120
@@ -21,8 +21,7 @@ export default async function Domains({ params }: PageProps) {
   const { lang } = await params
   if (!isLang(lang)) notFound()
   const d = t(lang)
-  const [s, projects] = await Promise.all([getSettings(lang), getProjects(lang, { limit: 200 })])
-  const count = (key: string) => projects.docs.filter((p) => p.domain === key).length
+  const s = await getSettings(lang)
 
   return (
     <>
@@ -32,11 +31,9 @@ export default async function Domains({ params }: PageProps) {
           {(s.domains ?? []).map((x) => (
             <article key={x.id} id={x.key} className={`domain-card tone-${x.key}`} data-reveal>
               <span className="icon-bubble"><Icon name={x.key} size={30} /></span>
-              <h2 className="domain-title">{x.title}</h2>
+              {/* The whole card opens the projects of this field; the title is its link. */}
+              <h2 className="domain-title"><Link href={`${href(lang, 'projects')}?domain=${x.key}`}>{x.title}</Link></h2>
               {x.text && <p>{x.text}</p>}
-              <Link className="link-arrow" href={`${href(lang, 'projects')}?domain=${x.key}`}>
-                {d.domains.see}{count(x.key) > 0 ? ` (${formatNumber(lang, count(x.key))})` : ''} <Icon name="arrow" size={16} />
-              </Link>
             </article>
           ))}
         </div>

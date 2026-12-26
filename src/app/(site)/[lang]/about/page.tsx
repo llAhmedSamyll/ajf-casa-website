@@ -7,6 +7,7 @@ import { Rich } from '@/site/components/Rich'
 import { asMedia, getPageByKey, getSettings } from '@/site/data'
 import { t } from '@/site/dictionary'
 import { href, isLang } from '@/site/i18n'
+import { getImpactCounters } from '@/site/impact'
 import { pageMeta, type PageProps } from '@/site/seo'
 
 export const revalidate = 120
@@ -24,6 +25,7 @@ export default async function About({ params }: PageProps) {
   const d = t(lang)
   const [page, s] = await Promise.all([getPageByKey(lang, 'about'), getSettings(lang)])
   const cover = asMedia(page?.cover)
+  const counters = await getImpactCounters(s, lang)
 
   return (
     <>
@@ -34,9 +36,9 @@ export default async function About({ params }: PageProps) {
           {page ? <Rich data={page.body} /> : <p className="empty">{d.about.fallback}</p>}
         </div>
       </section>
-      {(s.counters?.length ?? 0) > 0 && (
+      {counters.length > 0 && (
         <section className="section-tight">
-          <div className="container"><Counters lang={lang} settings={s} /></div>
+          <div className="container"><Counters lang={lang} counters={counters} /></div>
         </section>
       )}
       {(s.timeline?.length ?? 0) > 0 && (

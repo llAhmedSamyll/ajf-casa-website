@@ -208,6 +208,7 @@ export interface Application {
   attendanceBy?: (number | null) | User;
   hoursCredited?: number | null;
   creditedAt?: string | null;
+  certificateNumber?: string | null;
   certificateCode?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -821,6 +822,7 @@ export interface ApplicationsSelect<T extends boolean = true> {
   attendanceBy?: T;
   hoursCredited?: T;
   creditedAt?: T;
+  certificateNumber?: T;
   certificateCode?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1222,17 +1224,23 @@ export interface SiteSetting {
       }[]
     | null;
   /**
-   * أرقام موثقة فقط، مع مصدرها.
+   * اختر «تلقائي» لما يعرفه الموقع بدقة، فيتحدث وحده. الباقي (مثل عدد الأسر المستفيدة) يُكتب يدويًا مع مصدره.
    */
   counters?:
     | {
+        /**
+         * العدد التلقائي يُحسب من بيانات الموقع ولا يحتاج إلى كتابة. إن كان صفرًا لا يظهر.
+         */
+        auto?:
+          | ('manual' | 'projects' | 'projectsDone' | 'activities' | 'volunteers' | 'hours' | 'members' | 'partners')
+          | null;
         label?: string | null;
-        value: number;
+        value?: number | null;
         /**
          * تظهر المصادر كلها في سطر واحد تحت الأرقام: اكتب المصدر نفسه بالصيغة نفسها، مثل «تقارير الجمعية».
          */
-        source: string;
-        updatedOn: string;
+        source?: string | null;
+        updatedOn?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1357,6 +1365,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   counters?:
     | T
     | {
+        auto?: T;
         label?: T;
         value?: T;
         source?: T;

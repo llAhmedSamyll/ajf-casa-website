@@ -211,10 +211,12 @@ export type ActionProps = {
   small?: boolean
   /** Icon alone: the label is read aloud and shown in a bubble. */
   iconOnly?: boolean
+  /** After it worked (client components only). */
+  onDone?: () => void
 }
 
 /** One clear button that does one thing on the server, then refreshes the page and says what happened. */
-export function ActionButton({ lang, label, icon, tone = 'plain', request, success, confirm, small, iconOnly }: ActionProps) {
+export function ActionButton({ lang, label, icon, tone = 'plain', request, success, confirm, small, iconOnly, onDone }: ActionProps) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const run = useCallback(async () => {
@@ -224,8 +226,9 @@ export function ActionButton({ lang, label, icon, tone = 'plain', request, succe
     setBusy(false)
     if (!r.ok) return toast('err', r.text)
     toast('ok', success)
+    onDone?.()
     router.refresh()
-  }, [confirm, lang, request, router, success])
+  }, [confirm, lang, onDone, request, router, success])
   if (iconOnly && icon) return (
     <button type="button" className={`ajf-icon is-${tone}`} disabled={busy} aria-busy={busy || undefined} aria-label={label} data-tip={busy ? ui[lang].working : label} onClick={run}>
       {busy ? <span className="spin" aria-hidden="true" /> : <Fa name={icon} size={16} />}

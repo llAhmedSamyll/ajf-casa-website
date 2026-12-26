@@ -5,6 +5,7 @@ import type { News, Opportunity, Partner, Project, SiteSetting } from '../../pay
 import { asMedia, whatsappLink } from '../data.ts'
 import { domainLabels, t } from '../dictionary.ts'
 import { formatDate, formatNumber, href, whenParts, type Lang } from '../i18n.ts'
+import type { ImpactCounter } from '../impact.ts'
 import { orderJourney } from '../journey.ts'
 import { mapLink } from '../location.ts'
 import { safeLinkHref } from '../../lib/safeUrl.ts'
@@ -107,7 +108,7 @@ export function ProjectCard({ lang, project, priority }: { lang: Lang; project: 
   )
 }
 
-/** Places filled: accepted volunteers out of the number needed, as a bar with the percentage. */
+/** Places: a bar with the percentage filled, then needed / accepted / left as three plain numbers. */
 export function FillBar({ lang, accepted, capacity }: { lang: Lang; accepted: number; capacity: number }) {
   const v = t(lang).volunteer
   const cap = Math.max(1, capacity)
@@ -116,13 +117,17 @@ export function FillBar({ lang, accepted, capacity }: { lang: Lang; accepted: nu
   return (
     <div className={`fill ${left === 0 ? 'fill-full' : ''}`}>
       <div className="fill-head">
-        <span>{v.accepted}: <strong>{formatNumber(lang, accepted)}</strong> {v.of} {formatNumber(lang, cap)}</span>
+        <span>{left === 0 ? v.full : v.fillLabel}</span>
         <strong className="fill-pct">{formatNumber(lang, pct)}%</strong>
       </div>
       <div className="fill-bar" role="progressbar" aria-label={v.fillLabel} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={Math.min(accepted, cap)} aria-valuetext={`${pct}%`}>
         <span style={{ inlineSize: `${pct}%` }} />
       </div>
-      <p className="fill-foot">{left === 0 ? v.full : v.remaining(formatNumber(lang, left))}</p>
+      <dl className="fill-nums">
+        <div><dt>{v.needed}</dt><dd>{formatNumber(lang, cap)}</dd></div>
+        <div><dt>{v.accepted}</dt><dd>{formatNumber(lang, accepted)}</dd></div>
+        <div className="is-left"><dt>{v.left}</dt><dd>{formatNumber(lang, left)}</dd></div>
+      </dl>
     </div>
   )
 }
@@ -133,6 +138,7 @@ export function OpportunityCard({ lang, item, accepted = 0 }: { lang: Lang; item
   const stateLabel = item.state === 'open' ? v.open : item.state === 'closed' ? v.closed : v.finished
   const domain = item.domain ?? 'social'
   const link = href(lang, 'volunteer', item.slug ?? '')
+  const when = whenParts(lang, item.startsAt, item.endsAt)
   return (
     <article className={`card opp-card tone-${domain}`}>
       <div className="card-media">
@@ -153,7 +159,8 @@ export function OpportunityCard({ lang, item, accepted = 0 }: { lang: Lang; item
         </div>
         <h3><Link className="card-link" href={link}>{item.title}</Link></h3>
         <ul className="opp-rows">
-          <li><Icon name="clock" size={18} /><When lang={lang} start={item.startsAt} end={item.endsAt} /></li>
+          <li><Icon name="calendar" size={18} /><time dateTime={item.startsAt}>{when.day}</time></li>
+          <li><Icon name="clock" size={18} /><span className="when"><bdi dir="ltr">{when.hours}</bdi> <small>{v.tzNote}</small></span></li>
           <li><Icon name="check" size={18} /><span>{v.hoursUnit(formatNumber(lang, item.hours))}</span></li>
         </ul>
         <FillBar lang={lang} accepted={accepted} capacity={item.capacity} />
@@ -175,8 +182,7 @@ export function NewsCard({ lang, item }: { lang: Lang; item: News }) {
   )
 }
 
-export function Counters({ lang, settings }: { lang: Lang; settings: SiteSetting }) {
-  const counters = (settings.counters ?? []).filter((c) => c.label)
+export function Counters({ lang, counters }: { lang: Lang; counters: ImpactCounter[] }) {
   if (!counters.length) return null
   const locale = lang === 'ar' ? 'ar-MA' : 'fr-MA'
   // One line for all the numbers: each source named once, with the latest update.

@@ -6,7 +6,7 @@ import { HelpTip } from '../../components/HelpTip.tsx'
 import { t } from '../dictionary.ts'
 import { href, type Lang } from '../i18n.ts'
 import { Icon } from './Icons.tsx'
-import { MembershipPdf } from './MembershipPdf.tsx'
+import { MembershipPdf, NotForMembers } from './MembershipPdf.tsx'
 
 type Status = { filePhotos?: boolean | null; fileIdCopy?: boolean | null; fileForm?: boolean | null; feePaidYear?: number | null }
 
@@ -40,15 +40,16 @@ export function MembershipFile({ lang, status, compact, pdf }: { lang: Lang; sta
     <section className={`membership-file ${compact ? 'is-compact' : ''}`} aria-labelledby="membership-file-title">
       <h2 id="membership-file-title">{f.title} <HelpTip label={f.title}>{f.lead}</HelpTip></h2>
       <Items lang={lang} status={status} />
-      {pdf && <p className="mf-pdf"><MembershipPdf lang={lang} /></p>}
+      {pdf && <p className="mf-pdf"><MembershipPdf lang={lang} own /></p>}
     </section>
   )
 }
 
-/** Becoming a member in one small block — fill the form online, or download it as a PDF (blank, or a signed-in member's own). */
+/** Becoming a member in one small block — fill the form online, or download the blank one. Not shown to members, who already are. */
 export function MembershipCta({ lang }: { lang: Lang }) {
   const m = t(lang).volunteer.membership
   return (
+    <NotForMembers>
     <section className="member-cta" aria-labelledby="membership">
       <h2 id="membership"><Icon name="idCard" size={20} />{m.title} <HelpTip label={t(lang).volunteer.what}>{m.text}</HelpTip></h2>
       <div className="member-cta-do">
@@ -60,5 +61,6 @@ export function MembershipCta({ lang }: { lang: Lang }) {
         <Items lang={lang} />
       </details>
     </section>
+    </NotForMembers>
   )
 }

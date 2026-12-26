@@ -6,6 +6,7 @@ import { CONSENT_DATE_BOX, FEE_YEAR_BOX, PHOTO_BOX, REF_BOXES, TICK_BOXES, VALUE
 import { label, numericDate } from './officialForm.html.ts'
 import { committeeOptions, educationLevelOptions, languageOptions, maritalStatusOptions, skillOptions, yesNoOptions, type Option } from './officialForm.ts'
 import { overlayPdf, type Mark } from './pdfOverlay.ts'
+import { checkFont, letters, oneLineText } from './pdfText.ts'
 
 /**
  * The membership form as a real PDF file (Ahmed's decision, 2026-12-25):
@@ -13,14 +14,9 @@ import { overlayPdf, type Mark } from './pdfOverlay.ts'
  *  - signed-in member (منخرط): the SAME form with their registered answers in its boxes.
  * The blank PDF is the base in both cases, so the two can never differ. No browser and no extra package.
  *
- * The answers are drawn with the form's own font, shipped in src/assets (IBM Plex Sans Arabic Bold, SIL Open
- * Font License, see public/fonts/form/OFL.txt): the hosting has no Arabic font of its own, and the web-font
- * (woff2) copies cannot be read there.
+ * The answers are drawn with the form's own font (lib/pdfText.ts).
  */
 export const BLANK_FORM_FILE = 'ajf-casa-adhesion.pdf'
-const FONT = path.join(process.cwd(), 'src', 'assets', 'IBMPlexSansArabic-Bold.ttf')
-const FAMILY = 'IBM Plex Sans Arabic Bold'
-const DPI = 400
 
 const PEN = [0x0b, 0x2c, 0x6f] as const
 const INK = [0x14, 0x23, 0x1a] as const
@@ -28,43 +24,17 @@ const MUTED = [0x55, 0x65, 0x5b] as const
 
 export const readBlankForm = () => readFile(path.join(process.cwd(), 'public', 'forms', BLANK_FORM_FILE))
 
-const markup = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
-const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/
-const STRONG = /[A-Za-z\u00c0-\u024f\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/
-
-async function letters(value: string, size: number, widthPt?: number) {
-  const rtl = RTL.test(value.match(STRONG)?.[0] ?? '')
-  const { data, info } = await sharp({
-    text: {
-      // The invisible bar gives every line the same height, whatever its letters.
-      text: `<span foreground="#000000"><span alpha="1">|</span>${markup(value)}</span>`,
-      font: `${FAMILY} ${size}`, fontfile: FONT, rgba: true, dpi: DPI,
-      ...(widthPt ? { width: Math.floor((widthPt * DPI) / 72), wrap: 'word-char' as const, align: rtl ? 'left' as const : 'right' as const } : {}),
-    },
-  }).extractChannel(3).raw().toBuffer({ resolveWithObject: true })
-  return { alpha: data, pw: info.width, ph: info.height, w: (info.width * 72) / DPI, h: (info.height * 72) / DPI }
-}
-
-let fontChecked: Promise<void> | null = null
-/** A missing font would silently print empty squares on an official form: refuse to make the file instead. */
-export function checkFont() {
-  fontChecked ??= letters('جمعية شباب المستقبل AJF 2026', 20).then((r) => {
-    if (Math.abs(r.w - FONT_CHECK_WIDTH) > 4) throw new Error(`membershipPdf: the form's font did not load (width ${r.w.toFixed(1)})`)
-  })
-  fontChecked.catch(() => { fontChecked = null })
-  return fontChecked
-}
-export const FONT_CHECK_WIDTH = 283.7
+export { checkFont }
 
 /** Text inside a box, starting from its right edge (the form is Arabic); long answers get smaller, then wrap. */
 async function write(value: unknown, box: Box, size: number, color: readonly [number, number, number] = PEN, maxHeight = 17): Promise<Mark[]> {
-  const s = String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const s = oneLineText(value)
   if (!s) return []
   const [x, y, w, h] = box
   let t = await letters(s, size)
   for (let k = size - 0.7; t.w > w && k > size * 0.75; k -= 0.7) t = await letters(s, k)
   for (let k = size * 0.75; t.w > w || t.h > maxHeight; k -= 0.6) {
-    t = await letters(s, Math.max(k, 3), w)
+    t = await letters(s, Math.max(k, 3), { widthPt: w })
     if (k <= 3) break
   }
   return [{ kind: 'ink', x: x + w - t.w, y: y + h / 2 - t.h / 2, w: t.w, h: t.h, alpha: t.alpha, pw: t.pw, ph: t.ph, color }]

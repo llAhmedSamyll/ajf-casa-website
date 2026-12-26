@@ -20,15 +20,23 @@ const pdf = (body: Buffer, name: string) =>
  * GET /forms/membership — the «PDF» button of the membership form (Ahmed's decision, 2026-12-25):
  *  - not signed in, or signed in without being a member (منخرط): the blank form, to fill in and hand over;
  *  - signed-in member: the same form with their own registered answers in it.
+ * «استمارتي PDF» in the member's account adds ?own=ar|fr: members only, so anyone else (a session that has ended,
+ * say) is sent to the sign-in page instead of receiving a blank form.
  * There is no way to name another person: the record is always the one of the session, read with the
  * member's own rights (so the national ID stays masked, as everywhere in their account).
  */
 export async function GET(request: Request) {
   const payload = await getPayload({ config })
   const { user } = await payload.auth({ headers: request.headers })
-  if (user?.collection !== 'volunteers') return pdf(await readBlankForm(), BLANK_FORM_FILE)
+  const own = new URL(request.url).searchParams.get('own')
+  const notMember = async () => {
+    if (!own) return pdf(await readBlankForm(), BLANK_FORM_FILE)
+    const lang = own === 'fr' ? 'fr' : 'ar'
+    return new Response(null, { status: 303, headers: { Location: user ? `/${lang}/account` : `/${lang}/account/login?next=/${lang}/account`, 'Cache-Control': 'no-store' } })
+  }
+  if (user?.collection !== 'volunteers') return notMember()
   const me = (await payload.findByID({ collection: 'volunteers', id: user.id, depth: 1, overrideAccess: false, user })) as unknown as Record<string, unknown> & { id: number }
-  if (me.memberStatus !== 'member') return pdf(await readBlankForm(), BLANK_FORM_FILE)
+  if (me.memberStatus !== 'member') return notMember()
   try {
     const file = await filledForm(me, await ownPhoto(request, me.photo))
     await audit({ payload, user } as never, { action: 'membership.formDownloaded', targetCollection: 'volunteers', targetId: me.id, summary: 'official form (PDF)' })

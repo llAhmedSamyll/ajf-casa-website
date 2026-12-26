@@ -11,6 +11,7 @@ import { socialLinks } from '@/site/components/Shell'
 import { asMedia, getAcceptedCounts, getNews, getOpportunities, getPartners, getProjects, getSettings, payloadClient } from '@/site/data'
 import { getBankDetails } from '@/lib/donation'
 import { t } from '@/site/dictionary'
+import { getImpactCounters } from '@/site/impact'
 import { dirOf, href, isLang } from '@/site/i18n'
 import { pageMeta, type PageProps } from '@/site/seo'
 
@@ -38,7 +39,7 @@ export default async function Home({ params }: PageProps) {
     payloadClient().then((p) => getBankDetails(p, lang)),
   ])
   const latest = projects.docs.slice(0, 3)
-  const counts = await getAcceptedCounts(opps.docs.map((o) => o.id))
+  const [counts, counters] = await Promise.all([getAcceptedCounts(opps.docs.map((o) => o.id)), getImpactCounters(s, lang)])
   const video = s.video?.show && s.video.url ? s.video : null
   const videoProject = video?.project && typeof video.project === 'object' ? video.project : null
   // Carousel: the photos chosen in Site settings; otherwise the share image and the latest project covers.
@@ -154,7 +155,6 @@ export default async function Home({ params }: PageProps) {
                 <Link key={x.id} href={`${href(lang, 'projects')}?domain=${x.key}`} className={`domain-card tone-${x.key}`} data-reveal>
                   <span className="icon-bubble"><Icon name={x.key} size={28} /></span>
                   <h3>{x.title}</h3>
-                  <span className="link-arrow">{d.domains.see} <Icon name="arrow" size={16} /></span>
                 </Link>
               ))}
             </div>
@@ -163,11 +163,11 @@ export default async function Home({ params }: PageProps) {
         </section>
       )}
 
-      {(s.counters?.length ?? 0) > 0 && (
+      {counters.length > 0 && (
         <section className="section section-alt" aria-labelledby="impact-title">
           <div className="container">
             <SectionHead id="impact-title" title={d.home.impact} />
-            <Counters lang={lang} settings={s} />
+            <Counters lang={lang} counters={counters} />
           </div>
         </section>
       )}

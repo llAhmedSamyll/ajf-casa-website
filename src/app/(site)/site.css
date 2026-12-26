@@ -53,7 +53,7 @@ body {
 }
 [data-lang='ar'] body { line-height: 1.75; }
 /* Large text is Cairo; everything else is Dubai. */
-h1, h2, h3, h4, legend, .hero-slogan, .stat-value, .date-badge strong, .join-date strong, .outcomes strong, .timeline-period, .head-stats strong, .cert-name, .cert-event, .member-card-name { font-family: var(--font-head); }
+h1, h2, h3, h4, legend, .hero-slogan, .stat-value, .date-badge strong, .join-date strong, .outcomes strong, .timeline-period, .head-stats strong, .cert-name, .member-card-name { font-family: var(--font-head); }
 img, svg { display: block; max-width: 100%; }
 img { height: auto; }
 a { color: var(--primary-text); text-decoration-thickness: 1px; text-underline-offset: .2em; }
@@ -431,8 +431,11 @@ main:focus { outline: none; }
 .domain-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--border-strong); }
 .domain-card h3 { margin: 6px 0 0; }
 .domain-card .domain-title { margin: 4px 0 0; font-size: 1.12rem; }
+.domain-title a { color: inherit; text-decoration: none; }
+.domain-title a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.domain-card:focus-within:has(.domain-title a:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.domain-title a:focus-visible { outline: none; }
 .domain-card p { margin: 0; color: var(--muted); font-size: .96rem; }
-.domain-card .link-arrow { margin-top: auto; padding-top: 6px; color: var(--tone); font-size: .95rem; }
 
 .card {
   display: flex; flex-direction: column; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border);
@@ -513,6 +516,12 @@ a.card:hover .card-media img { transform: scale(1.04); }
 .fill-pct { font-size: .95rem; color: var(--primary-text) !important; font-variant-numeric: tabular-nums; }
 .fill-bar { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
 .fill-bar span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: inline-size .6s ease; min-inline-size: 4px; }
+.fill-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 0; }
+.fill-nums div { display: flex; flex-direction: column-reverse; align-items: center; min-width: 0; padding: 5px 4px; border-radius: 10px; background: var(--surface-2); text-align: center; }
+.fill-nums dt { font-size: .78rem; font-weight: 600; line-height: 1.35; color: var(--muted); }
+.fill-nums dd { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--text); }
+.fill-nums .is-left dd { color: var(--primary-text); }
+.fill-full .fill-nums .is-left dd { color: var(--accent-text); }
 .fill-foot { margin: 0; font-size: .85rem; font-weight: 600; color: var(--muted); }
 .fill-full .fill-bar span { background: var(--accent); }
 .fill-full .fill-pct, .fill-full .fill-foot { color: var(--accent-text) !important; }
@@ -856,49 +865,32 @@ body:has(.auth-page) .cta-band { display: none; }
 .danger-zone summary { cursor: pointer; font-weight: 700; color: var(--red); }
 
 /* ---------- Certificate ---------- */
-.certificate {
-  position: relative; max-width: 960px; margin-inline: auto; padding: clamp(28px, 5vw, 64px); text-align: center; color: #14231A;
-  background: #FFFDF9; border-radius: 12px; border: 10px double #1B6B3D; box-shadow: var(--shadow);
-}
-.cert-mark { width: 110px; margin: 0 auto 8px; }
-.cert-org { font-weight: 700; color: #165C34; margin-bottom: 4px; }
-.certificate h1 { color: #9A3C08; font-size: clamp(1.6rem, 1.2rem + 2vw, 2.6rem); margin-bottom: .6em; }
-.certificate p { margin: 0 0 .5em; font-size: 1.15rem; }
-.cert-name { font-size: clamp(1.8rem, 1.3rem + 2.4vw, 3rem) !important; font-weight: 700; color: #14231A; margin: .2em 0 .4em !important; }
-.cert-event { font-weight: 700; font-size: 1.35rem !important; color: #165C34; }
-.cert-foot { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 28px; text-align: start; font-size: .95rem; }
-.cert-foot .qr { width: 110px; }
-.cert-foot p { font-size: .95rem !important; color: #4A5A50; }
+/* A fixed picture with the person's details on it. Every place comes from lib/certificate.ts in pixels of the
+   1491 × 1055 picture; --cu is one of those pixels at the size shown, so screen, phone and print keep the same layout. */
+.certificate-frame { container-type: inline-size; max-width: 1100px; margin-inline: auto; }
+.certificate { --cu: calc(100cqw / 1491); position: relative; aspect-ratio: 1491 / 1055; overflow: hidden; color: #092B52; background: #FFFDF9; border-radius: 6px; box-shadow: var(--shadow); }
+.cert-template { display: block; width: 100%; height: 100%; }
+.cert-field, .cert-qr { position: absolute; left: calc(var(--x) * var(--cu)); top: calc(var(--y) * var(--cu)); width: calc(var(--w) * var(--cu)); height: calc(var(--h) * var(--cu)); margin: 0; }
+.cert-field { display: grid; place-content: center; text-align: center; font-family: var(--font-text); font-size: calc(var(--s) * var(--cu)); font-weight: 700; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+.cert-name { font-family: var(--font-head); }
+.cert-reference { letter-spacing: calc(2 * var(--cu)); white-space: nowrap; }
+.cert-date, .cert-duration { white-space: nowrap; }
+.cert-qr { box-sizing: border-box; padding: calc(var(--p) * var(--cu)); background: #FFFFFF; }
+.cert-qr svg { display: block; width: 100%; height: 100%; }
 .cert-valid { text-align: center; }
-.cert-actions { display: flex; justify-content: center; margin-top: 24px; }
+.cert-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
 .print-action { display: grid; justify-items: center; gap: 8px; max-width: 460px; text-align: center; }
 .print-hint { margin: 0; font-size: .9rem; color: var(--muted); }
 .print-hint.is-warning { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); font-weight: 600; }
 .cert-valid .chip { white-space: normal; max-width: 100%; justify-content: center; text-align: center; }
-/* Certificate PDF: one A4 landscape page, sized in physical units (not the screen's), content centred. */
+/* Certificate on paper: the picture fills one A4 landscape page; printers keep their own small border. */
 @media print {
-  @page { size: A4 landscape; margin: 10mm; }
+  @page { size: A4 landscape; margin: 0; }
   html, body { background: #FFFFFF !important; }
   .no-print, .page-hero, .breadcrumb { display: none !important; }
   .certificate-page, .certificate-page > .container { padding: 0 !important; margin: 0 !important; width: auto !important; max-width: none !important; }
-  .certificate {
-    box-sizing: border-box; height: 188mm; max-width: none; margin: 0; padding: 9mm 18mm; box-shadow: none; border-width: 8px;
-    display: flex; flex-direction: column; justify-content: center; align-items: center; break-inside: avoid; page-break-inside: avoid;
-    line-height: 1.4;
-  }
-  .cert-mark { width: 26mm; height: auto; margin: 0 auto 2mm; }
-  .cert-org { font-size: 12pt; margin: 0 0 1mm; }
-  .certificate h1 { font-size: 24pt; line-height: 1.2; margin: 0 0 3mm; }
-  .certificate p { font-size: 12pt; margin: 0 0 1.6mm; }
-  .cert-name { font-size: 26pt !important; line-height: 1.2; margin: 1mm 0 2.4mm !important; max-width: 100%; overflow-wrap: anywhere; }
-  .cert-event { font-size: 14.5pt !important; line-height: 1.35; max-width: 100%; overflow-wrap: anywhere; }
-  .is-name-long .cert-name { font-size: 21pt !important; }
-  .is-name-xl .cert-name { font-size: 16pt !important; }
-  .is-event-long .cert-event { font-size: 12.5pt !important; }
-  .is-event-xl .cert-event { font-size: 10.5pt !important; }
-  .cert-foot { margin-top: 5mm; gap: 6mm; }
-  .cert-foot .qr { width: 24mm; }
-  .cert-foot p { font-size: 9.5pt !important; margin: 0 0 1mm; }
+  .certificate-frame { container-type: normal; max-width: none; margin: 0; }
+  .certificate { --cu: calc(296mm / 1491); width: 296mm; height: 209mm; aspect-ratio: auto; margin: 0 auto; border-radius: 0; box-shadow: none; break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* ---------- Detail pages: project, news, volunteer mission ---------- */
@@ -1272,10 +1264,8 @@ a.file-thumb.is-viewable::after { content: ''; position: absolute; inset-inline-
   .domain-card .icon-bubble svg { width: 22px; height: 22px; }
   .domain-card h3, .domain-card .domain-title { margin: 2px 0 0; font-size: 1rem; line-height: 1.4; overflow-wrap: break-word; hyphens: auto; }
   .domain-card p { font-size: .92rem; line-height: 1.65; }
-  .domain-card .link-arrow { padding-top: 4px; font-size: .88rem; line-height: 1.4; }
   .home .domain-card { padding: 12px 8px 10px; gap: 4px; }
   .home .domain-card h3 { font-size: .95rem; }
-  .home .domain-card .link-arrow { font-size: .84rem; }
 }
 
 /* Video section: centred heading, full-width player (native controls with sound once started). */

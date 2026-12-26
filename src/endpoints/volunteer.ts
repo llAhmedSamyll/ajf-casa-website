@@ -4,7 +4,7 @@ import QRCode from 'qrcode'
 
 import { getVolunteerRules } from '../globals/VolunteerSettings.ts'
 import { hasRole, isVolunteer } from '../lib/access.ts'
-import { attendanceToken, closeEndedOpportunities, closeOpportunity, QR_SHOWN_BEFORE_MS, qrVisible, scanAttendance, scanWindowOpen } from '../lib/attendance.ts'
+import { attendanceSummary, attendanceToken, closeEndedOpportunities, closeOpportunity, QR_SHOWN_BEFORE_MS, qrVisible, scanAttendance, scanWindowOpen } from '../lib/attendance.ts'
 import { adminRecipients, contactRecipients } from '../lib/adminRecipients.ts'
 import { audit } from '../lib/audit.ts'
 import { randomCode } from '../lib/crypto.ts'
@@ -447,8 +447,26 @@ export const attendanceCloseEndpoint: Endpoint = {
     if (!attendanceTeam(req)) throw err('غير مسموح.', 'Non autorisé.', 403)
     const opportunity = recordId((await json(req)).opportunity)
     if (!opportunity) throw err('نشاط غير صالح.', 'Mission invalide.')
+    const opp = await req.payload.findByID({ collection: 'opportunities', id: opportunity, depth: 0, overrideAccess: true, disableErrors: true })
+    if (!opp) throw err('نشاط غير موجود.', 'Mission introuvable.', 404)
+    if (new Date(opp.startsAt).getTime() > Date.now()) throw err('لم يبدأ هذا النشاط بعد. لا يمكن إنهاؤه قبل موعد بدايته.', 'Cette mission n’a pas encore commencé : impossible de la terminer avant son début.', 409)
+    if (opp.state === 'finished' && !(await attendanceSummary(req.payload, opportunity)).waiting) throw err('هذا النشاط منتهٍ وساعاته محتسبة.', 'Cette mission est déjà terminée et ses heures créditées.', 409)
     const result = await closeOpportunity(req.payload, opportunity, req)
     return Response.json(result)
+  },
+}
+
+/** GET /api/attendance/summary?opportunity=1 — state of one activity, for the "finish the activity" button. */
+export const attendanceSummaryEndpoint: Endpoint = {
+  path: '/attendance/summary',
+  method: 'get',
+  handler: async (req) => {
+    if (!attendanceTeam(req)) throw err('غير مسموح.', 'Non autorisé.', 403)
+    const opportunity = recordId(req.searchParams.get('opportunity'))
+    const opp = opportunity ? await req.payload.findByID({ collection: 'opportunities', id: opportunity, depth: 0, overrideAccess: true, disableErrors: true }) : null
+    if (!opp || !opportunity) throw err('نشاط غير موجود.', 'Mission introuvable.', 404)
+    const body = { ...(await attendanceSummary(req.payload, opportunity)), hours: opp.hours, state: opp.state, started: new Date(opp.startsAt).getTime() <= Date.now(), ended: new Date(opp.endsAt).getTime() <= Date.now() }
+    return Response.json(body, { headers: { 'Cache-Control': 'no-store' } })
   },
 }
 

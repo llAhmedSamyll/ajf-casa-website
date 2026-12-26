@@ -691,14 +691,14 @@ export async function readyToPrint() {
  * (Android Chrome) or Share → Save to Files (iPhone). Inside an app's own browser, where printing does
  * nothing, it explains how to open the page in the real browser instead.
  */
-export function PrintButton({ label, lang }: { label: string; lang?: Lang }) {
+export function PrintButton({ label, lang, plain }: { label: string; lang?: Lang; plain?: boolean }) {
   const t = ta(lang ?? 'ar').cert
   const [inApp, setInApp] = useState(false)
   useEffect(() => setInApp(inAppBrowser(navigator.userAgent)), [])
   return (
     <div className="print-action no-print">
-      <button type="button" className="btn btn-primary" onClick={async () => { await readyToPrint(); window.print() }}>
-        <Icon name="download" size={18} />{label}
+      <button type="button" className={`btn ${plain ? 'btn-ghost' : 'btn-primary'}`} onClick={async () => { await readyToPrint(); window.print() }}>
+        <Icon name={plain ? 'print' : 'download'} size={18} />{label}
       </button>
       {lang && <p className={`print-hint${inApp ? ' is-warning' : ''}`} role={inApp ? 'alert' : undefined}>{inApp ? t.inApp : t.pdfHint}</p>}
     </div>

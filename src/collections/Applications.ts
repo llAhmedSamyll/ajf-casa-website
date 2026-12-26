@@ -69,6 +69,8 @@ export const Applications: CollectionConfig = {
     afterChange: [
       async ({ doc, previousDoc, operation, req }) => {
         if (operation !== 'update' || doc.status === previousDoc?.status) return doc
+        // The mission cards show places taken: refresh them as soon as someone is accepted or no longer is.
+        if (doc.status === 'accepted' || previousDoc?.status === 'accepted') (await import('../hooks/revalidate.ts')).refreshSite()
         await audit(req, { action: 'application.statusChanged', targetCollection: 'applications', targetId: doc.id, summary: `${previousDoc?.status} → ${doc.status}` })
         const message = statusMail[doc.status]
         if (!message || !hasRole(req.user, 'admin', 'volunteerManager')) return doc
@@ -131,7 +133,10 @@ export const Applications: CollectionConfig = {
           { name: 'hoursCredited', type: 'number', label: t('الساعات المحتسبة', 'Heures créditées'), admin: { readOnly: true }, access: { update: never, read: teamOrOwner } },
           { name: 'creditedAt', type: 'date', label: t('تاريخ الاحتساب', 'Créditées le'), admin: { readOnly: true }, access: { update: never, read: teamOrOwner } },
         ] },
-        { name: 'certificateCode', type: 'text', unique: true, index: true, label: t('رمز الشهادة', 'Code de l’attestation'), admin: { readOnly: true }, access: { update: never, read: teamOrOwner } },
+        { type: 'row', fields: [
+          { name: 'certificateNumber', type: 'text', unique: true, index: true, label: t('الرقم المرجعي للشهادة', 'Numéro du certificat'), admin: { readOnly: true }, access: { update: never, read: teamOrOwner } },
+          { name: 'certificateCode', type: 'text', unique: true, index: true, label: t('رمز التحقق (QR)', 'Code de vérification (QR)'), admin: { readOnly: true }, access: { update: never, read: teamOrOwner } },
+        ] },
       ],
     },
   ],

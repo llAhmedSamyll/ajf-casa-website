@@ -14,6 +14,7 @@ import * as migration_20261224_183648_remove_ten_years_counter from './20261224_
 import * as migration_20261225_081713_email_verification from './20261225_081713_email_verification';
 import * as migration_20261225_111023_caravan_details_guardian from './20261225_111023_caravan_details_guardian';
 import * as migration_20261225_112000_client_content from './20261225_112000_client_content';
+import * as migration_20261226_102557_certificate_number_auto_counters from './20261226_102557_certificate_number_auto_counters';
 
 export const migrations = [
   {
@@ -94,6 +95,11 @@ export const migrations = [
   {
     up: migration_20261225_112000_client_content.up,
     down: migration_20261225_112000_client_content.down,
-    name: '20261225_112000_client_content'
+    name: '20261225_112000_client_content',
+  },
+  {
+    up: migration_20261226_102557_certificate_number_auto_counters.up,
+    down: migration_20261226_102557_certificate_number_auto_counters.down,
+    name: '20261226_102557_certificate_number_auto_counters'
   },
 ];

@@ -2,7 +2,7 @@ import { revalidatePath } from 'next/cache'
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, GlobalAfterChangeHook } from 'payload'
 
 /** The public site is cached; any published change refreshes it at once instead of after the timer. */
-function refreshSite() {
+export function refreshSite() {
   try {
     revalidatePath('/', 'layout')
   } catch {

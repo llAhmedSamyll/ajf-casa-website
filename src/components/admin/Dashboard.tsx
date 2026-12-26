@@ -6,6 +6,7 @@ import { auditAction } from '../../lib/auditLabels.ts'
 import { emptyBankFields } from '../../lib/donation.ts'
 import { verifiedIds } from '../../lib/emailVerification.ts'
 import { contactRecipients } from '../../lib/adminRecipients.ts'
+import { finishText } from '../../lib/finishText.ts'
 import { mailConfigured, mailTestSender } from '../../lib/mail.ts'
 import { getVolunteerRules } from '../../globals/VolunteerSettings.ts'
 import { applicationCounts, membersWhere, membersWhoVolunteer, volunteersWhere } from '../../lib/people.ts'
@@ -193,7 +194,7 @@ const copy = {
 }
 
 type AppDoc = { id: number; volunteer?: number | { id: number } | null; volunteerName?: string | null; status: string; createdAt: string; decidedAt?: string | null; motivation?: string | null; opportunityTitle?: { ar?: string | null; fr?: string | null; startsAt?: string | null } | null }
-type OppDoc = { id: number; title?: string | null; startsAt: string; state: string; published?: boolean | null; capacity?: number | null }
+type OppDoc = { id: number; title?: string | null; startsAt: string; endsAt: string; hours?: number | null; state: string; published?: boolean | null; capacity?: number | null }
 
 /**
  * Admin home, organised as tabs so each kind of work has one screen (phone first):
@@ -205,6 +206,7 @@ type OppDoc = { id: number; title?: string | null; startsAt: string; state: stri
 export async function Dashboard({ payload, i18n, user }: ServerProps) {
   const lang: L = i18n?.language === 'fr' ? 'fr' : 'ar'
   const t = copy[lang]
+  const fin = finishText[lang]
   const role = (user as { role?: string } | undefined)?.role as Role
   const isAdmin = role === 'admin'
   const people = isAdmin || role === 'volunteerManager'
@@ -258,9 +260,15 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
     ? await safe(async () => (await payload.find({ collection: 'opportunities', where: { state: { not_equals: 'finished' } }, sort: 'startsAt', limit: 50, locale: lang, fallbackLocale: 'ar', ...sys })).docs as unknown as OppDoc[], [])
     : []
   const accepted: Record<number, number> = {}
+  const present: Record<number, number> = {}
   if (opps.length) {
-    const docs = await safe(async () => (await payload.find({ collection: 'applications', where: { and: [{ opportunity: { in: opps.map((o) => o.id) } }, { status: { equals: 'accepted' } }] }, limit: 5000, pagination: false, ...sys, select: { opportunity: true } })).docs as unknown[], [])
-    for (const d of docs as { opportunity?: number | { id: number } }[]) { const id = typeof d.opportunity === 'object' ? d.opportunity?.id : d.opportunity; if (id) accepted[id] = (accepted[id] ?? 0) + 1 }
+    const docs = await safe(async () => (await payload.find({ collection: 'applications', where: { and: [{ opportunity: { in: opps.map((o) => o.id) } }, { or: [{ status: { equals: 'accepted' } }, { attendedAt: { exists: true } }] }] }, limit: 5000, pagination: false, ...sys, select: { opportunity: true, status: true, attendedAt: true } })).docs as unknown[], [])
+    for (const d of docs as { opportunity?: number | { id: number }; status?: string; attendedAt?: string | null }[]) {
+      const id = typeof d.opportunity === 'object' ? d.opportunity?.id : d.opportunity
+      if (!id) continue
+      if (d.status === 'accepted') accepted[id] = (accepted[id] ?? 0) + 1
+      if (d.attendedAt) present[id] = (present[id] ?? 0) + 1
+    }
   }
   const draftCollections = ['projects', 'news', 'pages', 'partners'] as const
   const drafts = content
@@ -500,6 +508,14 @@ export async function Dashboard({ payload, i18n, user }: ServerProps) {
             },
             actions: (
               <>
+                {/* From the start of the activity: end it, credit the hours of those who came, issue their certificates. */}
+                {new Date(o.startsAt).getTime() <= Date.now() && (
+                  <ActionButton
+                    lang={lang} tone="primary" icon="award" label={fin.finish} success={present[o.id] ? fin.done : fin.nobody}
+                    request={{ url: '/api/attendance/close', method: 'POST', body: { opportunity: o.id } }}
+                    confirm={{ title: fin.ask, message: `${o.title ?? ''}\n${fin.message({ present: present[o.id] ?? 0, accepted: accepted[o.id] ?? 0, hours: o.hours ?? 0 })}${new Date(o.endsAt).getTime() > Date.now() ? ` ${fin.early}` : ''}`, confirm: fin.finish }}
+                  />
+                )}
                 {o.state === 'open'
                   ? <ActionButton lang={lang} icon="lock" label={t.opp.close} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'closed' } }} success={t.opp.closed} confirm={{ title: t.opp.closeQ, message: t.opp.closeMsg, confirm: t.opp.close }} />
                   : <ActionButton lang={lang} tone="primary" icon="unlock" label={t.opp.reopen} request={{ url: `/api/opportunities/${o.id}`, body: { state: 'open' } }} success={t.opp.reopened} />}

@@ -16,6 +16,7 @@ const copy = {
     confirmClose: 'سيتم احتساب الساعات للحاضرين وإصدار الشهادات وأرشفة النشاط. متابعة؟', closed: (n: number, h: number) => `تم احتساب ${h} ساعة لـ ${n} متطوع وأُرشف النشاط.`,
     ok: (n: string) => `${n}: تم تسجيل الحضور`, already: (n: string) => `${n}: الحضور مسجل مسبقًا`, noCamera: 'تعذّر فتح الكاميرا. اسمح للمتصفح باستعمالها أو أدخل المرجع يدويًا.',
     memberCard: 'بطاقة عضو: فتح ملف الانخراط…',
+    closeFailed: 'لم يُغلق النشاط. حاول مرة أخرى.',
     reasons: { invalid: 'رمز غير صالح', notFound: 'طلب غير موجود', notAccepted: 'الطلب غير مقبول لهذا النشاط', wrongEvent: 'هذا الرمز لنشاط آخر', outsideWindow: 'خارج وقت النشاط', closed: 'النشاط مغلق' } as Record<string, string>,
   },
   fr: {
@@ -26,6 +27,7 @@ const copy = {
     confirmClose: 'Les heures seront créditées aux présents, les attestations émises et la mission archivée. Continuer ?', closed: (n: number, h: number) => `${h} h créditées à ${n} bénévole(s), mission archivée.`,
     ok: (n: string) => `${n} : présence enregistrée`, already: (n: string) => `${n} : présence déjà enregistrée`, noCamera: 'Caméra indisponible. Autorisez-la ou saisissez la référence.',
     memberCard: 'Carte de membre : ouverture du dossier…',
+    closeFailed: 'Mission non clôturée. Réessayez.',
     reasons: { invalid: 'Code invalide', notFound: 'Candidature introuvable', notAccepted: 'Candidature non acceptée', wrongEvent: 'Code d’une autre mission', outsideWindow: 'Hors horaires de la mission', closed: 'Mission clôturée' } as Record<string, string>,
   },
 }
@@ -135,8 +137,12 @@ export function ScanClient({ lang }: { lang: 'ar' | 'fr' }) {
     stop()
     const res = await fetch('/api/attendance/close', {
       method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ opportunity: eventId }),
-    })
-    const r = await res.json()
+    }).catch(() => null)
+    const r = (await res?.json().catch(() => null)) as { credited?: number; hours?: number; errors?: { message?: string }[] } | null
+    if (!res?.ok || !r) {
+      const both = (r?.errors?.[0]?.message ?? '').split(' / ')
+      return push({ tone: 'err', text: (lang === 'fr' ? both[1] : both[0]) || t.closeFailed })
+    }
     push({ tone: 'ok', text: t.closed(r.credited ?? 0, r.hours ?? 0) })
     setEventId(null)
     void load()

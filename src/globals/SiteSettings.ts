@@ -2,6 +2,10 @@ import { groups } from '../collections/fields.ts'
 import type { GlobalConfig } from 'payload'
 import { revalidateGlobal } from '../hooks/revalidate.ts'
 import { adminOnly } from '../lib/access.ts'
+import { IMPACT_OPTIONS } from '../lib/impactMetrics.ts'
+
+/** Impact figures: these fields are only for figures typed by hand. */
+const typedByHand = (_: unknown, row: { auto?: string | null } | undefined) => !row?.auto || row.auto === 'manual'
 
 const domainOptions = [
   { value: 'solidarity', label: { ar: 'التضامن', fr: 'Solidarité' } },
@@ -97,12 +101,17 @@ export const SiteSettings: GlobalConfig = {
           fields: [
             {
               name: 'counters', type: 'array', label: { ar: 'أرقام الأثر', fr: 'Chiffres d’impact' },
-              admin: { description: { ar: 'أرقام موثقة فقط، مع مصدرها.', fr: 'Chiffres vérifiés uniquement, avec leur source.' } },
+              admin: { description: { ar: 'اختر «تلقائي» لما يعرفه الموقع بدقة، فيتحدث وحده. الباقي (مثل عدد الأسر المستفيدة) يُكتب يدويًا مع مصدره.', fr: 'Choisissez « automatique » pour ce que le site sait compter : le chiffre se met à jour seul. Le reste (familles aidées…) se saisit à la main, avec sa source.' } },
               fields: [
+                {
+                  name: 'auto', type: 'select', defaultValue: 'manual', label: { ar: 'طريقة الحساب', fr: 'Calcul' },
+                  options: IMPACT_OPTIONS.map((o) => ({ ...o })),
+                  admin: { description: { ar: 'العدد التلقائي يُحسب من بيانات الموقع ولا يحتاج إلى كتابة. إن كان صفرًا لا يظهر.', fr: 'Le chiffre automatique est calculé à partir des données du site. À zéro, il n’est pas affiché.' } },
+                },
                 { name: 'label', type: 'text', localized: true, label: { ar: 'التسمية', fr: 'Libellé' } },
-                { name: 'value', type: 'number', required: true, min: 0, label: { ar: 'العدد', fr: 'Valeur' } },
-                { name: 'source', type: 'text', required: true, label: { ar: 'مصدر الرقم', fr: 'Source' }, admin: { description: { ar: 'تظهر المصادر كلها في سطر واحد تحت الأرقام: اكتب المصدر نفسه بالصيغة نفسها، مثل «تقارير الجمعية».', fr: 'Toutes les sources tiennent sur une ligne sous les chiffres : écrivez la même source de la même façon, par exemple « Rapports de l’association ».' } } },
-                { name: 'updatedOn', type: 'date', required: true, label: { ar: 'تاريخ التحديث', fr: 'Mise à jour' } },
+                { name: 'value', type: 'number', required: true, min: 0, label: { ar: 'العدد', fr: 'Valeur' }, admin: { condition: typedByHand } },
+                { name: 'source', type: 'text', required: true, label: { ar: 'مصدر الرقم', fr: 'Source' }, admin: { condition: typedByHand, description: { ar: 'تظهر المصادر كلها في سطر واحد تحت الأرقام: اكتب المصدر نفسه بالصيغة نفسها، مثل «تقارير الجمعية».', fr: 'Toutes les sources tiennent sur une ligne sous les chiffres : écrivez la même source de la même façon, par exemple « Rapports de l’association ».' } } },
+                { name: 'updatedOn', type: 'date', required: true, label: { ar: 'تاريخ التحديث', fr: 'Mise à jour' }, admin: { condition: typedByHand } },
               ],
             },
             {
